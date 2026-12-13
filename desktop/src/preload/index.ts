@@ -1,0 +1,33 @@
+import { contextBridge, ipcRenderer } from 'electron'
+import type { DeskApi, MediaAction, WindowState } from '../shared/ipc'
+
+const api: DeskApi = {
+  getConfig: () => ipcRenderer.invoke('config:get'),
+  getToken: () => ipcRenderer.invoke('config:token'),
+  setConnection: (serverUrl, token) => ipcRenderer.invoke('config:setConnection', serverUrl, token),
+  discoverServers: () => ipcRenderer.invoke('discover:servers'),
+  clearToken: () => ipcRenderer.invoke('config:clearToken'),
+  updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+  mediaKeyStatus: () => ipcRenderer.invoke('media:keyStatus'),
+
+  minimize: () => ipcRenderer.send('win:minimize'),
+  toggleMaximize: () => ipcRenderer.send('win:toggleMaximize'),
+  close: () => ipcRenderer.send('win:close'),
+  setMini: (mini) => ipcRenderer.send('win:setMini', mini),
+  setPinned: (pinned) => ipcRenderer.send('win:setPinned', pinned),
+  getWindowState: () => ipcRenderer.invoke('win:state'),
+  reportNowPlaying: (info) => ipcRenderer.send('nowplaying', info),
+
+  onWindowState: (cb) => {
+    const h = (_e: Electron.IpcRendererEvent, s: WindowState): void => cb(s)
+    ipcRenderer.on('win:state', h)
+    return () => ipcRenderer.removeListener('win:state', h)
+  },
+  onMediaAction: (cb) => {
+    const h = (_e: Electron.IpcRendererEvent, a: MediaAction): void => cb(a)
+    ipcRenderer.on('media:action', h)
+    return () => ipcRenderer.removeListener('media:action', h)
+  }
+}
+
+contextBridge.exposeInMainWorld('desk', api)

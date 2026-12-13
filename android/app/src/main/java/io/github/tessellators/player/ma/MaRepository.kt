@@ -1,0 +1,486 @@
+package io.github.tessellators.player.ma
+
+import android.content.Context
+import io.github.tessellators.player.data.SecureTokenStore
+import io.github.tessellators.player.data.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+
+/** Everything the UI and the media session need about Music Assistant, as observable state. */
+data class MaState(
+    val status: MaClient.Status = MaClient.Status.Stopped,
+    val statusDetail: String? = null,
+    val hasToken: Boolean = false,
+    val serverUrl: String = SettingsStore.DEFAULT_SERVER,
+    val serverVersion: String? = null,
+    val players: Map<String, Player> = emptyMap(),
+    val queues: Map<String, PlayerQueue> = emptyMap(),
+    val providers: Map<String, ProviderInstance> = emptyMap(),
+    val selectedPlayerId: String? = null,
+    val queueItems: List<QueueItem> = emptyList(),
+    val accent: Int = DEFAULT_ACCENT,
+    val libraryVersion: Int = 0,
+    val syncing: Boolean = false,
+    /** a new server/token was just entered: stay on the setup screen until it works or fails */
+    val verifying: Boolean = false,
+) {
+    val selectedPlayer get() = selectedPlayerId?.let { players[it] }
+    val selectedQueue: PlayerQueue?
+        get() {
+            val p = selectedPlayer ?: return null
+            return p.activeSource?.let { queues[it] } ?: queues[p.playerId]
+        }
+    val visiblePlayers
+        get() = players.values.filter { it.isUserPlayer }.sortedWith(compareBy({ !it.available }, { it.name.lowercase() }))
+    val localProviderIds get() = providers.values.filter { it.isLocal }.map { it.instanceId }
+    val onlineProviderIds get() = providers.values.filter { it.isOnlineMusic }.map { it.instanceId }
+    val pocketCasts get() = providers.values.firstOrNull { it.domain == "pocketcasts" && it.available }
+
+    companion object {
+        const val DEFAULT_ACCENT = 0xFF8B6CFF.toInt()
+    }
+}
+
+/** What is playing on the selected player, with the position extrapolated to "now". */
+data class NowPlaying(
+    val player: Player?,
+    val queue: PlayerQueue?,
+    val item: QueueItem?,
+    val track: MediaItem?,
+    val title: String?,
+    val subtitle: String?,
+    val album: MediaItem?,
+    val imageUrl: String?,
+    val durationSec: Double,
+    val elapsedSec: Double,
+    val playing: Boolean,
+    val qualityParts: List<String>,
+    val hiRes: Boolean,
+    val isEpisode: Boolean,
+    val canSeek: Boolean,
+)
+
+class MaRepository(private val context: Context) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val tokens = SecureTokenStore(context)
+    private val settings = SettingsStore(context)
+    private var client: MaClient? = null
+
+    private val _state = MutableStateFlow(MaState())
+    val state: StateFlow<MaState> = _state.asStateFlow()
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    /** short notices for the UI ("Playing now on …", errors) */
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    val ma: MaClient? get() = client
+
+    fun boot() = scope.launch {
+        _state.update { it.copy(hasToken = tokens.has(), serverUrl = settings.serverUrl(), selectedPlayerId = settings.selectedPlayer()) }
+        if (_state.value.hasToken) connect()
+    }
+
+    /** Save a new server and/or token (blank token keeps the stored one), then connect. */
+    suspend fun saveConnection(serverUrl: String, token: String) {
+        val url = serverUrl.trim().trimEnd('/')
+        when (val v = NetworkPolicy.check(url)) {
+            is NetworkPolicy.Verdict.Rejected -> throw IllegalArgumentException(v.reason)
+            NetworkPolicy.Verdict.Ok -> Unit
+        }
+        settings.setServerUrl(url)
+        if (token.isNotBlank()) tokens.save(token.trim())
+        _state.update { it.copy(serverUrl = url, hasToken = tokens.has(), verifying = true) }
+        connect()
+    }
+
+    suspend fun forgetToken() {
+        client?.stop()
+        client = null
+        tokens.clear()
+        _state.update { MaState(serverUrl = it.serverUrl) }
+    }
+
+    private suspend fun connect() {
+        client?.stop()
+        val token = tokens.load()
+        if (token == null) {
+            _state.update { it.copy(hasToken = false, status = MaClient.Status.AuthFailed, statusDetail = "No token stored.") }
+            return
+        }
+        val c = MaClient(_state.value.serverUrl, token, scope, object : MaClient.Listener {
+            override fun onStatus(status: MaClient.Status, detail: String?) {
+                val settled = status == MaClient.Status.Connected || status == MaClient.Status.AuthFailed
+                _state.update { it.copy(status = status, statusDetail = detail, verifying = it.verifying && !settled) }
+            }
+            override fun onAuthenticated() { scope.launch { loadInitial() } }
+            override fun onEvent(event: String, objectId: String?, data: JsonElement?) = handleEvent(event, objectId, data)
+        })
+        client = c
+        c.start()
+    }
+
+    fun reconnectNow() = client?.reconnectNow()
+
+    private suspend fun loadInitial() {
+        val c = client ?: return
+        try {
+            val players = MaJson.decodeFromJsonElement<List<Player>>(c.call("players/all"))
+            val queues = MaJson.decodeFromJsonElement<List<PlayerQueue>>(c.call("player_queues/all"))
+            val providers = runCatching { MaJson.decodeFromJsonElement<List<ProviderInstance>>(c.call("providers")) }.getOrDefault(emptyList())
+            _state.update { s ->
+                s.copy(
+                    players = players.associateBy { it.playerId },
+                    queues = queues.associateBy { it.queueId },
+                    providers = providers.associateBy { it.instanceId },
+                )
+            }
+            ensureSelection()
+            refreshQueueItems()
+            refreshAccent()
+        } catch (e: Exception) {
+            notify(e)
+        }
+    }
+
+    private fun ensureSelection() {
+        val s = _state.value
+        if (s.selectedPlayerId != null && s.players.containsKey(s.selectedPlayerId)) return
+        val list = s.visiblePlayers
+        val pick = list.firstOrNull { it.playbackState == "playing" }
+            ?: list.firstOrNull { it.available } ?: list.firstOrNull()
+        pick?.let { selectPlayer(it.playerId, persist = false) }
+    }
+
+    fun selectPlayer(id: String, persist: Boolean = true) {
+        _state.update { it.copy(selectedPlayerId = id, queueItems = emptyList()) }
+        if (persist) scope.launch { settings.setSelectedPlayer(id) }
+        scope.launch {
+            refreshQueueItems()
+            refreshAccent()
+        }
+    }
+
+    // ---------- events ----------
+
+    private var itemsJob: Job? = null
+    private fun refreshQueueItemsSoon() {
+        itemsJob?.cancel()
+        itemsJob = scope.launch {
+            delay(250)
+            refreshQueueItems()
+        }
+    }
+
+    private var libJob: Job? = null
+    private fun bumpLibrarySoon(ms: Long = 2000) {
+        libJob?.cancel()
+        libJob = scope.launch {
+            delay(ms)
+            _state.update { it.copy(libraryVersion = it.libraryVersion + 1) }
+        }
+    }
+
+    private fun handleEvent(event: String, objectId: String?, data: JsonElement?) {
+        when (event) {
+            "player_added", "player_updated" -> {
+                val p = data?.let { runCatching { MaJson.decodeFromJsonElement<Player>(it) }.getOrNull() } ?: return
+                val before = _state.value.selectedQueue?.queueId
+                _state.update { it.copy(players = it.players + (p.playerId to p)) }
+                if (p.playerId == _state.value.selectedPlayerId) {
+                    if (_state.value.selectedQueue?.queueId != before) refreshQueueItemsSoon()
+                    scope.launch { refreshAccent() }
+                }
+                if (_state.value.selectedPlayerId == null) ensureSelection()
+            }
+            "player_removed" -> {
+                val id = objectId ?: return
+                _state.update { it.copy(players = it.players - id) }
+                if (id == _state.value.selectedPlayerId) {
+                    _state.update { it.copy(selectedPlayerId = null) }
+                    ensureSelection()
+                }
+            }
+            "queue_added", "queue_updated" -> {
+                val q = data?.let { runCatching { MaJson.decodeFromJsonElement<PlayerQueue>(it) }.getOrNull() } ?: return
+                val prev = _state.value.queues[q.queueId]
+                _state.update { it.copy(queues = it.queues + (q.queueId to q)) }
+                if (q.queueId == _state.value.selectedQueue?.queueId) {
+                    if (prev?.currentItem?.queueItemId != q.currentItem?.queueItemId) scope.launch { refreshAccent() }
+                    if (prev?.items != q.items) refreshQueueItemsSoon()
+                }
+            }
+            "queue_items_updated" -> if (objectId != null && objectId == _state.value.selectedQueue?.queueId) refreshQueueItemsSoon()
+            "queue_time_updated" -> {
+                val id = objectId ?: return
+                val secs = (data as? JsonPrimitive)?.doubleOrNull ?: return
+                val now = client?.serverNow() ?: return
+                _state.update { s ->
+                    val q = s.queues[id] ?: return@update s
+                    s.copy(queues = s.queues + (id to q.copy(elapsedTime = secs, elapsedTimeLastUpdated = now)))
+                }
+            }
+            "media_item_added", "media_item_deleted" -> bumpLibrarySoon()
+            "music_sync_completed" -> {
+                if (_state.value.syncing) _messages.tryEmit("Local music rescanned")
+                _state.update { it.copy(syncing = false) }
+                bumpLibrarySoon(200)
+            }
+            "providers_updated" -> scope.launch {
+                runCatching { MaJson.decodeFromJsonElement<List<ProviderInstance>>(client!!.call("providers")) }
+                    .onSuccess { list -> _state.update { it.copy(providers = list.associateBy { p -> p.instanceId }) } }
+            }
+        }
+    }
+
+    // ---------- reading ----------
+
+    suspend fun refreshQueueItems() {
+        val c = client ?: return
+        val q = _state.value.selectedQueue ?: return
+        runCatching {
+            val offset = maxOf(0, (q.currentIndex ?: 0) - 50)
+            val items = MaJson.decodeFromJsonElement<List<QueueItem>>(
+                c.call("player_queues/items", buildJsonObject { put("queue_id", q.queueId); put("limit", 500); put("offset", offset) })
+            )
+            if (_state.value.selectedQueue?.queueId == q.queueId) _state.update { it.copy(queueItems = items) }
+        }
+    }
+
+    private val paletteCache = HashMap<String, Int>()
+    private suspend fun refreshAccent() {
+        val img = _state.value.selectedQueue?.currentItem?.let { it.image ?: it.mediaItem?.image } ?: return
+        val id = img.proxyId ?: return
+        paletteCache[id]?.let { c -> _state.update { it.copy(accent = c) }; return }
+        val c = client ?: return
+        runCatching {
+            val pal = MaJson.decodeFromJsonElement<Palette>(c.call("metadata/get_image_palette", buildJsonObject { put("image_id", id) }))
+            val rgb = (pal.accent ?: pal.primary)?.takeIf { it.size >= 3 } ?: return
+            val color = vivid(rgb[0], rgb[1], rgb[2])
+            paletteCache[id] = color
+            _state.update { it.copy(accent = color) }
+        }
+    }
+
+    /** Lift dark or grey colours so the accent stays visible on the dark UI. */
+    private fun vivid(r: Int, g: Int, b: Int): Int {
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        if (max - min < 24) return MaState.DEFAULT_ACCENT
+        val l = (max + min) / 2.0
+        val k = if (l < 110) 110 / maxOf(l, 1.0) else 1.0
+        fun c(v: Int) = minOf(255, (v * k).toInt())
+        return (0xFF shl 24) or (c(r) shl 16) or (c(g) shl 8) or c(b)
+    }
+
+    fun nowPlaying(s: MaState = _state.value): NowPlaying {
+        val player = s.selectedPlayer
+        val queue = s.selectedQueue
+        val playing = (if (queue?.active == true) queue.state else player?.playbackState) == "playing"
+        val useQueue = queue != null && (queue.active || player?.currentMedia == null)
+        val item = if (useQueue) queue?.currentItem else null
+        val track = item?.mediaItem
+        val media = player?.currentMedia
+        val isEpisode = track?.mediaType == "podcast_episode"
+        val title = track?.name ?: item?.name ?: media?.title
+        val subtitle = (if (isEpisode) track?.podcast?.name else track?.artists?.joinToString(", ") { it.name })
+            ?.takeIf { it.isNotBlank() } ?: media?.artist
+        val image = item?.let { it.image ?: it.mediaItem?.image ?: it.mediaItem?.album?.image ?: it.mediaItem?.metadata?.images?.firstOrNull() }
+        val c = client
+        val imageUrl = c?.imageUrl(image, 1024) ?: c?.absolute(media?.imageUrl)
+        val duration = (item?.duration ?: track?.duration ?: media?.duration ?: 0).toDouble()
+        val now = c?.serverNow() ?: (System.currentTimeMillis() / 1000.0)
+        var elapsed = when {
+            useQueue && queue != null -> queue.elapsedTime + if (playing) maxOf(0.0, now - queue.elapsedTimeLastUpdated) else 0.0
+            player?.elapsedTime != null -> player.elapsedTime + if (playing) maxOf(0.0, now - (player.elapsedTimeLastUpdated ?: now)) else 0.0
+            else -> 0.0
+        }
+        if (duration > 0) elapsed = minOf(elapsed, duration)
+        val fmt = item?.streamdetails?.audioFormat ?: track?.providerMappings?.firstOrNull { it.available }?.audioFormat
+        return NowPlaying(
+            player = player, queue = queue, item = item, track = track, title = title, subtitle = subtitle,
+            album = if (isEpisode) track?.podcast else track?.album,
+            imageUrl = imageUrl, durationSec = duration, elapsedSec = elapsed, playing = playing,
+            qualityParts = Quality.parts(fmt), hiRes = Quality.isHiRes(fmt), isEpisode = isEpisode,
+            canSeek = duration > 0 && (useQueue || player?.has("seek") == true),
+        )
+    }
+
+    suspend fun search(query: String, types: List<String>, sourceArgs: JsonObject? = null): SearchResults {
+        val c = client ?: return SearchResults()
+        val args = buildJsonObject {
+            put("search_query", query)
+            put("media_types", buildJsonArray { types.forEach { add(JsonPrimitive(it)) } })
+            put("limit", if (types.size > 1) 25 else 60)
+            sourceArgs?.forEach { (k, v) -> put(k, v) }
+        }
+        return MaJson.decodeFromJsonElement(c.call("music/search", args, 45_000))
+    }
+
+    suspend fun list(command: String, args: JsonObject): List<MediaItem> {
+        val c = client ?: return emptyList()
+        val res = c.call(command, args, 120_000)
+        return if (res is JsonArray) MaJson.decodeFromJsonElement(res) else emptyList()
+    }
+
+    suspend fun item(command: String, ref: MediaItem): MediaItem? = runCatching {
+        MaJson.decodeFromJsonElement<MediaItem>(client!!.call(command, ref.refArgs()))
+    }.getOrNull()
+
+    // ---------- commands ----------
+
+    private fun exec(command: String, args: JsonObject, onDone: (() -> Unit)? = null) = scope.launch {
+        try {
+            client?.call(command, args) ?: return@launch
+            onDone?.invoke()
+        } catch (e: Exception) {
+            notify(e)
+        }
+    }
+
+    private fun notify(e: Exception) {
+        val msg = e.message ?: e.javaClass.simpleName
+        _messages.tryEmit(if (msg.length > 160) msg.take(159) + "…" else msg)
+    }
+
+    private fun pid() = _state.value.selectedPlayerId
+
+    fun playPause() = pid()?.let { exec("players/cmd/play_pause", buildJsonObject { put("player_id", it) }) }
+    fun play() = pid()?.let { exec("players/cmd/play", buildJsonObject { put("player_id", it) }) }
+    fun pause() = pid()?.let { exec("players/cmd/pause", buildJsonObject { put("player_id", it) }) }
+    fun next() = pid()?.let { exec("players/cmd/next", buildJsonObject { put("player_id", it) }) }
+    fun previous() = pid()?.let { exec("players/cmd/previous", buildJsonObject { put("player_id", it) }) }
+
+    fun seek(seconds: Double) {
+        val pos = maxOf(0, seconds.toInt())
+        val q = _state.value.selectedQueue
+        if (q != null) {
+            val now = client?.serverNow() ?: return
+            _state.update { it.copy(queues = it.queues + (q.queueId to q.copy(elapsedTime = pos.toDouble(), elapsedTimeLastUpdated = now))) }
+            exec("player_queues/seek", buildJsonObject { put("queue_id", q.queueId); put("position", pos) })
+        } else pid()?.let { exec("players/cmd/seek", buildJsonObject { put("player_id", it); put("position", pos) }) }
+    }
+
+    fun setVolume(level: Int) {
+        val p = _state.value.selectedPlayer ?: return
+        val v = level.coerceIn(0, 100)
+        if (p.isGroup) exec("players/cmd/group_volume", buildJsonObject { put("player_id", p.playerId); put("volume_level", v) })
+        else exec("players/cmd/volume_set", buildJsonObject { put("player_id", p.playerId); put("volume_level", v) })
+    }
+
+    fun setMuted(muted: Boolean) = pid()?.let { exec("players/cmd/volume_mute", buildJsonObject { put("player_id", it); put("muted", muted) }) }
+
+    fun toggleShuffle() {
+        val q = _state.value.selectedQueue ?: return
+        exec("player_queues/shuffle", buildJsonObject { put("queue_id", q.queueId); put("shuffle_enabled", !q.shuffleEnabled) })
+    }
+
+    fun cycleRepeat() {
+        val q = _state.value.selectedQueue ?: return
+        val order = listOf("off", "all", "one")
+        val next = order[(order.indexOf(q.repeatMode).coerceAtLeast(0) + 1) % order.size]
+        exec("player_queues/repeat", buildJsonObject { put("queue_id", q.queueId); put("repeat_mode", next) })
+    }
+
+    /** option: play | replace | next | add */
+    fun playMedia(uri: String, option: String = "play", startItem: String? = null, shuffle: Boolean = false, radio: Boolean = false) {
+        val s = _state.value
+        val p = s.selectedPlayer ?: run { _messages.tryEmit("Pick a player first."); return }
+        val queueId = s.selectedQueue?.queueId ?: p.playerId
+        val args = buildJsonObject {
+            put("queue_id", queueId)
+            put("media", uri)
+            put("option", option)
+            if (startItem != null) put("start_item", startItem)
+            if (shuffle) put("shuffle", true)
+            if (radio) put("radio_mode", true)
+        }
+        val text = when (option) { "next" -> "Plays next"; "add" -> "Added to queue"; else -> "Playing now" }
+        exec("player_queues/play_media", args) { _messages.tryEmit("$text on ${p.name}") }
+    }
+
+    fun playIndex(queueItemId: String) {
+        val q = _state.value.selectedQueue ?: return
+        exec("player_queues/play_index", buildJsonObject { put("queue_id", q.queueId); put("index", queueItemId) })
+    }
+
+    fun removeFromQueue(queueItemId: String) {
+        val q = _state.value.selectedQueue ?: return
+        _state.update { it.copy(queueItems = it.queueItems.filter { i -> i.queueItemId != queueItemId }) }
+        exec("player_queues/delete_item", buildJsonObject { put("queue_id", q.queueId); put("item_id_or_index", queueItemId) })
+    }
+
+    /** MA moves only upcoming items; pos_shift 0 means "right after the current one". */
+    fun moveInQueue(queueItemId: String, shift: Int) {
+        val q = _state.value.selectedQueue ?: return
+        exec("player_queues/move_item", buildJsonObject { put("queue_id", q.queueId); put("queue_item_id", queueItemId); put("pos_shift", shift) }) {
+            scope.launch { delay(400); refreshQueueItems() }
+        }
+    }
+
+    fun clearQueue() {
+        val q = _state.value.selectedQueue ?: return
+        exec("player_queues/clear", buildJsonObject { put("queue_id", q.queueId) })
+    }
+
+    fun rescanLocal() {
+        val ids = _state.value.localProviderIds
+        if (ids.isEmpty() || _state.value.syncing) return
+        _state.update { it.copy(syncing = true) }
+        scope.launch {
+            try {
+                client?.call("music/sync", buildJsonObject { put("providers", buildJsonArray { ids.forEach { add(JsonPrimitive(it)) } }) })
+                _messages.tryEmit("Music Assistant is rescanning your local music")
+                delay(15 * 60 * 1000L)
+                _state.update { it.copy(syncing = false) }
+            } catch (e: Exception) {
+                _state.update { it.copy(syncing = false) }
+                notify(e)
+            }
+        }
+    }
+}
+
+fun MediaItem.refArgs(): JsonObject = buildJsonObject {
+    put("item_id", itemId)
+    put("provider_instance_id_or_domain", provider)
+}
+
+fun JsonElement?.isNullish() = this == null || this is JsonNull
+
+/** Format, bit depth and sample rate in plain words, e.g. "FLAC · 24-bit · 96 kHz". */
+object Quality {
+    private val lossy = setOf("MP3", "AAC", "OGG", "OPUS", "M4A", "MP4", "VORBIS")
+    fun parts(f: AudioFormat?): List<String> {
+        val ct = f?.contentType?.uppercase() ?: return emptyList()
+        val out = mutableListOf(ct)
+        val isLossy = ct in lossy
+        if (!isLossy && f.bitDepth != null) out += "${f.bitDepth}-bit"
+        f.sampleRate?.let { out += "${trim(it / 1000.0)} kHz" }
+        if (isLossy && f.bitRate != null) out += "${f.bitRate} kbps"
+        return out
+    }
+    fun isHiRes(f: AudioFormat?) = f != null && ((f.bitDepth ?: 0) > 16 || (f.sampleRate ?: 0) > 48000)
+    private fun trim(v: Double) = if (v % 1.0 == 0.0) v.toInt().toString() else "%.1f".format(v)
+}

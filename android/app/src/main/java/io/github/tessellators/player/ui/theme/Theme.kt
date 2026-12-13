@@ -1,0 +1,71 @@
+package io.github.tessellators.player.ui.theme
+
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.font.FontWeight
+import com.materialkolor.DynamicMaterialExpressiveTheme
+import com.materialkolor.PaletteStyle
+import io.github.tessellators.player.R
+
+/**
+ * Native on Android: Material 3 expressive components and type scale, with two things of our own.
+ * The colour scheme is built from the current cover (Content style, like Android's media
+ * controls), and the type is Inter, as in the desktop app.
+ */
+
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun inter(weight: Int) = Font(
+    R.font.inter,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
+
+val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
+
+private val base = Typography()
+private fun TextStyle.inter() = copy(fontFamily = Inter)
+
+/** The Material 3 type scale, unchanged in size and line height, set in Inter. */
+val AppTypography = Typography(
+    displayLarge = base.displayLarge.inter(),
+    displayMedium = base.displayMedium.inter(),
+    displaySmall = base.displaySmall.inter(),
+    headlineLarge = base.headlineLarge.inter().copy(fontWeight = FontWeight.SemiBold),
+    headlineMedium = base.headlineMedium.inter().copy(fontWeight = FontWeight.SemiBold),
+    headlineSmall = base.headlineSmall.inter().copy(fontWeight = FontWeight.SemiBold),
+    titleLarge = base.titleLarge.inter().copy(fontWeight = FontWeight.SemiBold),
+    titleMedium = base.titleMedium.inter(),
+    titleSmall = base.titleSmall.inter(),
+    bodyLarge = base.bodyLarge.inter(),
+    bodyMedium = base.bodyMedium.inter(),
+    bodySmall = base.bodySmall.inter(),
+    labelLarge = base.labelLarge.inter(),
+    labelMedium = base.labelMedium.inter(),
+    labelSmall = base.labelSmall.inter(),
+)
+
+/** Gold for hi-res, the one colour that does not come from the cover. */
+val HiResGold = Color(0xFFE8C46A)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun AppTheme(seedArgb: Int, content: @Composable () -> Unit) {
+    DynamicMaterialExpressiveTheme(
+        seedColor = Color(seedArgb),
+        isDark = true,
+        style = PaletteStyle.Content,
+        typography = AppTypography,
+        animate = true,
+        content = content,
+    )
+}
+
+/** Shorthand for the current scheme. */
+val scheme @Composable get() = MaterialTheme.colorScheme

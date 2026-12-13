@@ -1,0 +1,60 @@
+# Architecture
+
+## Talking to Music Assistant
+
+Both apps use Music Assistant's WebSocket API (`ws(s)://<server>/ws`), the same API as Music Assistant's own frontend.
+
+1. The server sends its *server info* first (version, schema). Schemas below 28 (Music Assistant before 2.7) are refused.
+2. The client sends `{"message_id", "command": "auth", "args": {"token"}}` with a long-lived token.
+3. Requests are `{message_id, command, args}`; responses are `{message_id, result}` or `{message_id, error_code, details}`. Long lists arrive as several `partial: true` chunks, which the client joins.
+4. After `auth`, the server pushes events (`player_updated`, `queue_updated`, `queue_time_updated`, `media_item_added`, `music_sync_completed`, …). The apps keep players and queues in memory and update them from these events.
+5. Error codes 20, 21 and 23 (authentication required, failed, invalid token) stop reconnecting and send the user back to the setup screen. Other disconnects reconnect with exponential backoff.
+
+Artwork comes from `/imageproxy/<proxy_id>?size=…`, which needs no token, or straight from a source's image host when Music Assistant marks an image as remotely accessible.
+
+The full command list of a server is at `http://<server>/api-docs/commands`.
+
+### Finding the server
+
+Music Assistant announces itself as `_mass._tcp` over mDNS, with `server_id`, `name` and `base_url` in the TXT record.
+
+- Desktop: `desktop/src/main/discovery.ts` asks on every LAN adapter (a PC with VPN or virtual-machine adapters would otherwise ask on the wrong one).
+- Android: `android/.../data/Discovery.kt` uses the system `NsdManager`.
+
+### Network policy
+
+`desktop/src/shared/netpolicy.ts` and `android/.../ma/NetworkPolicy.kt` implement the same rule: `http://` only to private, link-local, CGNAT/VPN (100.64/10, `.ts.net`) and `.local`/`.lan`/`.home.arpa`/`.internal` hosts; `https://` for everything else.
+
+## Desktop (`desktop/`)
+
+```
+src/main/        Electron main process: window, tray, mini player, media keys, settings,
+                 encrypted token store, server discovery, IPC
+src/preload/     contextBridge API (the renderer has no Node access; sandboxed)
+src/shared/      types and the network policy shared by main and renderer
+src/renderer/    React UI
+  ma/client.ts   WebSocket client
+  store.ts       zustand store: players, queues, providers, playback commands, events
+  views/         Now playing, Search, Library, Detail, Queue, Settings, Setup
+mock/            demo Music Assistant server for development and screenshots
+scripts/         icon rendering, Playwright UI test
+```
+
+Security choices: `contextIsolation`, `sandbox`, no `nodeIntegration`, a strict Content Security Policy in production, navigation blocked, external links opened in the system browser.
+
+## Android (`android/`)
+
+```
+app/src/main/java/io/github/tessellators/player/
+  ma/            WebSocket client (OkHttp), models (kotlinx.serialization), repository
+                 (state as StateFlow, commands, events), network policy
+  data/          Keystore-encrypted token store, settings (DataStore), server discovery
+  playback/      MaRemotePlayer: a Media3 SimpleBasePlayer that mirrors the selected
+                 Music Assistant speaker; PlaybackService hosts the MediaSession, which
+                 drives the notification, lock screen and Quick Settings player and maps
+                 the volume buttons to the speaker's volume (remote playback)
+  ui/            Compose screens (Material 3 expressive), theme from the current cover
+sendspin-kmp/    vendored Sendspin client (Apache-2.0) for the upcoming phone player
+```
+
+The media session presents a three-item window (previous, current, next) so that "next" and "previous" are always offered; picking either is sent to Music Assistant as next or previous.

@@ -1,0 +1,42 @@
+# Third-party notices
+
+This project builds on the work of others. Their licences continue to apply to their code.
+
+## Included in this repository
+
+| Component | Where | Licence |
+|---|---|---|
+| sendspin-kmp (Music Assistant) | `android/sendspin-kmp/` (vendored, unchanged sources; see `VENDORED.md`) | Apache License 2.0, `android/sendspin-kmp/LICENSE` |
+| Inter typeface (The Inter Project Authors) | `android/app/src/main/res/font/inter.ttf` | SIL Open Font License 1.1, `licenses/Inter-OFL-1.1.txt` |
+
+## Desktop dependencies (bundled into the installer)
+
+| Component | Licence |
+|---|---|
+| Electron | MIT |
+| React, React DOM | MIT |
+| zustand | MIT |
+| lucide-react | ISC |
+| @fontsource-variable/inter (Inter typeface) | SIL OFL 1.1 (font), MIT (packaging) |
+| bonjour-service (and multicast-dns) | MIT |
+
+Build tools (electron-vite, Vite, TypeScript, electron-builder, Playwright) are used only to build and test.
+
+## Android dependencies
+
+| Component | Licence |
+|---|---|
+| AndroidX, Jetpack Compose, Material 3, Media3, DataStore | Apache License 2.0 |
+| Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, atomicfu | Apache License 2.0 |
+| OkHttp | Apache License 2.0 |
+| Coil | Apache License 2.0 |
+| MaterialKolor | MIT |
+| Ktor client | Apache License 2.0 |
+| Kermit | Apache License 2.0 |
+| cryptography-kotlin | Apache License 2.0 |
+| Bouncy Castle | Bouncy Castle Licence (MIT-style) |
+| Concentus (Opus decoder) | BSD 3-Clause |
+
+## Names
+
+"Music Assistant" and "Home Assistant" are names of projects of the Open Home Foundation. They are used only to describe what this app works with. This project is not affiliated with or endorsed by them.

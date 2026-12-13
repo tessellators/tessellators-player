@@ -1,0 +1,33 @@
+/**
+ * Where plain http is acceptable. Music Assistant on a home network usually has no TLS, so http is
+ * allowed to hosts that only exist inside a home network or a private VPN; https is required for
+ * everything else. Same rules as the Android app (ma/NetworkPolicy.kt).
+ */
+export function isPrivateHost(rawHost: string): boolean {
+  const host = rawHost.replace(/^\[|\]$/g, '').toLowerCase()
+  if (host === 'localhost') return true
+  if (['.local', '.lan', '.home.arpa', '.internal', '.ts.net'].some((s) => host.endsWith(s))) return true
+  const v4 = host.split('.')
+  if (v4.length === 4 && v4.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255)) {
+    const [a, b] = v4.map(Number)
+    return (
+      a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127) // CGNAT, used by VPNs such as Tailscale
+    )
+  }
+  if (host.includes(':')) return host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host)
+  return false
+}
+
+/** null when the address may be used, else the reason it may not. */
+export function checkServerUrl(url: string): string | null {
+  let u: URL
+  try {
+    u = new URL(url.trim())
+  } catch {
+    return 'That is not a valid address.'
+  }
+  if (u.protocol === 'https:') return null
+  if (u.protocol !== 'http:') return 'The address must start with http:// or https://'
+  return isPrivateHost(u.hostname) ? null : `Plain http is only allowed on your home network or a private VPN. Use https for ${u.hostname}.`
+}

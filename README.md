@@ -1,0 +1,196 @@
+<div align="center">
+
+# Tessellators Player for Music Assistant
+
+**A light, intentional desktop player for [Music Assistant](https://music-assistant.io).**
+Browse music and podcasts fluidly, pick a speaker, and keep a small player on top of your work.
+
+Windows and macOS · Android in development · Free and open source (Apache-2.0)
+
+[**Download**](../../releases/latest) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
+
+<img src="docs/screenshots/desktop-now-playing.png" alt="Desktop app: now playing" width="760">
+
+<img src="docs/screenshots/desktop-mini-player.png" alt="Desktop app: mini player" width="400">
+
+<sub>Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.</sub>
+
+</div>
+
+> [!IMPORTANT]
+> **Built with agentic coding assistance.** Most of this code was written with an AI coding assistant, directed and reviewed by a human. It has been tested, but it may still contain errors, rough edges and security issues that nobody has noticed yet. Please read the code before you trust it with your network, report what you find, and use it at your own risk. The software is provided **as is, without warranty of any kind**, and the authors accept **no liability** for any damage or loss arising from its use. See [Disclaimer](#disclaimer).
+
+## Why this app
+
+Music Assistant brings all your music, radio and podcasts together and plays them on every speaker in your home. Its web interface does everything: providers, players, settings, the whole library.
+
+Tessellators Player does less, on purpose. It is the app you leave open while you work: a calm window for choosing what to hear and where, and a mini player that stays on top while you do something else.
+
+- **Light.** One small window, no settings maze. It opens fast and stays out of the way.
+- **Intentional.** Every control has to earn its place on screen. If a feature does not help you listen, it is not there.
+- **Fluid.** Move from an artist to an album to a podcast episode and back without losing your place. Search reaches every source your server knows.
+- **Always at hand.** Shrink to a 400 × 96 mini player that can stay on top of other windows, or control playback from the tray, media keys and taskbar buttons.
+- **Yours.** It finds your server on the network and learns everything else from it at runtime. No accounts, no telemetry, nothing about your setup built in.
+
+## How it differs from the official Music Assistant apps
+
+The Music Assistant project offers a [desktop companion app](https://music-assistant.io/companion-app/) (currently in early alpha) that wraps the full Music Assistant web interface and can also play audio on the computer itself. It is the right choice when you want everything Music Assistant can do in one window.
+
+Tessellators Player is a focused alternative for everyday listening:
+
+| | Official companion app | Tessellators Player |
+|---|---|---|
+| Interface | The complete Music Assistant web interface | Its own compact interface for listening only |
+| Server setup and settings | Yes | No; manage your server in Music Assistant |
+| Plays audio on the computer itself | Yes (Sendspin) | Not yet; it controls your Music Assistant speakers |
+| Mini player that stays on top | No | Yes, with its own position and keep-on-top setting |
+| Podcast lists (Up Next, New, In progress, Starred, History) | Through the web interface | Dedicated podcast view |
+| Platforms | Windows, macOS, Linux | Windows, macOS (Android in development) |
+
+The two work side by side against the same server, so you can use both.
+
+## Features
+
+**Listening**
+- Now playing with a cover-coloured design, seek, shuffle and repeat.
+- A format line with codec, bit depth and sample rate; hi-res is shown in gold.
+- Choose the speaker and set its volume, or see that it is fixed for bit-perfect playback.
+- Queue: play now, play next, move, remove, clear.
+
+**Browsing**
+- Search across all your Music Assistant sources at once.
+- Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites.
+- Album, playlist, artist and show pages that link into each other.
+- Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History.
+- Rescan your local music on demand instead of waiting for Music Assistant's schedule.
+
+**Desktop**
+- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
+- Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
+- Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
+- Server discovery on the local network (mDNS).
+
+<details>
+<summary>More screenshots</summary>
+
+<img src="docs/screenshots/desktop-library.png" alt="Desktop: library" width="760">
+<img src="docs/screenshots/desktop-podcasts.png" alt="Desktop: podcasts" width="760">
+<img src="docs/screenshots/desktop-setup.png" alt="Desktop: first run" width="760">
+
+All screenshots use the bundled demo server with invented names and generated covers.
+</details>
+
+<details>
+<summary>Android (in development)</summary>
+
+The Android app shares the design and most features, and adds system media controls (notification, lock screen, Quick Settings, volume buttons). It is not released yet; you can [build it from source](docs/BUILDING.md).
+
+<img src="docs/screenshots/android-now-playing.png" alt="Android: now playing" width="200"> <img src="docs/screenshots/android-play-on.png" alt="Android: choosing a speaker" width="200"> <img src="docs/screenshots/android-library.png" alt="Android: library" width="200"> <img src="docs/screenshots/android-album.png" alt="Android: album page" width="200">
+</details>
+
+## Requirements
+
+- **Music Assistant 2.7 or newer** (tested against 2.10). The app connects to Music Assistant's own API; it does not need Home Assistant, but works fine with Music Assistant running as a Home Assistant app.
+- A **long-lived access token** from your Music Assistant profile.
+- Windows 10 or 11 (64-bit), or macOS 12 or newer (Apple silicon or Intel).
+
+## Download
+
+Get the newest version from the **[latest release](../../releases/latest)**. Pick the file for your system:
+
+| App | System | File |
+|---|---|---|
+| Desktop | Windows 10 and 11 (64-bit) | `Tessellators-Player-Setup-<version>.exe` |
+| Desktop | macOS 12+, Apple silicon (M1 and newer) | `Tessellators-Player-<version>-arm64.dmg` |
+| Desktop | macOS 12+, Intel | `Tessellators-Player-<version>-x64.dmg` |
+| Android | Android 13+ | Not released yet |
+
+Older versions are on the [Releases](../../releases) page.
+
+## Install
+
+**Windows:** download `Tessellators-Player-Setup-<version>.exe` and run it. The installer is not code-signed, so Windows SmartScreen may warn you: choose *More info*, then *Run anyway*, only if you trust the download.
+
+**macOS:** download `Tessellators-Player-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel), open it and drag the app to Applications. The app is not notarised by Apple yet, so macOS blocks the first start: open it once, then go to *System Settings > Privacy & Security* and choose *Open Anyway*, only if you trust the download.
+
+Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
+
+**Android:** not released yet. You can build it from source (see below).
+
+## First run
+
+1. Open the app. It looks for Music Assistant on your network and lists what it finds. Pick yours, or type its address (for example `http://homeassistant.local:8095`).
+2. In Music Assistant, open your **profile** and create a **long-lived access token**.
+3. Paste the token into the app and connect.
+
+On Android 17 and newer the app asks for permission to reach devices on your local network; it only ever talks to your Music Assistant server.
+
+**Away from home**, connect your phone or PC to your home network through a VPN (for example Tailscale or WireGuard). The app deliberately refuses plain `http://` to public internet addresses; see [Security](#security).
+
+## Security
+
+Security comes first in this project. In short:
+
+- **The token never leaves the device in readable form.** Desktop: encrypted with the operating system's keystore through Electron `safeStorage` (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore (hardware-backed where available), and app data is excluded from cloud backup and device transfer.
+- **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
+- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and nothing else (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
+- The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
+
+Found a problem? Please report it privately, see [SECURITY.md](SECURITY.md).
+
+## Build from source
+
+See [docs/BUILDING.md](docs/BUILDING.md) for the full guide. In short:
+
+```powershell
+# Desktop (Node.js 22+)
+cd desktop
+npm install
+npm run dev            # run with hot reload
+npm run dist:win       # build the Windows installer
+npm run dist:mac       # build the macOS app (on a Mac)
+
+# Android (JDK 21, Android SDK with platform 37.1)
+cd android
+.\gradlew.bat :app:assembleDebug
+```
+
+A demo Music Assistant server with invented data is included for development and screenshots (`desktop/mock`), so you can work on the app without touching a real library.
+
+## How it works
+
+Both apps speak Music Assistant's WebSocket API directly. The desktop app is Electron + React + TypeScript; the Android app is native Kotlin + Jetpack Compose + Media3. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the design principles in [docs/DESIGN.md](docs/DESIGN.md).
+
+## Roadmap
+
+- Android release.
+- Android: play on the phone itself (Music Assistant's Sendspin protocol), which also enables **Android Auto**.
+- Signed Windows installer and notarised macOS app.
+- Lyrics.
+- Home Assistant controls, maybe, if they can be added without clutter.
+
+## Feedback and issues
+
+This is a young project and your feedback shapes it. Please open an issue when something breaks, feels wrong or is missing:
+
+- [Report a bug](../../issues/new?template=bug_report.yml): what you did, what you expected, your OS and Music Assistant version.
+- [Suggest a feature](../../issues/new?template=feature_request.yml): describe the moment where you missed it. Ideas that keep the app light are the most likely to land.
+- Security problems: please report them privately, see [SECURITY.md](SECURITY.md).
+
+Never post tokens, server addresses or screenshots of your own library in an issue.
+
+## Contributing
+
+Issues, ideas and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md). If you use an AI assistant for your contribution, that is fine; please say so in the pull request and make sure you understand and have tested what you submit.
+
+## License
+
+[Apache License 2.0](LICENSE), the same licence as Music Assistant and Home Assistant: use it, change it, fork it, share it. See [NOTICE](NOTICE). Third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Disclaimer
+
+This project is developed with the help of agentic AI coding tools. Code, documentation and tests were largely generated by an AI assistant under human direction and review. Despite testing, it may contain bugs, security vulnerabilities or behaviour that differs from what is described here.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR CONTRIBUTORS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+"Music Assistant" and "Home Assistant" are names of projects of the Open Home Foundation and are used here only to describe what this app works with. Feedback is always welcome: open an issue.

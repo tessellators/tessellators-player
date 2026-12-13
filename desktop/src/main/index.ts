@@ -1,0 +1,364 @@
+﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron'
+import { join } from 'node:path'
+import { existsSync } from 'node:fs'
+import type { AppConfig, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
+import { checkServerUrl } from '../shared/netpolicy'
+import { discoverServers } from './discovery'
+import { clearToken, encryptionAvailable, hasToken, loadSettings, readToken, saveSettings, writeToken } from './store'
+
+const FULL_MIN = { width: 960, height: 640 }
+const FULL_DEFAULT = { width: 1240, height: 800 }
+const MINI_SIZE = { width: 400, height: 96 }
+
+let win: BrowserWindow | null = null
+let tray: Tray | null = null
+let quitting = false
+let mini = false
+let fullBounds: Electron.Rectangle | null = null
+let nowPlaying: NowPlayingInfo = { title: null, artist: null, playing: false, hasPlayer: false }
+let mediaKeys: MediaKeyStatus = { enabled: false, registered: [], failed: [] }
+
+const resourcesDir = (): string =>
+  app.isPackaged ? join(process.resourcesPath, 'resources') : join(app.getAppPath(), 'resources')
+
+const icon = (name: string): Electron.NativeImage => {
+  const p = join(resourcesDir(), name)
+  return existsSync(p) ? nativeImage.createFromPath(p) : nativeImage.createEmpty()
+}
+
+function config(): AppConfig {
+  return {
+    settings: loadSettings(),
+    hasToken: hasToken(),
+    encryptionAvailable: encryptionAvailable(),
+    version: app.getVersion(),
+    platform: process.platform
+  }
+}
+
+function windowState(): WindowState {
+  return {
+    maximized: !!win?.isMaximized(),
+    mini,
+    pinned: !!win?.isAlwaysOnTop(),
+    focused: !!win?.isFocused()
+  }
+}
+
+function pushWindowState(): void {
+  win?.webContents.send('win:state', windowState())
+}
+
+function sendAction(a: MediaAction): void {
+  win?.webContents.send('media:action', a)
+}
+
+function showWindow(): void {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function createWindow(): void {
+  const settings = loadSettings()
+  win = new BrowserWindow({
+    ...FULL_DEFAULT,
+    minWidth: FULL_MIN.width,
+    minHeight: FULL_MIN.height,
+    frame: false,
+    show: false,
+    backgroundColor: '#07070b',
+    title: 'Tessellators Player for Music Assistant',
+    icon: icon('icon.png'),
+    alwaysOnTop: settings.pinFull,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false
+    }
+  })
+
+  win.once('ready-to-show', () => win?.show())
+  for (const ev of ['maximize', 'unmaximize', 'focus', 'blur', 'always-on-top-changed'] as const) {
+    win.on(ev as 'maximize', pushWindowState)
+  }
+
+  win.on('close', (e) => {
+    if (!quitting && loadSettings().closeToTray && tray) {
+      e.preventDefault()
+      win?.hide()
+    }
+  })
+  // "minimize to mini player": catch every way of minimizing (taskbar, Win+Down, our button)
+  win.on('minimize', () => {
+    if (!mini && loadSettings().minimizeToMini) {
+      win?.restore()
+      setMini(true)
+    }
+  })
+  win.on('moved', () => {
+    if (mini && win) {
+      const { x, y } = win.getBounds()
+      saveSettings({ miniPos: { x, y } })
+    }
+  })
+  win.on('closed', () => {
+    win = null
+  })
+
+  // Never navigate away from the app, never open new Electron windows.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//.test(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+
+  if (process.env['ELECTRON_RENDERER_URL']) {
+    void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  } else {
+    void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+  }
+  updateThumbar()
+}
+
+function setMini(next: boolean): void {
+  if (!win || next === mini) return
+  if (next) {
+    if (win.isMaximized()) win.unmaximize()
+    fullBounds = win.getBounds()
+    mini = true
+    win.setMinimumSize(MINI_SIZE.width, MINI_SIZE.height)
+    win.setResizable(false)
+    win.setMaximizable(false)
+    win.setBounds({ ...miniPosition(fullBounds), ...MINI_SIZE })
+    applyPin()
+  } else {
+    // remember where the mini player was left, for next time
+    const { x, y } = win.getBounds()
+    saveSettings({ miniPos: { x, y } })
+    mini = false
+    win.setResizable(true)
+    win.setMaximizable(true)
+    win.setMinimumSize(FULL_MIN.width, FULL_MIN.height)
+    if (fullBounds) win.setBounds(fullBounds)
+    else win.setSize(FULL_DEFAULT.width, FULL_DEFAULT.height)
+    applyPin()
+  }
+  pushWindowState()
+  rebuildTrayMenu()
+}
+
+/** Each mode has its own keep-on-top setting. */
+function applyPin(): void {
+  if (!win) return
+  const s = loadSettings()
+  win.setAlwaysOnTop(mini ? s.pinMini : s.pinFull, 'floating')
+}
+
+/** Last spot the mini player was left if it is still on a screen, else the bottom right of the current screen. */
+function miniPosition(from: Electron.Rectangle): { x: number; y: number } {
+  const saved = loadSettings().miniPos
+  if (saved) {
+    const area = screen.getDisplayMatching({ ...saved, ...MINI_SIZE }).workArea
+    const inside =
+      saved.x >= area.x && saved.y >= area.y && saved.x + MINI_SIZE.width <= area.x + area.width && saved.y + MINI_SIZE.height <= area.y + area.height
+    if (inside) return saved
+  }
+  const area = screen.getDisplayMatching(from).workArea
+  return { x: area.x + area.width - MINI_SIZE.width - 24, y: area.y + area.height - MINI_SIZE.height - 24 }
+}
+
+function updateThumbar(): void {
+  if (!win || process.platform !== 'win32') return
+  const enabled = nowPlaying.hasPlayer
+  win.setThumbarButtons([
+    { tooltip: 'Previous', icon: icon('thumb-prev.png'), flags: enabled ? [] : ['disabled'], click: () => sendAction('previous') },
+    {
+      tooltip: nowPlaying.playing ? 'Pause' : 'Play',
+      icon: icon(nowPlaying.playing ? 'thumb-pause.png' : 'thumb-play.png'),
+      flags: enabled ? [] : ['disabled'],
+      click: () => sendAction('play_pause')
+    },
+    { tooltip: 'Next', icon: icon('thumb-next.png'), flags: enabled ? [] : ['disabled'], click: () => sendAction('next') }
+  ])
+}
+
+function rebuildTrayMenu(): void {
+  if (!tray) return
+  const label = nowPlaying.title
+    ? `${nowPlaying.title}${nowPlaying.artist ? ' · ' + nowPlaying.artist : ''}`
+    : 'Nothing playing'
+  tray.setToolTip(('Tessellators · ' + label).slice(0, 127))
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: label.length > 60 ? label.slice(0, 59) + '…' : label, enabled: false },
+      { type: 'separator' },
+      { label: nowPlaying.playing ? 'Pause' : 'Play', enabled: nowPlaying.hasPlayer, click: () => sendAction('play_pause') },
+      { label: 'Next', enabled: nowPlaying.hasPlayer, click: () => sendAction('next') },
+      { label: 'Previous', enabled: nowPlaying.hasPlayer, click: () => sendAction('previous') },
+      { type: 'separator' },
+      { label: 'Show player', click: () => { setMini(false); showWindow() } },
+      { label: 'Mini player', type: 'checkbox', checked: mini, click: () => { setMini(!mini); showWindow() } },
+      { type: 'separator' },
+      { label: 'Quit', click: () => { quitting = true; app.quit() } }
+    ])
+  )
+}
+
+function createTray(): void {
+  tray = new Tray(icon(process.platform === 'darwin' ? 'trayTemplate.png' : 'tray.png'))
+  tray.on('click', () => {
+    if (!win) return
+    if (win.isVisible() && win.isFocused()) win.hide()
+    else showWindow()
+  })
+  rebuildTrayMenu()
+}
+
+const MEDIA_KEYS: Array<[string, MediaAction]> = [
+  ['MediaPlayPause', 'play_pause'],
+  ['MediaNextTrack', 'next'],
+  ['MediaPreviousTrack', 'previous']
+]
+
+function applyMediaKeys(enabled: boolean): void {
+  for (const [accel] of MEDIA_KEYS) {
+    if (globalShortcut.isRegistered(accel)) globalShortcut.unregister(accel)
+  }
+  mediaKeys = { enabled, registered: [], failed: [] }
+  if (!enabled) return
+  for (const [accel, action] of MEDIA_KEYS) {
+    let ok = false
+    try {
+      ok = globalShortcut.register(accel, () => sendAction(action))
+    } catch {
+      ok = false
+    }
+    ;(ok ? mediaKeys.registered : mediaKeys.failed).push(accel)
+  }
+}
+
+function applyLoginItem(enabled: boolean): void {
+  if (!app.isPackaged) return // a dev build must never register itself at login
+  app.setLoginItemSettings({ openAtLogin: enabled })
+}
+
+function registerIpc(): void {
+  ipcMain.handle('config:get', () => config())
+  ipcMain.handle('config:token', () => readToken())
+  ipcMain.handle('config:setConnection', (_e, serverUrl: unknown, token: unknown) => {
+    if (typeof serverUrl !== 'string' || typeof token !== 'string') throw new Error('bad arguments')
+    const url = serverUrl.trim().replace(/\/+$/, '')
+    const problem = checkServerUrl(url)
+    if (problem) throw new Error(problem)
+    if (token.trim()) writeToken(token.trim())
+    saveSettings({ serverUrl: url })
+    return config()
+  })
+  // PLAYER_FAKE_DISCOVERY: UI tests and screenshots list the mock server, never a real one
+  ipcMain.handle('discover:servers', () =>
+    process.env['PLAYER_FAKE_DISCOVERY']
+      ? [{ id: 'mock', name: 'Music Assistant (demo)', url: process.env['PLAYER_FAKE_DISCOVERY'] }]
+      : discoverServers()
+  )
+  ipcMain.handle('config:clearToken', () => {
+    clearToken()
+    return config()
+  })
+  ipcMain.handle('settings:update', (_e, patch: unknown) => {
+    if (!patch || typeof patch !== 'object') throw new Error('bad arguments')
+    const p = patch as Record<string, unknown>
+    const clean: Record<string, unknown> = {}
+    for (const k of ['startWithWindows', 'mediaKeys', 'closeToTray', 'pinFull', 'pinMini', 'minimizeToMini'] as const) {
+      if (typeof p[k] === 'boolean') clean[k] = p[k]
+    }
+    if (typeof p.selectedPlayerId === 'string' || p.selectedPlayerId === null) clean.selectedPlayerId = p.selectedPlayerId
+    const s = saveSettings(clean)
+    if ('mediaKeys' in clean) applyMediaKeys(s.mediaKeys)
+    if ('startWithWindows' in clean) applyLoginItem(s.startWithWindows)
+    if ('pinFull' in clean || 'pinMini' in clean) {
+      applyPin()
+      pushWindowState()
+    }
+    return config()
+  })
+  ipcMain.handle('media:keyStatus', () => mediaKeys)
+
+  ipcMain.on('win:minimize', () => {
+    if (loadSettings().minimizeToMini && !mini) setMini(true)
+    else win?.minimize()
+  })
+  ipcMain.on('win:toggleMaximize', () => {
+    if (!win || mini) return
+    if (win.isMaximized()) win.unmaximize()
+    else win.maximize()
+  })
+  ipcMain.on('win:close', () => win?.close())
+  ipcMain.on('win:setMini', (_e, v: unknown) => setMini(!!v))
+  // the pin button pins the mode it is shown in
+  ipcMain.on('win:setPinned', (_e, v: unknown) => {
+    saveSettings(mini ? { pinMini: !!v } : { pinFull: !!v })
+    applyPin()
+    pushWindowState()
+  })
+  ipcMain.handle('win:state', () => windowState())
+  ipcMain.on('nowplaying', (_e, info: unknown) => {
+    if (!info || typeof info !== 'object') return
+    const i = info as NowPlayingInfo
+    const next: NowPlayingInfo = {
+      title: typeof i.title === 'string' ? i.title : null,
+      artist: typeof i.artist === 'string' ? i.artist : null,
+      playing: !!i.playing,
+      hasPlayer: !!i.hasPlayer
+    }
+    const changed = JSON.stringify(next) !== JSON.stringify(nowPlaying)
+    nowPlaying = next
+    if (changed) {
+      rebuildTrayMenu()
+      updateThumbar()
+    }
+  })
+}
+
+// Test hook: a separate profile (settings + token) for automated UI tests against the mock server.
+if (process.env['PLAYER_USER_DATA']) app.setPath('userData', process.env['PLAYER_USER_DATA'])
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => showWindow())
+  // keep in step with appId in electron-builder.yml
+  app.setAppUserModelId('io.github.tessellators.player.desktop')
+
+  void app.whenReady().then(() => {
+    // Windows: no menu bar (frameless window). macOS needs an app menu, or Cmd+Q and copy/paste stop working.
+    Menu.setApplicationMenu(
+      process.platform === 'darwin'
+        ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }])
+        : null
+    )
+    registerIpc()
+    createWindow()
+    createTray()
+    const s = loadSettings()
+    applyMediaKeys(s.mediaKeys)
+    applyLoginItem(s.startWithWindows)
+
+    app.on('activate', () => {
+      if (!win) createWindow()
+      else showWindow()
+    })
+  })
+
+  app.on('before-quit', () => {
+    quitting = true
+  })
+  app.on('will-quit', () => globalShortcut.unregisterAll())
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit()
+  })
+}

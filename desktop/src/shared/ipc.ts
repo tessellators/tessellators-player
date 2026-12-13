@@ -1,0 +1,70 @@
+/** Types shared by the main process, the preload bridge and the renderer. */
+
+export interface AppSettings {
+  serverUrl: string
+  startWithWindows: boolean
+  mediaKeys: boolean
+  closeToTray: boolean
+  /** legacy (v0.1/0.2): one pin for both modes; read once into pinFull */
+  alwaysOnTop: boolean
+  /** keep the full window on top */
+  pinFull: boolean
+  /** keep the mini player on top */
+  pinMini: boolean
+  /** minimizing switches to the mini player instead of the taskbar */
+  minimizeToMini: boolean
+  selectedPlayerId: string | null
+  /** where the mini player was last left, in screen coordinates */
+  miniPos?: { x: number; y: number } | null
+}
+
+export interface AppConfig {
+  settings: AppSettings
+  hasToken: boolean
+  encryptionAvailable: boolean
+  version: string
+  platform: string
+}
+
+export interface WindowState {
+  maximized: boolean
+  mini: boolean
+  pinned: boolean
+  focused: boolean
+}
+
+export type MediaAction = 'play_pause' | 'next' | 'previous' | 'show_mini' | 'show_full'
+
+export interface NowPlayingInfo {
+  title: string | null
+  artist: string | null
+  playing: boolean
+  hasPlayer: boolean
+}
+
+export interface MediaKeyStatus {
+  enabled: boolean
+  registered: string[]
+  failed: string[]
+}
+
+export interface DeskApi {
+  getConfig(): Promise<AppConfig>
+  getToken(): Promise<string | null>
+  setConnection(serverUrl: string, token: string): Promise<AppConfig>
+  discoverServers(): Promise<Array<{ id: string; name: string; url: string }>>
+  clearToken(): Promise<AppConfig>
+  updateSettings(patch: Partial<AppSettings>): Promise<AppConfig>
+  mediaKeyStatus(): Promise<MediaKeyStatus>
+
+  minimize(): void
+  toggleMaximize(): void
+  close(): void
+  setMini(mini: boolean): void
+  setPinned(pinned: boolean): void
+  getWindowState(): Promise<WindowState>
+  reportNowPlaying(info: NowPlayingInfo): void
+
+  onWindowState(cb: (s: WindowState) => void): () => void
+  onMediaAction(cb: (a: MediaAction) => void): () => void
+}

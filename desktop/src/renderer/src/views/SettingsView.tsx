@@ -1,0 +1,149 @@
+import { useEffect, useState } from 'react'
+import { LogOut, RefreshCw } from 'lucide-react'
+import type { AppSettings, MediaKeyStatus } from '../../../shared/ipc'
+import { connect, disconnect, useStore } from '../store'
+import { SetupView } from './SetupView'
+
+function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <button role="switch" aria-checked={on} aria-label={label} className={`switch${on ? ' on' : ''}`} onClick={() => onChange(!on)} />
+}
+
+export function SettingsView() {
+  const config = useStore((s) => s.config)
+  const status = useStore((s) => s.status)
+  const serverInfo = useStore((s) => s.serverInfo)
+  const [keys, setKeys] = useState<MediaKeyStatus | null>(null)
+  const [editing, setEditing] = useState(false)
+
+  useEffect(() => {
+    void window.desk.mediaKeyStatus().then(setKeys)
+  }, [config?.settings.mediaKeys])
+
+  useEffect(() => {
+    if (status === 'connected') setEditing(false)
+  }, [status])
+
+  if (!config) return null
+  const s = config.settings
+  const update = async (patch: Partial<AppSettings>) => {
+    const next = await window.desk.updateSettings(patch)
+    useStore.setState({ config: next })
+  }
+
+  if (editing) return <SetupView onCancel={() => setEditing(false)} />
+
+  return (
+    <div className="view-inner settings">
+      <h1 className="view-title">Settings</h1>
+
+      <div className="set-group">
+        <div className="set-row">
+          <div>
+            <div className="label">Music Assistant</div>
+            <div className="desc">
+              {s.serverUrl}
+              {serverInfo ? ` · version ${serverInfo.server_version}` : ''}
+            </div>
+          </div>
+          <div className="status-line">
+            <span className={`dot ${status === 'connected' ? 'playing' : status === 'auth_failed' ? '' : 'paused'}`} style={status === 'auth_failed' ? { background: 'var(--danger)' } : undefined} />
+            {status === 'connected' ? 'Connected' : status === 'auth_failed' ? 'Token rejected' : status === 'idle' ? 'Not connected' : 'Connecting…'}
+          </div>
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Server and token</div>
+            <div className="desc">Change the address or paste a new token.</div>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button className="btn" onClick={() => void connect()} title="Reconnect">
+              <RefreshCw size={15} /> Reconnect
+            </button>
+            <button className="btn" onClick={() => setEditing(true)}>
+              Change
+            </button>
+          </div>
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Forget token</div>
+            <div className="desc">Deletes the stored token from this PC. Revoke it in Music Assistant too if it leaked.</div>
+          </div>
+          <button
+            className="btn danger"
+            onClick={async () => {
+              disconnect()
+              const next = await window.desk.clearToken()
+              useStore.setState({ config: next, status: 'idle' })
+            }}
+          >
+            <LogOut size={15} /> Forget
+          </button>
+        </div>
+      </div>
+
+      <div className="set-group">
+        <div className="set-row">
+          <div>
+            <div className="label">Media keys</div>
+            <div className="desc">
+              Play/pause, next and previous keys control the selected player.
+              {keys?.enabled && keys.failed.length > 0 ? ` Another app holds: ${keys.failed.join(', ')}.` : ''}
+            </div>
+          </div>
+          <Switch label="Media keys" on={s.mediaKeys} onChange={(v) => void update({ mediaKeys: v })} />
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Close to tray</div>
+            <div className="desc">The close button hides the window; quit from the tray icon.</div>
+          </div>
+          <Switch label="Close to tray" on={s.closeToTray} onChange={(v) => void update({ closeToTray: v })} />
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Start with Windows</div>
+            <div className="desc">Only takes effect in the installed app.</div>
+          </div>
+          <Switch label={config.platform === 'darwin' ? 'Open at login' : 'Start with Windows'} on={s.startWithWindows} onChange={(v) => void update({ startWithWindows: v })} />
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Minimize to mini player</div>
+            <div className="desc">Minimizing opens the mini player instead of hiding the window in the taskbar.</div>
+          </div>
+          <Switch label="Minimize to mini player" on={s.minimizeToMini} onChange={(v) => void update({ minimizeToMini: v })} />
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Keep mini player on top</div>
+            <div className="desc">Also the pin in the mini player.</div>
+          </div>
+          <Switch label="Keep mini player on top" on={s.pinMini} onChange={(v) => void update({ pinMini: v })} />
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Keep main window on top</div>
+            <div className="desc">Also the pin in the title bar.</div>
+          </div>
+          <Switch label="Keep main window on top" on={s.pinFull} onChange={(v) => void update({ pinFull: v })} />
+        </div>
+      </div>
+
+      <div className="set-group">
+        <div className="set-row">
+          <div>
+            <div className="label">Keyboard</div>
+            <div className="desc">Space play/pause · Ctrl+→ next · Ctrl+← previous · Ctrl+K search · Ctrl+M mini player · 1–4 switch views</div>
+          </div>
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Tessellators Player for Music Assistant</div>
+            <div className="desc">Version {config.version}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
