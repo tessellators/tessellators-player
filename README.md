@@ -58,9 +58,20 @@ All screenshots use the bundled demo server with invented names and generated co
 - A **long-lived access token** from your Music Assistant profile.
 - Windows 10 or 11 (64-bit), or macOS 12 or newer (Apple silicon or Intel).
 
-## Install
+## Download
 
-Releases are published on the [Releases](../../releases) page.
+Get the newest version from the **[latest release](../../releases/latest)**. Pick the file for your system:
+
+| App | System | File |
+|---|---|---|
+| Desktop | Windows 10 and 11 (64-bit) | `Tessellators-Player-Setup-<version>.exe` |
+| Desktop | macOS 12+, Apple silicon (M1 and newer) | `Tessellators-Player-<version>-arm64.dmg` |
+| Desktop | macOS 12+, Intel | `Tessellators-Player-<version>-x64.dmg` |
+| Android | Android 13+ | Not released yet |
+
+Older versions are on the [Releases](../../releases) page.
+
+## Install
 
 **Windows:** download `Tessellators-Player-Setup-<version>.exe` and run it. The installer is not code-signed, so Windows SmartScreen may warn you: choose *More info*, then *Run anyway*, only if you trust the download.
 
