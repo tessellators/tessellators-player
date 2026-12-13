@@ -2,54 +2,90 @@
 
 # Tessellators Player for Music Assistant
 
-**A calm, intentional player and remote for [Music Assistant](https://music-assistant.io), for Windows and macOS.** An Android app is in the works.
+**A light, intentional desktop player for [Music Assistant](https://music-assistant.io).**
+Browse music and podcasts fluidly, pick a speaker, and keep a small player on top of your work.
 
-Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.
+Windows and macOS · Android in development · Free and open source (Apache-2.0)
+
+[**Download**](../../releases/latest) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
 
 <img src="docs/screenshots/desktop-now-playing.png" alt="Desktop app: now playing" width="760">
 
-<img src="docs/screenshots/android-now-playing.png" alt="Android: now playing" width="200"> <img src="docs/screenshots/android-play-on.png" alt="Android: choosing a speaker" width="200"> <img src="docs/screenshots/android-library.png" alt="Android: library" width="200">
+<img src="docs/screenshots/desktop-mini-player.png" alt="Desktop app: mini player" width="400">
+
+<sub>Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.</sub>
 
 </div>
 
 > [!IMPORTANT]
 > **Built with agentic coding assistance.** Most of this code was written with an AI coding assistant (Claude Code), directed and reviewed by a human. It has been tested, but it may still contain errors, rough edges and security issues that nobody has noticed yet. Please read the code before you trust it with your network, report what you find, and use it at your own risk. The software is provided **as is, without warranty of any kind**, and the authors accept **no liability** for any damage or loss arising from its use. See [Disclaimer](#disclaimer).
 
-## What it is
+## Why this app
 
-Music Assistant already has a good web interface and an official mobile app. This project is a smaller, opinionated alternative: a player that does a few things well and stays out of the way.
+Music Assistant brings all your music, radio and podcasts together and plays them on every speaker in your home. Its web interface does everything: providers, players, settings, the whole library.
 
-- **It finds your server by itself.** Music Assistant announces itself on your network; the app lists what it finds. You can also type an address.
-- **It reads everything else from Music Assistant.** Your speakers, sources, playlists and podcasts come from your server. Nothing about your setup is built into the app.
-- **Every element has a job.** If a control does not earn its place on a screen, it is not there.
+Tessellators Player does less, on purpose. It is the app you leave open while you work: a calm window for choosing what to hear and where, and a mini player that stays on top while you do something else.
+
+- **Light.** One small window, no settings maze. It opens fast and stays out of the way.
+- **Intentional.** Every control has to earn its place on screen. If a feature does not help you listen, it is not there.
+- **Fluid.** Move from an artist to an album to a podcast episode and back without losing your place. Search reaches every source your server knows.
+- **Always at hand.** Shrink to a 400 × 96 mini player that can stay on top of other windows, or control playback from the tray, media keys and taskbar buttons.
+- **Yours.** It finds your server on the network and learns everything else from it at runtime. No accounts, no telemetry, nothing about your setup built in.
+
+## How it differs from the official Music Assistant apps
+
+The Music Assistant project offers a [desktop companion app](https://music-assistant.io/companion-app/) (currently in early alpha) that wraps the full Music Assistant web interface and can also play audio on the computer itself. It is the right choice when you want everything Music Assistant can do in one window.
+
+Tessellators Player is a focused alternative for everyday listening:
+
+| | Official companion app | Tessellators Player |
+|---|---|---|
+| Interface | The complete Music Assistant web interface | Its own compact interface for listening only |
+| Server setup and settings | Yes | No; manage your server in Music Assistant |
+| Plays audio on the computer itself | Yes (Sendspin) | Not yet; it controls your Music Assistant speakers |
+| Mini player that stays on top | No | Yes, with its own position and keep-on-top setting |
+| Podcast lists (Up Next, New, In progress, Starred, History) | Through the web interface | Dedicated podcast view |
+| Platforms | Windows, macOS, Linux | Windows, macOS (Android in development) |
+
+The two work side by side against the same server, so you can use both.
 
 ## Features
 
-| | Desktop (Windows, macOS) | Android (not released yet) |
-|---|---|---|
-| Now playing with cover-coloured design, seek, shuffle, repeat | ✓ | ✓ |
-| Format line (codec, bit depth, sample rate; gold for hi-res) | ✓ | ✓ |
-| Choose the speaker; its volume (or a note that it is fixed, bit-perfect) | ✓ | ✓ |
-| Search across all your Music Assistant sources | ✓ | ✓ |
-| Library: albums, playlists, artists, tracks, podcasts; All / Local / Online; favourites | ✓ | ✓ |
-| Album, playlist, artist and show pages | ✓ | ✓ |
-| Queue: play, play next, move, remove, clear | ✓ | ✓ |
-| Podcast lists from Music Assistant's Pocket Casts provider (Up Next, New, In progress, Starred, History) | ✓ | ✓ |
-| Rescan local music now (instead of waiting for Music Assistant's schedule) | ✓ | ✓ |
-| Compact mini player, tray icon, media keys, taskbar buttons | ✓ | |
-| System media controls: notification, lock screen, Quick Settings, volume buttons | | ✓ |
-| Server discovery on the local network (mDNS) | ✓ | ✓ |
+**Listening**
+- Now playing with a cover-coloured design, seek, shuffle and repeat.
+- A format line with codec, bit depth and sample rate; hi-res is shown in gold.
+- Choose the speaker and set its volume, or see that it is fixed for bit-perfect playback.
+- Queue: play now, play next, move, remove, clear.
+
+**Browsing**
+- Search across all your Music Assistant sources at once.
+- Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites.
+- Album, playlist, artist and show pages that link into each other.
+- Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History.
+- Rescan your local music on demand instead of waiting for Music Assistant's schedule.
+
+**Desktop**
+- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
+- Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
+- Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
+- Server discovery on the local network (mDNS).
 
 <details>
 <summary>More screenshots</summary>
 
 <img src="docs/screenshots/desktop-library.png" alt="Desktop: library" width="760">
 <img src="docs/screenshots/desktop-podcasts.png" alt="Desktop: podcasts" width="760">
-<img src="docs/screenshots/desktop-mini-player.png" alt="Desktop: mini player" width="400">
 <img src="docs/screenshots/desktop-setup.png" alt="Desktop: first run" width="760">
-<img src="docs/screenshots/android-album.png" alt="Android: album page" width="220">
 
 All screenshots use the bundled demo server with invented names and generated covers.
+</details>
+
+<details>
+<summary>Android (in development)</summary>
+
+The Android app shares the design and most features, and adds system media controls (notification, lock screen, Quick Settings, volume buttons). It is not released yet; you can [build it from source](docs/BUILDING.md).
+
+<img src="docs/screenshots/android-now-playing.png" alt="Android: now playing" width="200"> <img src="docs/screenshots/android-play-on.png" alt="Android: choosing a speaker" width="200"> <img src="docs/screenshots/android-library.png" alt="Android: library" width="200"> <img src="docs/screenshots/android-album.png" alt="Android: album page" width="200">
 </details>
 
 ## Requirements
@@ -132,6 +168,16 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 - Signed Windows installer and notarised macOS app.
 - Lyrics.
 - Home Assistant controls, maybe, if they can be added without clutter.
+
+## Feedback and issues
+
+This is a young project and your feedback shapes it. Please open an issue when something breaks, feels wrong or is missing:
+
+- [Report a bug](../../issues/new?template=bug_report.yml): what you did, what you expected, your OS and Music Assistant version.
+- [Suggest a feature](../../issues/new?template=feature_request.yml): describe the moment where you missed it. Ideas that keep the app light are the most likely to land.
+- Security problems: please report them privately, see [SECURITY.md](SECURITY.md).
+
+Never post tokens, server addresses or screenshots of your own library in an issue.
 
 ## Contributing
 
