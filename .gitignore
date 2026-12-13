@@ -11,9 +11,14 @@ node_modules/
 out/
 dist/
 build/
+# electron-builder resources (app icon), not build output
+!desktop/build/
 .gradle/
 .kotlin/
 .uitest/
 captures/
 *.log
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -331,11 +331,16 @@ if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', () => showWindow())
-  // PLACEHOLDER: keep in step with appId in electron-builder.yml (see CLAUDE.md)
+  // keep in step with appId in electron-builder.yml
   app.setAppUserModelId('io.github.tessellators.player.desktop')
 
   void app.whenReady().then(() => {
-    Menu.setApplicationMenu(null)
+    // Windows: no menu bar (frameless window). macOS needs an app menu, or Cmd+Q and copy/paste stop working.
+    Menu.setApplicationMenu(
+      process.platform === 'darwin'
+        ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }])
+        : null
+    )
     registerIpc()
     createWindow()
     createTray()

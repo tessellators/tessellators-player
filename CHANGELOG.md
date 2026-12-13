@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Desktop
+- macOS build (Apple silicon and Intel): app menu for Cmd+Q and copy/paste, monochrome menu bar icon, "Open at login".
+- Release workflow: pushing a `v*` tag builds the Windows installer and macOS disk images and opens a draft GitHub release with SHA-256 checksums.
+
 ## [0.1.0] - unreleased
 
 First public version, spun out of a private prototype.
@@ -17,7 +21,7 @@ First public version, spun out of a private prototype.
 - Mini player (400 × 96), tray icon, media keys, taskbar buttons, separate keep-on-top for main window and mini player, optional minimize to mini player.
 - Server discovery on the local network (mDNS, every network adapter).
 
-### Android
+### Android (not released yet)
 - Native Kotlin, Jetpack Compose and Media3; Material 3 expressive design with a colour scheme from the current cover.
 - Same browsing and playback features as the desktop app.
 - System media controls for the selected Music Assistant speaker: notification, lock screen, Quick Settings, volume buttons.

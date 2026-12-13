@@ -4,7 +4,7 @@ The repository holds two apps that share a design and the same Music Assistant p
 
 | Folder | App | Stack |
 |---|---|---|
-| `desktop/` | Windows (macOS planned) | Electron, React, TypeScript, electron-vite, electron-builder |
+| `desktop/` | Windows, macOS | Electron, React, TypeScript, electron-vite, electron-builder |
 | `android/` | Android 13+ | Kotlin, Jetpack Compose, Material 3, Media3 |
 
 ## Desktop
@@ -18,11 +18,13 @@ npm run dev          # development build with hot reload
 npm run typecheck
 npm run build        # type-check and bundle into out/
 npm run dist:win     # Windows installer in dist/
-npm run dist:mac     # macOS (run on a Mac)
+npm run dist:mac     # macOS disk images in dist/ (run on a Mac)
 npm run icon         # re-render the icons from SVG (uses Electron)
 ```
 
 The token is stored with Electron `safeStorage` in the app's user-data folder. For tests, `PLAYER_USER_DATA` points the app at a separate profile and `PLAYER_FAKE_DISCOVERY` makes server discovery return the given URL instead of scanning the network.
+
+Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the Windows installer and the macOS disk images (Apple silicon and Intel) and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. Neither platform is code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
 
 ## Android
 

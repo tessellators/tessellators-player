@@ -2,7 +2,7 @@
 
 # Tessellators Player for Music Assistant
 
-**A calm, intentional player and remote for [Music Assistant](https://music-assistant.io), for Windows and Android.**
+**A calm, intentional player and remote for [Music Assistant](https://music-assistant.io), for Windows and macOS.** An Android app is in the works.
 
 Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.
 
@@ -25,7 +25,7 @@ Music Assistant already has a good web interface and an official mobile app. Thi
 
 ## Features
 
-| | Desktop (Windows) | Android |
+| | Desktop (Windows, macOS) | Android (not released yet) |
 |---|---|---|
 | Now playing with cover-coloured design, seek, shuffle, repeat | ✓ | ✓ |
 | Format line (codec, bit depth, sample rate; gold for hi-res) | ✓ | ✓ |
@@ -56,8 +56,7 @@ All screenshots use the bundled demo server with invented names and generated co
 
 - **Music Assistant 2.7 or newer** (tested against 2.10). The app connects to Music Assistant's own API; it does not need Home Assistant, but works fine with Music Assistant running as a Home Assistant app.
 - A **long-lived access token** from your Music Assistant profile.
-- Desktop: Windows 10 or 11 (64-bit). A macOS build is planned.
-- Android: Android 13 or newer.
+- Windows 10 or 11 (64-bit), or macOS 12 or newer (Apple silicon or Intel).
 
 ## Install
 
@@ -65,7 +64,11 @@ Releases are published on the [Releases](../../releases) page.
 
 **Windows:** download `Tessellators-Player-Setup-<version>.exe` and run it. The installer is not code-signed, so Windows SmartScreen may warn you: choose *More info*, then *Run anyway*, only if you trust the download.
 
-**Android:** download `Tessellators-Player-<version>.apk` to your phone and open it. Android will ask to allow installs from that app (your browser or file manager). Or install over USB: `adb install Tessellators-Player-<version>.apk`.
+**macOS:** download `Tessellators-Player-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel), open it and drag the app to Applications. The app is not notarised by Apple yet, so macOS blocks the first start: open it once, then go to *System Settings > Privacy & Security* and choose *Open Anyway*, only if you trust the download.
+
+Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
+
+**Android:** not released yet. You can build it from source (see below).
 
 ## First run
 
@@ -81,7 +84,7 @@ On Android 17 and newer the app asks for permission to reach devices on your loc
 
 Security comes first in this project. In short:
 
-- **The token never leaves the device in readable form.** Desktop: encrypted with the operating system's keystore through Electron `safeStorage` (DPAPI on Windows). Android: AES-256-GCM with a key in the Android Keystore (hardware-backed where available), and app data is excluded from cloud backup and device transfer.
+- **The token never leaves the device in readable form.** Desktop: encrypted with the operating system's keystore through Electron `safeStorage` (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore (hardware-backed where available), and app data is excluded from cloud backup and device transfer.
 - **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
 - **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and nothing else (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
 - The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
@@ -98,6 +101,7 @@ cd desktop
 npm install
 npm run dev            # run with hot reload
 npm run dist:win       # build the Windows installer
+npm run dist:mac       # build the macOS app (on a Mac)
 
 # Android (JDK 21, Android SDK with platform 37.1)
 cd android
@@ -112,8 +116,9 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 
 ## Roadmap
 
+- Android release.
 - Android: play on the phone itself (Music Assistant's Sendspin protocol), which also enables **Android Auto**.
-- macOS build of the desktop app.
+- Signed Windows installer and notarised macOS app.
 - Lyrics.
 - Home Assistant controls, maybe, if they can be added without clutter.
 

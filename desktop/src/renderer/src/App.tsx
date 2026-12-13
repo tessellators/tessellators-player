@@ -11,6 +11,8 @@ import { QueueView } from './views/QueueView'
 import { SettingsView } from './views/SettingsView'
 import { SetupView } from './views/SetupView'
 
+const IS_MAC = navigator.userAgent.includes('Mac OS')
+
 const NAV: Array<[View, string, React.ReactNode]> = [
   ['now', 'Now playing', <Disc3 size={21} key="n" />],
   ['search', 'Search  (Ctrl+K)', <Search size={21} key="s" />],
@@ -67,7 +69,9 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
-      if (e.ctrlKey && !e.shiftKey && !e.altKey) {
+      // Ctrl on Windows, Cmd on macOS
+      const mod = e.ctrlKey || (IS_MAC && e.metaKey)
+      if (mod && !e.shiftKey && !e.altKey) {
         if (e.key === 'k' || e.key === 'f') {
           e.preventDefault()
           if (win.mini) window.desk.setMini(false)
@@ -85,7 +89,7 @@ export function App() {
         }
         return
       }
-      if (typing || e.altKey || e.metaKey) return
+      if (typing || e.altKey || e.metaKey || e.ctrlKey) return
       if (e.key === ' ' && !(e.target instanceof HTMLButtonElement) && !(e.target as HTMLElement)?.getAttribute?.('role')) {
         e.preventDefault()
         playback.playPause()

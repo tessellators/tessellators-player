@@ -1,4 +1,4 @@
-# PLACEHOLDER: set to io.github.<your-github-name>.player.desktop before the first release (see CLAUDE.md)
+# keep in step with setAppUserModelId in src/main/index.ts
 appId: io.github.tessellators.player.desktop
 productName: Tessellators Player for Music Assistant
 copyright: Tessellators contributors
@@ -32,3 +32,7 @@ mac:
   category: public.app-category.music
   icon: build/icon.png
   artifactName: Tessellators-Player-${version}-${arch}.${ext}
+  # Not notarised yet: ad-hoc signature so the app runs on Apple silicon.
+  # Hardened runtime off, or it rejects Electron's own pre-signed frameworks.
+  identity: '-'
+  hardenedRuntime: false

@@ -105,7 +105,7 @@ export function SettingsView() {
             <div className="label">Start with Windows</div>
             <div className="desc">Only takes effect in the installed app.</div>
           </div>
-          <Switch label="Start with Windows" on={s.startWithWindows} onChange={(v) => void update({ startWithWindows: v })} />
+          <Switch label={config.platform === 'darwin' ? 'Open at login' : 'Start with Windows'} on={s.startWithWindows} onChange={(v) => void update({ startWithWindows: v })} />
         </div>
         <div className="set-row">
           <div>

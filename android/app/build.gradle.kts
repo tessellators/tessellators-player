@@ -18,7 +18,6 @@ android {
     }
 
     defaultConfig {
-        // PLACEHOLDER: set to io.github.<your-github-name>.player before the first release (see CLAUDE.md)
         applicationId = "io.github.tessellators.player"
         minSdk = 33
         targetSdk = 37

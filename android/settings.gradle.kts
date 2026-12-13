@@ -12,6 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "tessellators-music-assistant-player"
+rootProject.name = "tessellators-player"
 include(":app")
 include(":sendspin-kmp")
