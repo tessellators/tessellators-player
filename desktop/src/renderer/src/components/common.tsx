@@ -1,0 +1,256 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Disc3, Mic2, ListMusic, Music2, Podcast } from 'lucide-react'
+import { ma } from '../store'
+import type { MediaItemImage, MediaType } from '../ma/types'
+
+// ---------- artwork ----------
+
+const FALLBACK_ICON: Record<string, ReactNode> = {
+  artist: <Mic2 size={28} />,
+  album: <Disc3 size={28} />,
+  playlist: <ListMusic size={28} />,
+  podcast: <Podcast size={28} />,
+  podcast_episode: <Podcast size={28} />
+}
+
+export function Art({
+  image,
+  url,
+  size = 256,
+  kind
+}: {
+  image?: MediaItemImage | null
+  url?: string | null
+  size?: number
+  kind?: MediaType
+}) {
+  const src = url ?? ma()?.imageUrl(image, size) ?? null
+  const [loaded, setLoaded] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+  const ok = src && failed !== src
+  return (
+    <div className="art">
+      {(!ok || loaded !== src) && <div className="art-fallback">{FALLBACK_ICON[kind ?? ''] ?? <Music2 size={28} />}</div>}
+      {ok && (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={loaded === src ? 'loaded' : ''}
+          onLoad={() => setLoaded(src)}
+          onError={() => setFailed(src)}
+        />
+      )}
+    </div>
+  )
+}
+
+// ---------- slider ----------
+
+export function Slider({
+  value,
+  max,
+  onCommit,
+  onPreview,
+  disabled,
+  format,
+  ariaLabel
+}: {
+  value: number
+  max: number
+  onCommit: (v: number) => void
+  onPreview?: (v: number | null) => void
+  disabled?: boolean
+  format?: (v: number) => string
+  ariaLabel: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [drag, setDrag] = useState<number | null>(null)
+  const [hover, setHover] = useState<number | null>(null)
+  const safeMax = max > 0 ? max : 1
+  const shown = drag ?? value
+  const pct = Math.max(0, Math.min(100, (shown / safeMax) * 100))
+
+  const valueAt = useCallback(
+    (clientX: number) => {
+      const r = ref.current!.getBoundingClientRect()
+      return Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * safeMax
+    },
+    [safeMax]
+  )
+
+  const onDown = (e: React.PointerEvent) => {
+    if (disabled || e.button !== 0) return
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+    const v = valueAt(e.clientX)
+    setDrag(v)
+    onPreview?.(v)
+  }
+  const onMove = (e: React.PointerEvent) => {
+    if (disabled) return
+    const v = valueAt(e.clientX)
+    setHover(v)
+    if (drag != null) {
+      setDrag(v)
+      onPreview?.(v)
+    }
+  }
+  const onUp = (e: React.PointerEvent) => {
+    if (drag == null) return
+    const v = valueAt(e.clientX)
+    setDrag(null)
+    onPreview?.(null)
+    onCommit(v)
+  }
+  const onKey = (e: React.KeyboardEvent) => {
+    if (disabled) return
+    const step = safeMax / 20
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') onCommit(Math.min(safeMax, value + step))
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') onCommit(Math.max(0, value - step))
+    else return
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const tipVal = drag ?? hover
+  return (
+    <div
+      ref={ref}
+      className={`slider${disabled ? ' disabled' : ''}${drag != null ? ' dragging' : ''}`}
+      role="slider"
+      aria-label={ariaLabel}
+      aria-valuemin={0}
+      aria-valuemax={safeMax}
+      aria-valuenow={Math.round(shown)}
+      tabIndex={disabled ? -1 : 0}
+      onPointerDown={onDown}
+      onPointerMove={onMove}
+      onPointerUp={onUp}
+      onPointerCancel={() => {
+        setDrag(null)
+        onPreview?.(null)
+      }}
+      onPointerLeave={() => setHover(null)}
+      onKeyDown={onKey}
+    >
+      <div className="slider-track">
+        <div className="slider-fill" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="slider-thumb" style={{ left: `${pct}%` }} />
+      {format && tipVal != null && !disabled && (
+        <div className="slider-tip" style={{ left: `${(tipVal / safeMax) * 100}%` }}>
+          {format(tipVal)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ---------- context menu ----------
+
+export interface MenuItem {
+  label: string
+  icon?: ReactNode
+  onClick: () => void
+  divider?: boolean
+}
+
+export function useMenu() {
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
+  const open = (e: React.MouseEvent, items: MenuItem[]) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setMenu({ x: e.clientX, y: e.clientY, items })
+  }
+  const node = menu ? <Menu {...menu} onClose={() => setMenu(null)} /> : null
+  return { open, node }
+}
+
+function Menu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState({ x, y })
+  useLayoutEffect(() => {
+    const r = ref.current?.getBoundingClientRect()
+    if (!r) return
+    setPos({
+      x: Math.min(x, window.innerWidth - r.width - 8),
+      y: Math.min(y, window.innerHeight - r.height - 8)
+    })
+  }, [x, y])
+  useEffect(() => {
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
+      if (e.type === 'pointerdown' && ref.current?.contains(e.target as Node)) return
+      onClose()
+    }
+    window.addEventListener('pointerdown', close, true)
+    window.addEventListener('keydown', close, true)
+    window.addEventListener('blur', onClose)
+    window.addEventListener('resize', onClose)
+    return () => {
+      window.removeEventListener('pointerdown', close, true)
+      window.removeEventListener('keydown', close, true)
+      window.removeEventListener('blur', onClose)
+      window.removeEventListener('resize', onClose)
+    }
+  }, [onClose])
+  return (
+    <div ref={ref} className="menu" style={{ left: pos.x, top: pos.y }} role="menu">
+      {items.map((it, i) => (
+        <div key={i}>
+          {it.divider && <hr />}
+          <button
+            role="menuitem"
+            onClick={() => {
+              onClose()
+              it.onClick()
+            }}
+          >
+            {it.icon}
+            {it.label}
+          </button>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ---------- misc ----------
+
+export function Spinner() {
+  return <div className="spinner" aria-label="Loading" />
+}
+
+export function Eq({ playing }: { playing: boolean }) {
+  return (
+    <span className={`eq${playing ? '' : ' paused'}`} aria-hidden>
+      <i />
+      <i />
+      <i />
+    </span>
+  )
+}
+
+/** Re-render every `ms` while `active`. */
+export function useTicker(active: boolean, ms = 250): number {
+  const [t, setT] = useState(0)
+  useEffect(() => {
+    if (!active) return
+    const id = setInterval(() => setT((n) => n + 1), ms)
+    return () => clearInterval(id)
+  }, [active, ms])
+  return t
+}
+
+/** Debounced value. */
+export function useDebounced<T>(value: T, ms: number): T {
+  const [v, setV] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setV(value), ms)
+    return () => clearTimeout(id)
+  }, [value, ms])
+  return v
+}

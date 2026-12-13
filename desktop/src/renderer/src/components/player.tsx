@@ -1,0 +1,271 @@
+import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { ma, playback, selectPlayer, selectedPlayer, selectedQueue, useStore, visiblePlayers } from '../store'
+import { artistNames, fmtTime, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
+import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, PodcastEpisode, QueueItem, Track } from '../ma/types'
+import { Slider, useTicker } from './common'
+
+export interface NowPlaying {
+  player: Player | null
+  queue: PlayerQueue | null
+  item: QueueItem | null
+  track: Track | null
+  title: string | null
+  artist: string | null
+  album: string | null
+  albumItem: MediaItem | null
+  image: MediaItemImage | null
+  imageUrl: string | null
+  duration: number
+  elapsed: number
+  playing: boolean
+  quality: string | null
+  qualityParts: string[]
+  format: AudioFormat | null
+  hires: boolean
+  isEpisode: boolean
+  canSeek: boolean
+}
+
+export function useNowPlaying(): NowPlaying {
+  // subscribe to the slices that matter
+  useStore((s) => s.players)
+  useStore((s) => s.queues)
+  useStore((s) => s.selectedPlayerId)
+  const player = selectedPlayer()
+  const queue = selectedQueue()
+  const playing = (queue?.active ? queue.state : player?.playback_state) === 'playing'
+  useTicker(playing, 250)
+
+  const useQueue = !!queue && (queue.active || !player?.current_media)
+  const item = useQueue ? (queue?.current_item ?? null) : null
+  const track = (item?.media_item as Track | undefined) ?? null
+  const media = player?.current_media ?? null
+
+  const isEpisode = track?.media_type === 'podcast_episode'
+  const podcast = isEpisode ? ((track as unknown as PodcastEpisode).podcast ?? null) : null
+  const title = track?.name ?? item?.name ?? media?.title ?? null
+  const artist = (isEpisode ? podcast?.name : track ? artistNames(track) : '') || media?.artist || null
+  const albumItem = isEpisode ? null : ((track?.album as Album | undefined) ?? null)
+  const album = albumItem?.name ?? (isEpisode ? null : media?.album) ?? null
+  const image = item ? pickImage(item) : null
+  const client = ma()
+  const imageUrl = (image && client?.imageUrl(image, 1024)) || client?.absolute(media?.image_url) || null
+  const duration = item?.duration ?? track?.duration ?? media?.duration ?? 0
+
+  let elapsed = 0
+  const now = client?.serverNow() ?? Date.now() / 1000
+  if (useQueue && queue) {
+    elapsed = queue.elapsed_time + (playing ? Math.max(0, now - queue.elapsed_time_last_updated) : 0)
+  } else if (player?.elapsed_time != null) {
+    elapsed = player.elapsed_time + (playing ? Math.max(0, now - (player.elapsed_time_last_updated ?? now)) : 0)
+  }
+  if (duration > 0) elapsed = Math.min(elapsed, duration)
+
+  const fmt = item?.streamdetails?.audio_format ?? track?.provider_mappings?.find((m) => m.available)?.audio_format ?? null
+  return {
+    player,
+    queue,
+    item,
+    track,
+    title,
+    artist,
+    album,
+    albumItem,
+    image,
+    imageUrl,
+    duration,
+    elapsed,
+    playing,
+    quality: qualityLabel(fmt),
+    qualityParts: qualityParts(fmt),
+    format: fmt,
+    hires: isHiRes(fmt),
+    isEpisode,
+    canSeek: duration > 0 && (useQueue || hasFeature(player, 'seek'))
+  }
+}
+
+// ---------- transport ----------
+
+export function Transport({ np, size = 'full' }: { np: NowPlaying; size?: 'full' | 'bar' | 'mini' }) {
+  const { player, queue } = np
+  const disabled = !player || !player.available
+  const iconSize = size === 'full' ? 22 : 18
+  const showModes = size !== 'mini'
+  const repeat = queue?.repeat_mode ?? 'off'
+  return (
+    <div className="transport">
+      {showModes && (
+        <button
+          className={`t-btn${queue?.shuffle_enabled ? ' on' : ''}`}
+          onClick={playback.toggleShuffle}
+          disabled={disabled || !queue}
+          title={queue?.shuffle_enabled ? 'Shuffle on' : 'Shuffle off'}
+          aria-pressed={!!queue?.shuffle_enabled}
+        >
+          <Shuffle size={iconSize - 3} />
+        </button>
+      )}
+      <button className="t-btn" onClick={playback.previous} disabled={disabled} title="Previous (Ctrl+←)">
+        <SkipBack size={iconSize} fill="currentColor" />
+      </button>
+      <button className="t-play" onClick={playback.playPause} disabled={disabled} title="Play/Pause (Space)">
+        {np.playing ? (
+          <Pause size={size === 'full' ? 28 : 18} fill="currentColor" strokeWidth={0} />
+        ) : (
+          <Play size={size === 'full' ? 28 : 18} fill="currentColor" strokeWidth={0} style={{ marginLeft: 3 }} />
+        )}
+      </button>
+      <button className="t-btn" onClick={playback.next} disabled={disabled} title="Next (Ctrl+→)">
+        <SkipForward size={iconSize} fill="currentColor" />
+      </button>
+      {showModes && (
+        <button
+          className={`t-btn${repeat !== 'off' && repeat !== 'unknown' ? ' on' : ''}`}
+          onClick={playback.cycleRepeat}
+          disabled={disabled || !queue}
+          title={`Repeat ${repeat}`}
+        >
+          {repeat === 'one' ? <Repeat1 size={iconSize - 3} /> : <Repeat size={iconSize - 3} />}
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function SeekBar({ np }: { np: NowPlaying }) {
+  const [preview, setPreview] = useState<number | null>(null)
+  const shown = preview ?? np.elapsed
+  return (
+    <div className="seek">
+      <span className="time right">{fmtTime(shown)}</span>
+      <Slider
+        ariaLabel="Seek"
+        value={np.elapsed}
+        max={np.duration}
+        disabled={!np.canSeek}
+        onPreview={setPreview}
+        onCommit={(v) => playback.seek(v)}
+        format={fmtTime}
+      />
+      <span className="time">{np.duration ? fmtTime(np.duration) : '--:--'}</span>
+    </div>
+  )
+}
+
+export function VolumeControl({ player }: { player: Player | null }) {
+  const isGroup = (player?.group_members?.length ?? 0) > 1
+  const level = (isGroup ? player?.group_volume : player?.volume_level) ?? 0
+  const [pending, setPending] = useState<number | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => setPending(null), [level])
+  const can = !!player && player.available && (hasFeature(player, 'volume_set') || isGroup)
+  const muted = !!player?.volume_muted
+  const shown = pending ?? level
+  const Icon = muted || shown === 0 ? VolumeX : shown < 50 ? Volume1 : Volume2
+
+  const commit = (v: number) => {
+    setPending(v)
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = setTimeout(() => playback.setVolume(v), 80)
+  }
+
+  return (
+    <div className="volume" title={can ? undefined : 'This player has fixed volume (bit-perfect output)'}>
+      <button className="icon-btn" onClick={playback.toggleMute} disabled={!can || !hasFeature(player, 'volume_mute')} title={muted ? 'Unmute' : 'Mute'}>
+        <Icon size={18} />
+      </button>
+      <Slider ariaLabel="Volume" value={shown} max={100} disabled={!can} onCommit={commit} onPreview={(v) => v != null && commit(v)} format={(v) => String(Math.round(v))} />
+      <span className="vol-num">{can ? Math.round(shown) : '–'}</span>
+    </div>
+  )
+}
+
+// ---------- player picker ----------
+
+function playerSub(p: Player, queues: Record<string, PlayerQueue>): string {
+  if (!p.available) return 'Unavailable'
+  if (p.powered === false) return 'Off'
+  const q = queues[p.active_source ?? ''] ?? queues[p.player_id]
+  const t = q?.current_item?.name ?? p.current_media?.title
+  const state = p.playback_state === 'playing' ? 'Playing' : p.playback_state === 'paused' ? 'Paused' : 'Idle'
+  return t && p.playback_state !== 'idle' ? `${state} · ${t}` : state
+}
+
+export function dotClass(p: Player | null): string {
+  if (!p || !p.available || p.powered === false) return 'dot off'
+  return `dot ${p.playback_state === 'playing' ? 'playing' : p.playback_state === 'paused' ? 'paused' : ''}`
+}
+
+export function PlayerPicker() {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const players = useStore((s) => s.players)
+  const queues = useStore((s) => s.queues)
+  const selectedId = useStore((s) => s.selectedPlayerId)
+  const status = useStore((s) => s.status)
+  const list = visiblePlayers()
+  const current = selectedId ? players[selectedId] : null
+
+  useEffect(() => {
+    if (!open) return
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
+      if (e.type === 'pointerdown' && ref.current?.contains(e.target as Node)) return
+      setOpen(false)
+    }
+    window.addEventListener('pointerdown', close, true)
+    window.addEventListener('keydown', close, true)
+    return () => {
+      window.removeEventListener('pointerdown', close, true)
+      window.removeEventListener('keydown', close, true)
+    }
+  }, [open])
+
+  return (
+    <div className="no-drag" ref={ref} style={{ position: 'relative' }}>
+      <button className="picker-pill" onClick={() => setOpen((o) => !o)} disabled={status !== 'connected'} aria-haspopup="listbox" aria-expanded={open}>
+        <span className={dotClass(current)} />
+        <Speaker size={15} style={{ opacity: 0.7 }} />
+        <span className="name">{current?.name ?? (status === 'connected' ? 'Choose a player' : 'Not connected')}</span>
+        <ChevronDown size={15} style={{ opacity: 0.6 }} />
+      </button>
+      {open && (
+        <div className="popover" style={{ top: 38, left: '50%', transform: 'translateX(-50%)' }} role="listbox">
+          <div className="popover-title">Play on</div>
+          {list.length === 0 && <div style={{ padding: 14, color: 'var(--text-3)' }}>No players found.</div>}
+          {list.map((p) => (
+            <button
+              key={p.player_id}
+              role="option"
+              aria-selected={p.player_id === selectedId}
+              className={`player-option${p.player_id === selectedId ? ' selected' : ''}${p.available ? '' : ' unavailable'}`}
+              onClick={() => {
+                selectPlayer(p.player_id)
+                setOpen(false)
+              }}
+            >
+              <span className={dotClass(p)} />
+              <div className="meta">
+                <div className="pname">{p.name}</div>
+                <div className="psub">{playerSub(p, queues)}</div>
+              </div>
+              {p.group_members?.length > 1 && <span className="badge">Group</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function PowerButton({ player }: { player: Player | null }) {
+  if (!player || !hasFeature(player, 'power')) return null
+  const on = player.powered !== false
+  return (
+    <button className={`icon-btn${on ? ' accent' : ''}`} title={on ? 'Turn player off' : 'Turn player on'} onClick={() => playback.power(!on)}>
+      <Power size={17} />
+    </button>
+  )
+}

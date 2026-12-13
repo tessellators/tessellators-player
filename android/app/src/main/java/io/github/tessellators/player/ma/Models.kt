@@ -1,0 +1,181 @@
+package io.github.tessellators.player.ma
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/**
+ * The subset of Music Assistant 2.10 models (API schema 65) that this app uses.
+ * Same shapes as the desktop app's ma/types.ts. Unknown fields are ignored.
+ */
+
+val MaJson = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+    explicitNulls = false
+    isLenient = true
+}
+
+@Serializable
+data class ServerInfo(
+    @SerialName("server_id") val serverId: String = "",
+    @SerialName("server_version") val serverVersion: String = "",
+    @SerialName("schema_version") val schemaVersion: Int = 0,
+    @SerialName("base_url") val baseUrl: String = "",
+)
+
+@Serializable
+data class MediaItemImage(
+    val type: String = "thumb",
+    val path: String = "",
+    val provider: String = "",
+    @SerialName("remotely_accessible") val remotelyAccessible: Boolean = false,
+    @SerialName("proxy_id") val proxyId: String? = null,
+)
+
+@Serializable
+data class AudioFormat(
+    @SerialName("content_type") val contentType: String? = null,
+    @SerialName("sample_rate") val sampleRate: Int? = null,
+    @SerialName("bit_depth") val bitDepth: Int? = null,
+    @SerialName("bit_rate") val bitRate: Int? = null,
+)
+
+@Serializable
+data class ProviderMapping(
+    @SerialName("item_id") val itemId: String = "",
+    @SerialName("provider_domain") val providerDomain: String = "",
+    @SerialName("provider_instance") val providerInstance: String = "",
+    val available: Boolean = true,
+    @SerialName("audio_format") val audioFormat: AudioFormat? = null,
+)
+
+@Serializable
+data class Metadata(
+    val images: List<MediaItemImage>? = null,
+    @SerialName("release_date") val releaseDate: String? = null,
+)
+
+/** Shared shape of artists, albums, tracks, playlists, podcasts, episodes and item mappings. */
+@Serializable
+data class MediaItem(
+    @SerialName("item_id") val itemId: String = "",
+    val provider: String = "",
+    val name: String = "",
+    val version: String? = null,
+    val uri: String = "",
+    @SerialName("media_type") val mediaType: String = "unknown",
+    val image: MediaItemImage? = null,
+    val metadata: Metadata? = null,
+    @SerialName("provider_mappings") val providerMappings: List<ProviderMapping> = emptyList(),
+    val artists: List<MediaItem> = emptyList(),
+    val album: MediaItem? = null,
+    val podcast: MediaItem? = null,
+    val duration: Int? = null,
+    val year: Int? = null,
+    val owner: String? = null,
+    val publisher: String? = null,
+    val favorite: Boolean = false,
+    val available: Boolean = true,
+    @SerialName("is_playable") val isPlayable: Boolean = true,
+    @SerialName("track_number") val trackNumber: Int? = null,
+    @SerialName("fully_played") val fullyPlayed: Boolean? = null,
+    @SerialName("resume_position_ms") val resumePositionMs: Long? = null,
+    @SerialName("album_type") val albumType: String? = null,
+)
+
+@Serializable
+data class StreamDetails(@SerialName("audio_format") val audioFormat: AudioFormat? = null)
+
+@Serializable
+data class QueueItem(
+    @SerialName("queue_id") val queueId: String = "",
+    @SerialName("queue_item_id") val queueItemId: String = "",
+    val name: String = "",
+    val duration: Int? = null,
+    @SerialName("media_item") val mediaItem: MediaItem? = null,
+    val image: MediaItemImage? = null,
+    val index: Int? = null,
+    val streamdetails: StreamDetails? = null,
+)
+
+@Serializable
+data class PlayerMedia(
+    val uri: String? = null,
+    val title: String? = null,
+    val artist: String? = null,
+    val album: String? = null,
+    @SerialName("image_url") val imageUrl: String? = null,
+    val duration: Int? = null,
+)
+
+@Serializable
+data class Player(
+    @SerialName("player_id") val playerId: String = "",
+    val provider: String = "",
+    val type: String = "player",
+    val name: String = "",
+    val available: Boolean = false,
+    val enabled: Boolean = true,
+    @SerialName("hide_in_ui") val hideInUi: Boolean = false,
+    val powered: Boolean? = null,
+    @SerialName("playback_state") val playbackState: String = "idle",
+    @SerialName("elapsed_time") val elapsedTime: Double? = null,
+    @SerialName("elapsed_time_last_updated") val elapsedTimeLastUpdated: Double? = null,
+    @SerialName("volume_level") val volumeLevel: Int? = null,
+    @SerialName("volume_muted") val volumeMuted: Boolean? = null,
+    @SerialName("group_members") val groupMembers: List<String> = emptyList(),
+    @SerialName("group_volume") val groupVolume: Int? = null,
+    @SerialName("active_source") val activeSource: String? = null,
+    @SerialName("current_media") val currentMedia: PlayerMedia? = null,
+    @SerialName("supported_features") val supportedFeatures: List<String> = emptyList(),
+) {
+    val isUserPlayer get() = enabled && !hideInUi && type != "protocol"
+    fun has(feature: String) = feature in supportedFeatures
+    val isGroup get() = groupMembers.size > 1
+    val canSetVolume get() = available && (has("volume_set") || isGroup)
+}
+
+@Serializable
+data class PlayerQueue(
+    @SerialName("queue_id") val queueId: String = "",
+    val active: Boolean = false,
+    @SerialName("display_name") val displayName: String = "",
+    val items: Int = 0,
+    @SerialName("shuffle_enabled") val shuffleEnabled: Boolean = false,
+    @SerialName("repeat_mode") val repeatMode: String = "off",
+    @SerialName("current_index") val currentIndex: Int? = null,
+    @SerialName("elapsed_time") val elapsedTime: Double = 0.0,
+    @SerialName("elapsed_time_last_updated") val elapsedTimeLastUpdated: Double = 0.0,
+    val state: String = "idle",
+    @SerialName("current_item") val currentItem: QueueItem? = null,
+    @SerialName("next_item") val nextItem: QueueItem? = null,
+)
+
+@Serializable
+data class SearchResults(
+    val artists: List<MediaItem> = emptyList(),
+    val albums: List<MediaItem> = emptyList(),
+    val tracks: List<MediaItem> = emptyList(),
+    val playlists: List<MediaItem> = emptyList(),
+    val podcasts: List<MediaItem> = emptyList(),
+)
+
+@Serializable
+data class ProviderInstance(
+    @SerialName("instance_id") val instanceId: String = "",
+    val domain: String = "",
+    val name: String = "",
+    val type: String = "",
+    val available: Boolean = true,
+    @SerialName("supported_features") val supportedFeatures: List<String>? = null,
+) {
+    val isLocal get() = type == "music" && domain.startsWith("filesystem")
+    val isOnlineMusic get() = type == "music" && domain != "builtin" && !domain.startsWith("filesystem")
+}
+
+@Serializable
+data class Palette(
+    val primary: List<Int>? = null,
+    val accent: List<Int>? = null,
+)

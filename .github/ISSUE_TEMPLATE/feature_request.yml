@@ -1,0 +1,23 @@
+name: Idea or feature request
+description: Suggest something new or better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: The app tries to stay calm and intentional (see docs/DESIGN.md). Tell us the problem first, then your idea.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to do that is hard or impossible today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      multiple: true
+      options: [Desktop, Android, Both]

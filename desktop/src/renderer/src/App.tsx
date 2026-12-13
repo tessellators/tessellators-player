@@ -1,0 +1,344 @@
+import { useEffect, useRef, useState } from 'react'
+import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy } from 'lucide-react'
+import type { WindowState } from '../../shared/ipc'
+import { boot, go, ma, playback, useStore, type View } from './store'
+import { Art } from './components/common'
+import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
+import { NowPlayingView } from './views/NowPlayingView'
+import { SearchView } from './views/SearchView'
+import { LibraryView } from './views/LibraryView'
+import { QueueView } from './views/QueueView'
+import { SettingsView } from './views/SettingsView'
+import { SetupView } from './views/SetupView'
+
+const NAV: Array<[View, string, React.ReactNode]> = [
+  ['now', 'Now playing', <Disc3 size={21} key="n" />],
+  ['search', 'Search  (Ctrl+K)', <Search size={21} key="s" />],
+  ['library', 'Library', <Library size={21} key="l" />],
+  ['queue', 'Queue', <ListMusic size={21} key="q" />]
+]
+
+export function App() {
+  const config = useStore((s) => s.config)
+  const accent = useStore((s) => s.accent)
+  const [win, setWin] = useState<WindowState>({ maximized: false, mini: false, pinned: false, focused: true })
+  const np = useNowPlaying()
+
+  useEffect(() => {
+    void boot()
+    void window.desk.getWindowState().then(setWin)
+    const offWin = window.desk.onWindowState(setWin)
+    const offMedia = window.desk.onMediaAction((a) => {
+      if (a === 'play_pause') playback.playPause()
+      else if (a === 'next') playback.next()
+      else if (a === 'previous') playback.previous()
+    })
+    // after sleep or a network blip, reconnect at once instead of waiting for the backoff
+    const wake = () => ma()?.reconnectNow()
+    window.addEventListener('online', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      offWin()
+      offMedia()
+      window.removeEventListener('online', wake)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [])
+
+  // accent colour from the artwork
+  useEffect(() => {
+    document.documentElement.style.setProperty('--accent-rgb', accent.join(' '))
+    // dark text on light accents (yellow, mint), white on the rest
+    const [r, g, b] = accent.map((v) => {
+      const c = v / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    document.documentElement.style.setProperty('--on-accent', lum > 0.4 ? '#14141c' : '#ffffff')
+  }, [accent])
+
+  // tray, taskbar buttons and window title follow the player
+  useEffect(() => {
+    window.desk.reportNowPlaying({ title: np.title, artist: np.artist, playing: np.playing, hasPlayer: !!np.player?.available })
+    document.title = np.title ? `${np.title}${np.artist ? ' · ' + np.artist : ''} — Tessellators` : 'Tessellators Player for Music Assistant'
+  }, [np.title, np.artist, np.playing, np.player?.available])
+
+  // keyboard shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
+      if (e.ctrlKey && !e.shiftKey && !e.altKey) {
+        if (e.key === 'k' || e.key === 'f') {
+          e.preventDefault()
+          if (win.mini) window.desk.setMini(false)
+          go('search')
+          setTimeout(() => window.dispatchEvent(new Event('player:focus-search')), 40)
+        } else if (e.key === 'ArrowRight' && !typing) {
+          e.preventDefault()
+          playback.next()
+        } else if (e.key === 'ArrowLeft' && !typing) {
+          e.preventDefault()
+          playback.previous()
+        } else if (e.key === 'm') {
+          e.preventDefault()
+          window.desk.setMini(!win.mini)
+        }
+        return
+      }
+      if (typing || e.altKey || e.metaKey) return
+      if (e.key === ' ' && !(e.target instanceof HTMLButtonElement) && !(e.target as HTMLElement)?.getAttribute?.('role')) {
+        e.preventDefault()
+        playback.playPause()
+      } else if (['1', '2', '3', '4'].includes(e.key) && !win.mini) {
+        go(NAV[Number(e.key) - 1][0])
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [win.mini])
+
+  if (!config) return <div className="app" />
+
+  if (win.mini) return <MiniView np={np} win={win} />
+
+  return (
+    <div className="app">
+      <Backdrop url={np.imageUrl} />
+      <div className="grain" />
+      <TitleBar win={win} />
+      {!config.hasToken ? (
+        <div style={{ gridArea: 'rail / rail / bar / main' }}>
+          <SetupView />
+        </div>
+      ) : (
+        <Shell np={np} />
+      )}
+      <Toasts />
+    </div>
+  )
+}
+
+function Shell({ np }: { np: NowPlaying }) {
+  const view = useStore((s) => s.view)
+  const status = useStore((s) => s.status)
+  if (status === 'auth_failed') {
+    return (
+      <div style={{ gridArea: 'rail / rail / bar / main' }}>
+        <SetupView />
+      </div>
+    )
+  }
+  return (
+    <>
+      <nav className="rail">
+        {NAV.map(([v, label, icon]) => (
+          <button key={v} className={`rail-btn${view === v ? ' active' : ''}`} onClick={() => go(v)} aria-label={label}>
+            {icon}
+            <span className="tip">{label}</span>
+          </button>
+        ))}
+        <div className="rail-spacer" />
+        <button className={`rail-btn${view === 'settings' ? ' active' : ''}`} onClick={() => go('settings')} aria-label="Settings">
+          <Settings size={20} />
+          <span className="tip">Settings</span>
+        </button>
+      </nav>
+      <main className="main">
+        {(status === 'connecting' || status === 'disconnected' || status === 'authenticating') && (
+          <div className="conn-banner">
+            <div className="spinner" style={{ width: 14, height: 14 }} />
+            {status === 'disconnected' ? 'Connection lost, reconnecting…' : 'Connecting to Music Assistant…'}
+          </div>
+        )}
+        <div className={`view${view === 'now' ? '' : ' hidden'}`} style={{ padding: '0 32px 24px 8px', overflow: 'hidden' }}>
+          <NowPlayingView />
+        </div>
+        <div className={`view${view === 'search' ? '' : ' hidden'}`}>
+          <SearchView active={view === 'search'} />
+        </div>
+        <div className={`view${view === 'library' ? '' : ' hidden'}`}>
+          <LibraryView active={view === 'library'} />
+        </div>
+        {view === 'queue' && (
+          <div className="view">
+            <QueueView />
+          </div>
+        )}
+        {view === 'settings' && (
+          <div className="view">
+            <SettingsView />
+          </div>
+        )}
+      </main>
+      {view !== 'now' && np.player && <PlayerBar np={np} />}
+    </>
+  )
+}
+
+function TitleBar({ win }: { win: WindowState }) {
+  return (
+    <header className="titlebar" onDoubleClick={(e) => e.target === e.currentTarget && window.desk.toggleMaximize()}>
+      <div className="brand">
+        <span className="brand-mark" />
+        Tessellators
+      </div>
+      <div className="title-center">
+        <PlayerPicker />
+      </div>
+      <div className="win-controls">
+        <button className={`win-btn${win.pinned ? ' active' : ''}`} title={win.pinned ? 'Unpin (always on top is on)' : 'Keep on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+          <Pin size={15} />
+        </button>
+        <button className="win-btn" title="Mini player (Ctrl+M)" onClick={() => window.desk.setMini(true)}>
+          <PictureInPicture2 size={15} />
+        </button>
+        <button className="win-btn" title="Minimize" onClick={() => window.desk.minimize()}>
+          <Minus size={16} />
+        </button>
+        <button className="win-btn" title={win.maximized ? 'Restore' : 'Maximize'} onClick={() => window.desk.toggleMaximize()}>
+          {win.maximized ? <Copy size={13} style={{ transform: 'scaleX(-1)' }} /> : <Square size={13} />}
+        </button>
+        <button className="win-btn close" title="Close" onClick={() => window.desk.close()}>
+          <X size={17} />
+        </button>
+      </div>
+    </header>
+  )
+}
+
+/** Two stacked layers so a new cover cross-fades over the old one. */
+function Backdrop({ url }: { url: string | null }) {
+  const [layers, setLayers] = useState<[string | null, string | null]>([null, null])
+  const [front, setFront] = useState(0)
+  const last = useRef<string | null>(null)
+  useEffect(() => {
+    if (url === last.current) return
+    last.current = url
+    if (!url) {
+      setLayers([null, null])
+      return
+    }
+    const img = new Image()
+    img.onload = () => {
+      setFront((f) => {
+        const next = f === 0 ? 1 : 0
+        setLayers((l) => {
+          const copy: [string | null, string | null] = [l[0], l[1]]
+          copy[next] = url
+          return copy
+        })
+        return next
+      })
+    }
+    img.src = url
+  }, [url])
+  return (
+    <div className="backdrop" aria-hidden>
+      {layers.map((u, i) => (
+        <div key={i} className={`backdrop-layer${i === front && u ? ' on' : ''}`} style={u ? { backgroundImage: `url("${u}")` } : undefined} />
+      ))}
+    </div>
+  )
+}
+
+function PlayerBar({ np }: { np: NowPlaying }) {
+  return (
+    <footer className="playerbar">
+      <button className="pb-now" onClick={() => go('now')} title="Open now playing">
+        <Art url={np.imageUrl ? np.imageUrl.replace(/size=\d+/, 'size=160') : null} />
+        <div className="meta">
+          <div className="row-title">{np.title ?? 'Nothing playing'}</div>
+          <div className="row-sub">{np.artist ?? np.player?.name}</div>
+        </div>
+      </button>
+      <div className="pb-center">
+        <Transport np={np} size="bar" />
+        <SeekBar np={np} />
+      </div>
+      <div className="pb-right">
+        <VolumeControl player={np.player} />
+        <button className="icon-btn" title="Mini player" onClick={() => window.desk.setMini(true)}>
+          <Minimize2 size={17} />
+        </button>
+      </div>
+    </footer>
+  )
+}
+
+/**
+ * Mini player, 400 x 96. Every element earns its place:
+ * cover (what is playing at a glance), title and artist, the stream format
+ * (gold when hi-res), previous / play / next, and a thin seekable progress line.
+ * Window buttons only appear on hover.
+ */
+function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
+  const pct = np.duration ? Math.min(100, (np.elapsed / np.duration) * 100) : 0
+  const seekAt = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!np.canSeek) return
+    const r = e.currentTarget.getBoundingClientRect()
+    playback.seek(((e.clientX - r.left) / r.width) * np.duration)
+  }
+  const quality = np.qualityParts.length ? np.qualityParts.join(' · ') : null
+  const disabled = !np.player || !np.player.available
+  return (
+    <div className="app" style={{ display: 'block' }}>
+      <Backdrop url={np.imageUrl} />
+      <div className="mini">
+        <Art url={np.imageUrl ? np.imageUrl.replace(/size=\d+/, 'size=160') : null} />
+        <div className="mini-text">
+          <div className="mini-title" title={np.title ?? ''}>
+            {np.title ?? 'Nothing playing'}
+          </div>
+          {np.artist && (
+            <div className="mini-artist" title={np.artist}>
+              {np.artist}
+            </div>
+          )}
+          {quality && (
+            <div className={`mini-q${np.hires ? ' hires' : ''}`} title={np.hires ? 'Hi-Res' : undefined}>
+              {quality}
+            </div>
+          )}
+        </div>
+        <div className="mini-controls">
+          <button className="t-btn" onClick={playback.previous} disabled={disabled} title="Previous">
+            <SkipBack size={16} fill="currentColor" />
+          </button>
+          <button className="t-play" onClick={playback.playPause} disabled={disabled} title="Play/Pause">
+            {np.playing ? <Pause size={16} fill="currentColor" strokeWidth={0} /> : <Play size={16} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
+          </button>
+          <button className="t-btn" onClick={playback.next} disabled={disabled} title="Next">
+            <SkipForward size={16} fill="currentColor" />
+          </button>
+        </div>
+        <div className="mini-win">
+          <button className={win.pinned ? 'on' : ''} title={win.pinned ? 'Mini player stays on top (click to unpin)' : 'Keep mini player on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+            <Pin size={12} />
+          </button>
+          <button title="Full player (Ctrl+M)" onClick={() => window.desk.setMini(false)}>
+            <Maximize2 size={12} />
+          </button>
+          <button title="Close" onClick={() => window.desk.close()}>
+            <X size={13} />
+          </button>
+        </div>
+        <div className={`mini-progress${np.canSeek ? ' seekable' : ''}`} onClick={seekAt}>
+          <div style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Toasts() {
+  const toasts = useStore((s) => s.toasts)
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast${t.tone === 'error' ? ' error' : ''}`}>
+          {t.text}
+        </div>
+      ))}
+    </div>
+  )
+}

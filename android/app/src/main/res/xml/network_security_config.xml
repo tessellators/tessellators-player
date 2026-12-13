@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Music Assistant on a home network usually speaks plain http, at an address only the user knows.
+  Android cannot limit cleartext to private address ranges here, so the app enforces it in code
+  (ma/NetworkPolicy.kt): plain http only to private, link-local, CGNAT/VPN and .local/.lan hosts,
+  https for everything else. No user-installed certificate authorities are trusted.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

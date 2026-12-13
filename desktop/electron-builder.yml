@@ -1,0 +1,34 @@
+# PLACEHOLDER: set to io.github.<your-github-name>.player.desktop before the first release (see CLAUDE.md)
+appId: io.github.tessellators.player.desktop
+productName: Tessellators Player for Music Assistant
+copyright: Tessellators contributors
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+  - "!**/*.map"
+extraResources:
+  - from: resources
+    to: resources
+    filter: ["**/*"]
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  artifactName: Tessellators-Player-Setup-${version}.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Tessellators Player
+  deleteAppDataOnUninstall: false
+mac:
+  target: [dmg]
+  category: public.app-category.music
+  icon: build/icon.png
+  artifactName: Tessellators-Player-${version}-${arch}.${ext}

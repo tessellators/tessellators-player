@@ -1,0 +1,33 @@
+# Security policy
+
+Security is the first priority of this project. Thank you for helping keep it safe.
+
+## Reporting a vulnerability
+
+Please **do not** open a public issue for a security problem.
+
+Use GitHub's **private vulnerability reporting**: open the repository's *Security* tab and choose *Report a vulnerability*. Include:
+
+- what you found and where (file, function, version or commit),
+- how to reproduce it,
+- what an attacker could do with it.
+
+You will get an answer as soon as the maintainers can manage; this is a volunteer project without a guaranteed response time. Fixes are released as soon as they are ready, and reporters are credited unless they prefer otherwise.
+
+## Scope
+
+In scope: both apps in this repository (desktop and Android), their handling of the Music Assistant token, network connections, local storage and the build/release configuration.
+
+Out of scope: Music Assistant, Home Assistant and other third-party projects. Please report those to their own maintainers.
+
+## What the apps do to stay safe
+
+- The Music Assistant token is stored only encrypted (OS keystore on desktop, Android Keystore on Android) and never logged.
+- Plain `http://` is allowed only to private-network and VPN addresses; everything else must use `https://`.
+- No telemetry, analytics or third-party servers.
+- Android app data is excluded from cloud backups and device transfers.
+- Release builds are minified; signing keys are never committed.
+
+## Supported versions
+
+Only the latest release receives fixes.
