@@ -53,7 +53,7 @@ for (let a = 0; a < 12; a++) {
 }
 const playlists = Array.from({ length: 5 }, (_, i) => ({
   item_id: `pl${i}`, provider: 'library', name: ['Morning Coffee', 'Deep Focus', 'Late Drive', 'Office Mix', 'Weekend'][i], uri: `library://playlist/pl${i}`,
-  media_type: 'playlist', owner: 'T', is_editable: true, is_playable: true,
+  media_type: 'playlist', owner: 'demo', is_editable: true, is_playable: true,
   provider_mappings: [{ item_id: `pl${i}`, provider_domain: i % 2 ? 'qobuz' : 'library', provider_instance: i % 2 ? 'qobuz--x' : 'library', available: true }],
   metadata: { images: [img(`playlist-${i}`, i + 4)] },
   _tracks: tracks.filter((_, k) => (k + i) % (3 + i) === 0)

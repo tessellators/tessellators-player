@@ -4,18 +4,15 @@ Tessellators Player for Music Assistant: an unofficial, intentional player and r
 
 Read first: `README.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/BUILDING.md`, `SECURITY.md`.
 
-## Status and next steps (as handed over on 2026-12-13)
+## Status
 
 Licence: **Apache-2.0** (`LICENSE`, `NOTICE`), the same as Music Assistant and Home Assistant. Name: **Tessellators Player for Music Assistant** (unofficial; never present it as an official Music Assistant app).
 
-The files are in a fresh git repository with everything **staged but not committed**, and nothing is on GitHub yet. Before the first publish, in this order:
+Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop v0.1.0 (Windows, macOS) is released; Android is in development.
 
-1. **GitHub owner.** The `tessellators` organisation (repository `tessellators/tessellators-player`). App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`.
-2. **Reviews.** Code review (correctness and security), a privacy pass (no personal data anywhere, including image metadata), a licence check of every dependency against Apache-2.0, and a read of the README as a stranger would read it.
-3. **Releases.** Desktop releases are built by `.github/workflows/release.yml` (see Release below). Android ships later; it will need your own signing key (`docs/BUILDING.md`).
-4. **Publish.** Create the GitHub repository, push, enable private vulnerability reporting and Dependabot, check that CI passes, then push the `v0.1.0` tag and publish the draft release.
+Commits use the maintainer's GitHub no-reply address; never commit with a personal email address.
 
-
+## Principles
 
 1. **No personal data, ever.** No real server addresses, hostnames, player names, provider accounts, tokens, library contents or screenshots of a real library in code, tests, docs, commits or issues. The app learns all of that at runtime from the user's MA. Use the demo server (`desktop/mock`, token `mock-token`) for development, tests and screenshots.
 2. **Security first.** Tokens only encrypted at rest (OS keystore / Android Keystore), never logged or printed. Plain http only to private-network/VPN hosts (`netpolicy.ts`, `NetworkPolicy.kt`); keep both in step. No telemetry, no third-party services. Signing keys and `keystore.properties` never enter the repo.
