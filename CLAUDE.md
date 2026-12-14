@@ -45,11 +45,13 @@ Desktop only for now (Windows and macOS); Android is not released yet.
 
 ## Roadmap (in order)
 
-1. **Android: play on this phone.** Wire the vendored `sendspin-kmp` (Sendspin spec 1.0-rc2 for MA 2.10.14+, endpoint `<server>/sendspin` with the MA token, pairing via `sendspin/pair_web_player`; see how MA's official mobile app does it). Then a Media3 `MediaLibraryService` browse tree for **Android Auto** (Recent, Playlists, Albums, Podcasts), playing on the phone. Sideloaded apps need Android Auto's developer setting "Unknown sources".
-2. **Android release** (signed APK; add it to the release workflow).
-3. **Lyrics** (MA has `metadata/get_track_lyrics`).
-4. **Home Assistant controls**, only if they fit the design principles.
-5. Code signing for Windows and notarisation for macOS.
+1. **Android release as a lean remote** (issue #9): signed APK in the release workflow, plus hot switch (#4) in the Android player picker.
+2. **Lyrics** (MA has `metadata/get_track_lyrics`).
+3. **Home Assistant controls**, only if they fit the design principles.
+4. Code signing for Windows and notarisation for macOS.
+5. **Android: play on this phone**, undecided. Wire the vendored `sendspin-kmp` (Sendspin spec 1.0-rc2 for MA 2.10.14+, endpoint `<server>/sendspin` with the MA token, pairing via `sendspin/pair_web_player`; see how MA's official mobile app does it).
+
+Non-goal: **Android Auto.** Intentionally not supported; the README points to the official Music Assistant mobile app for it. Do not add a `MediaLibraryService` browse tree for cars.
 
 ## Known limits
 
