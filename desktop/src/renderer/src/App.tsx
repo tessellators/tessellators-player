@@ -192,7 +192,7 @@ function Shell({ np }: { np: NowPlaying }) {
         )}
         {lanBlocked && status !== 'connected' && (
           <div className="conn-banner conn-hint">
-            macOS is blocking this app from your local network. Turn on Tessellators Player under Local Network.
+            macOS is blocking this app from your local network. Under Local Network, turn Tessellators Player on (or off and on again), then restart the app.
             <button className="btn primary conn-hint-btn" onClick={() => void window.desk.openLocalNetworkSettings()}>
               Open Settings
             </button>

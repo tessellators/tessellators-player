@@ -117,6 +117,8 @@ Older versions are on the [Releases](../../releases) page.
 xattr -cr "/Applications/Tessellators Player for Music Assistant.app"
 ```
 
+If the app keeps showing "Connection lost, reconnecting" on macOS 15 or newer while Safari opens your Music Assistant page, macOS is blocking the app from the local network. Go to *System Settings > Privacy & Security > Local Network*, turn Tessellators Player off and on again (even if it is already on), then quit the app with Cmd+Q and open it again.
+
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
 **Android:** not released yet. You can build it from source (see below).
