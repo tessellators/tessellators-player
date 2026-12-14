@@ -49,6 +49,8 @@ Tessellators Player is a focused alternative for everyday listening:
 
 The two work side by side against the same server, so you can use both.
 
+**Android Auto is intentionally not supported.** The Android app is a remote for your Music Assistant speakers. For Android Auto, use the [official Music Assistant mobile app](https://github.com/music-assistant/mobile-app).
+
 ## Features
 
 **Listening**
@@ -170,7 +172,7 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 ## Roadmap
 
 - Android release.
-- Android: play on the phone itself (Music Assistant's Sendspin protocol), which also enables **Android Auto**.
+- Android: play on the phone itself (Music Assistant's Sendspin protocol), maybe.
 - Signed Windows installer and notarised macOS app.
 - Lyrics.
 - Home Assistant controls, maybe, if they can be added without clutter.

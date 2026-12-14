@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Same browsing and playback features as the desktop app.
 - System media controls for the selected Music Assistant speaker: notification, lock screen, Quick Settings, volume buttons.
 - Server discovery through Android's mDNS service.
+- Android Auto is intentionally not supported; the README recommends the official Music Assistant mobile app for it.
 
 ## [0.1.2] - 2026-12-14
 
