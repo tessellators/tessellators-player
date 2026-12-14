@@ -1,7 +1,7 @@
 {
   "name": "tessellators-player",
   "productName": "Tessellators Player for Music Assistant",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A minimal, intentional desktop player and remote for Music Assistant",
   "main": "./out/main/index.js",
   "author": "Tessellators contributors",
