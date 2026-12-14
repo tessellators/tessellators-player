@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - When the connection drops, the banner now says why: server not reachable (with the network error), port refused, timed out, or the server closed the connection (with its close code).
 - macOS: the app declares its Local Network use, and if macOS blocks the server the banner offers a button to System Settings > Local Network.
 - The setup screen no longer mentions Windows secure storage on macOS.
+- README: what to do when macOS blocks the app from the local network.
 
 ## [0.1.1] - 2026-12-14
 
