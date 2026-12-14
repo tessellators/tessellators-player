@@ -4,15 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-### Desktop
-- Fixed: on macOS the app crashed at start with "bind EADDRINUSE …:5353" while looking for servers, because macOS's own mDNS service holds that port. Discovery now shares the port, falls back to a direct query and never crashes the app; if nothing is found, enter the server address by hand.
-- README: how to start the app on macOS when Gatekeeper keeps blocking it.
-
 ### Android (in development, not released yet)
 - Native Kotlin, Jetpack Compose and Media3; Material 3 expressive design with a colour scheme from the current cover.
 - Same browsing and playback features as the desktop app.
 - System media controls for the selected Music Assistant speaker: notification, lock screen, Quick Settings, volume buttons.
 - Server discovery through Android's mDNS service.
+
+## [0.1.1] - 2026-12-14
+
+### Desktop
+- Fixed: on macOS the app crashed at start with "bind EADDRINUSE …:5353" while looking for servers, because macOS's own mDNS service holds that port. Discovery now shares the port, falls back to a direct query and never crashes the app; if nothing is found, enter the server address by hand.
+- README: how to start the app on macOS when Gatekeeper keeps blocking it.
 
 ## [0.1.0] - 2026-12-13
 
