@@ -9,6 +9,8 @@ const api: DeskApi = {
   clearToken: () => ipcRenderer.invoke('config:clearToken'),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   mediaKeyStatus: () => ipcRenderer.invoke('media:keyStatus'),
+  probeServer: (serverUrl) => ipcRenderer.invoke('net:probe', serverUrl),
+  openLocalNetworkSettings: () => ipcRenderer.invoke('os:openLocalNetworkSettings'),
 
   minimize: () => ipcRenderer.send('win:minimize'),
   toggleMaximize: () => ipcRenderer.send('win:toggleMaximize'),

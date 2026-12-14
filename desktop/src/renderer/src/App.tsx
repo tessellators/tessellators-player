@@ -20,6 +20,39 @@ const NAV: Array<[View, string, React.ReactNode]> = [
   ['queue', 'Queue', <ListMusic size={21} key="q" />]
 ]
 
+type Probe = { code: string | null } | null
+
+/**
+ * When the connection drops, a TCP probe from the main process says why: no route (on macOS 15+
+ * usually Local Network privacy), refused or timed out (server down or wrong address), or
+ * reachable (the server closed the WebSocket). The WebSocket itself reports no reason.
+ */
+function useProbe(status: string): Probe {
+  const [probe, setProbe] = useState<Probe>(null)
+  useEffect(() => {
+    if (status === 'connected') return setProbe(null)
+    if (status !== 'disconnected') return
+    const base = ma()?.base
+    if (!base) return
+    let live = true
+    void window.desk.probeServer(base).then((code) => live && setProbe({ code }))
+    return () => {
+      live = false
+    }
+  }, [status])
+  return probe
+}
+
+const NO_ROUTE = new Set(['EHOSTUNREACH', 'ENETUNREACH', 'EPERM', 'EACCES'])
+
+function lostText(probe: Probe, detail: string | null): string {
+  if (!probe) return 'Connection lost, reconnecting…'
+  if (probe.code === null) return `Server reachable, but it closed the connection${detail ? ` (${detail})` : ''}. Retrying…`
+  if (probe.code === 'ECONNREFUSED') return 'Music Assistant is not answering on that port (refused). Retrying…'
+  if (probe.code === 'ETIMEDOUT') return 'No answer from the server address (timed out). Retrying…'
+  return `Can't reach the server (${probe.code}). Retrying…`
+}
+
 export function App() {
   const config = useStore((s) => s.config)
   const accent = useStore((s) => s.accent)
@@ -125,6 +158,9 @@ export function App() {
 function Shell({ np }: { np: NowPlaying }) {
   const view = useStore((s) => s.view)
   const status = useStore((s) => s.status)
+  const statusDetail = useStore((s) => s.statusDetail)
+  const probe = useProbe(status)
+  const lanBlocked = IS_MAC && !!probe?.code && NO_ROUTE.has(probe.code)
   if (status === 'auth_failed') {
     return (
       <div style={{ gridArea: 'rail / rail / bar / main' }}>
@@ -151,7 +187,15 @@ function Shell({ np }: { np: NowPlaying }) {
         {(status === 'connecting' || status === 'disconnected' || status === 'authenticating') && (
           <div className="conn-banner">
             <div className="spinner" style={{ width: 14, height: 14 }} />
-            {status === 'disconnected' ? 'Connection lost, reconnecting…' : 'Connecting to Music Assistant…'}
+            {status === 'disconnected' ? lostText(probe, statusDetail) : 'Connecting to Music Assistant…'}
+          </div>
+        )}
+        {lanBlocked && status !== 'connected' && (
+          <div className="conn-banner conn-hint">
+            macOS is blocking this app from your local network. Turn on Tessellators Player under Local Network.
+            <button className="btn primary conn-hint-btn" onClick={() => void window.desk.openLocalNetworkSettings()}>
+              Open Settings
+            </button>
           </div>
         )}
         <div className={`view${view === 'now' ? '' : ' hidden'}`} style={{ padding: '0 32px 24px 8px', overflow: 'hidden' }}>

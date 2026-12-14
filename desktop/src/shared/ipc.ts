@@ -56,6 +56,10 @@ export interface DeskApi {
   clearToken(): Promise<AppConfig>
   updateSettings(patch: Partial<AppSettings>): Promise<AppConfig>
   mediaKeyStatus(): Promise<MediaKeyStatus>
+  /** TCP reachability of the server: null when it answers, else the error code (EHOSTUNREACH, …) */
+  probeServer(serverUrl: string): Promise<string | null>
+  /** macOS: System Settings > Privacy & Security > Local Network */
+  openLocalNetworkSettings(): Promise<void>
 
   minimize(): void
   toggleMaximize(): void

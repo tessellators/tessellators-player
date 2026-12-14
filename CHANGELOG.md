@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Desktop
+- When the connection drops, the banner now says why: server not reachable (with the network error), port refused, timed out, or the server closed the connection (with its close code).
+- macOS: the app declares its Local Network use, and if macOS blocks the server the banner offers a button to System Settings > Local Network.
+- The setup screen no longer mentions Windows secure storage on macOS.
+
 ### Android (in development, not released yet)
 - Native Kotlin, Jetpack Compose and Media3; Material 3 expressive design with a colour scheme from the current cover.
 - Same browsing and playback features as the desktop app.
