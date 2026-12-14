@@ -87,7 +87,7 @@ jobs:
             echo
             echo "Checksums: $(link SHA256SUMS.txt)."
             echo
-            echo "**First start.** The apps are not code-signed yet. Windows SmartScreen: choose *More info*, then *Run anyway*. macOS: open the app once, then *System Settings > Privacy & Security > Open Anyway*. Only do this if you trust the download."
+            echo "**First start.** The apps are not code-signed yet. Windows SmartScreen: choose *More info*, then *Run anyway*. macOS: open the app once, then *System Settings > Privacy & Security > Open Anyway*; if it keeps coming back, run \`xattr -cr \"/Applications/Tessellators Player for Music Assistant.app\"\` in Terminal. Only do this if you trust the download."
             echo
             echo "## What's new"
             echo
@@ -98,7 +98,13 @@ jobs:
             [ -f "assets/$f" ] || { echo "missing assets/$f"; ls assets; exit 1; }
           done
           cat notes.md
-      - name: Create draft release
+      - name: Create a draft release, or add the files to one made on GitHub
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" assets/* --draft --title "Tessellators Player $GITHUB_REF_NAME" --notes-file notes.md
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" assets/* --draft --title "Tessellators Player $GITHUB_REF_NAME" --notes-file notes.md
+          fi

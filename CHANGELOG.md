@@ -10,6 +10,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - System media controls for the selected Music Assistant speaker: notification, lock screen, Quick Settings, volume buttons.
 - Server discovery through Android's mDNS service.
 
+## [0.1.1] - 2026-12-14
+
+### Desktop
+- Fixed: on macOS the app crashed at start with "bind EADDRINUSE …:5353" while looking for servers, because macOS's own mDNS service holds that port. Discovery now shares the port, falls back to a direct query and never crashes the app; if nothing is found, enter the server address by hand.
+- README: how to start the app on macOS when Gatekeeper keeps blocking it.
+
 ## [0.1.0] - 2026-12-13
 
 First public version, spun out of a private prototype.

@@ -111,7 +111,11 @@ Older versions are on the [Releases](../../releases) page.
 
 **Windows:** download `Tessellators-Player-Setup-<version>.exe` and run it. The installer is not code-signed, so Windows SmartScreen may warn you: choose *More info*, then *Run anyway*, only if you trust the download.
 
-**macOS:** download `Tessellators-Player-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel), open it and drag the app to Applications. The app is not notarised by Apple yet, so macOS blocks the first start: open it once, then go to *System Settings > Privacy & Security* and choose *Open Anyway*, only if you trust the download.
+**macOS:** download `Tessellators-Player-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel), open it and drag the app to Applications. The app is not notarised by Apple yet, so macOS blocks the first start: open it once, then go to *System Settings > Privacy & Security* and choose *Open Anyway*, only if you trust the download. If *Open Anyway* keeps coming back or macOS says the app "is damaged", remove the download quarantine flag in Terminal, then start the app again:
+
+```
+xattr -cr "/Applications/Tessellators Player for Music Assistant.app"
+```
 
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
