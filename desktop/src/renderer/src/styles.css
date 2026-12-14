@@ -492,6 +492,8 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
   background: rgb(22 22 32 / 0.9); border: 1px solid var(--line-2); font-size: 13px; color: var(--text-2);
   backdrop-filter: blur(20px); animation: pop 0.2s var(--ease);
 }
+.conn-hint { top: 52px; max-width: min(640px, calc(100% - 48px)); border-radius: 16px; color: var(--text); }
+.conn-hint-btn { height: 30px; padding: 0 14px; font-size: 12px; flex: none; }
 .toasts { position: fixed; right: 22px; bottom: 120px; display: flex; flex-direction: column; gap: 8px; z-index: 100; pointer-events: none; }
 .toast {
   padding: 11px 16px; border-radius: 12px; font-size: 13px; font-weight: 550; max-width: 380px;

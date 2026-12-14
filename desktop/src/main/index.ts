@@ -1,5 +1,6 @@
 ﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron'
 import { join } from 'node:path'
+import { connect } from 'node:net'
 import { existsSync } from 'node:fs'
 import type { AppConfig, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
 import { checkServerUrl } from '../shared/netpolicy'
@@ -24,6 +25,27 @@ const resourcesDir = (): string =>
 const icon = (name: string): Electron.NativeImage => {
   const p = join(resourcesDir(), name)
   return existsSync(p) ? nativeImage.createFromPath(p) : nativeImage.createEmpty()
+}
+
+/** Opens a TCP connection to the server and closes it again; resolves with the error code or null. */
+function probe(serverUrl: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    let u: URL
+    try {
+      u = new URL(serverUrl)
+    } catch {
+      return resolve('EINVAL')
+    }
+    const port = Number(u.port) || (u.protocol === 'https:' ? 443 : 80)
+    const sock = connect({ host: u.hostname.replace(/^\[|\]$/g, ''), port, timeout: 4000 })
+    const done = (code: string | null): void => {
+      sock.destroy()
+      resolve(code)
+    }
+    sock.once('connect', () => done(null))
+    sock.once('timeout', () => done('ETIMEDOUT'))
+    sock.once('error', (err: NodeJS.ErrnoException) => done(err.code ?? 'ERROR'))
+  })
 }
 
 function config(): AppConfig {
@@ -264,6 +286,12 @@ function registerIpc(): void {
     process.env['PLAYER_FAKE_DISCOVERY']
       ? [{ id: 'mock', name: 'Music Assistant (demo)', url: process.env['PLAYER_FAKE_DISCOVERY'] }]
       : discoverServers()
+  )
+  // macOS: a WebSocket that cannot reach a LAN server reports no reason. A plain TCP connect from
+  // the app itself does, and EHOSTUNREACH there means Local Network privacy is blocking the app.
+  ipcMain.handle('net:probe', (_e, serverUrl: string) => probe(serverUrl))
+  ipcMain.handle('os:openLocalNetworkSettings', () =>
+    shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork')
   )
   ipcMain.handle('config:clearToken', () => {
     clearToken()

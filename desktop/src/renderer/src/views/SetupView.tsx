@@ -134,7 +134,7 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
           />
         </div>
         {config && !config.encryptionAvailable && (
-          <div className="error-box">Windows secure storage is not available, so the token cannot be saved.</div>
+          <div className="error-box">Secure storage (Keychain on macOS, DPAPI on Windows) is not available, so the token cannot be saved.</div>
         )}
         {(error ?? (status === 'auth_failed' ? statusDetail : null)) && <div className="error-box">{error ?? statusDetail}</div>}
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
