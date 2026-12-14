@@ -8,7 +8,7 @@ Read first: `README.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/BUILDIN
 
 Licence: **Apache-2.0** (`LICENSE`, `NOTICE`), the same as Music Assistant and Home Assistant. Name: **Tessellators Player for Music Assistant** (unofficial; never present it as an official Music Assistant app).
 
-Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop v0.1.0 (Windows, macOS) is released; Android is in development.
+Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop (Windows, macOS) is released, latest v0.1.2; Android is planned for v0.2.0 (milestone "v0.2.0").
 
 Commits use the maintainer's GitHub no-reply address; never commit with a personal email address.
 
@@ -27,6 +27,28 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 - Keep desktop and Android behaviour aligned where a feature exists in both.
 - Update `CHANGELOG.md` (Unreleased) with every user-visible change.
 - Pin dependency versions; check licences of anything new against the project licence and add it to `THIRD_PARTY_NOTICES.md`.
+
+## Lean by default
+
+The app stays small and the work stays cheap, without trading away quality or security.
+
+**App weight**
+- Budgets (enforced in CI, #14): renderer JS ≤ 300 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
+- Prefer platform APIs over packages (Electron `net.fetch`, `nativeTheme`, `navigator.mediaSession`; Android framework and Media3). Add a dependency only when it replaces substantial or security-sensitive code; pin it exactly and record its licence.
+- Icons as named `lucide-react` imports. No UI kits, CSS frameworks, extra state or utility libraries.
+- A hidden window does no work beyond WebSocket events: no polling, timers or animations.
+
+**Working efficiently (assistants)**
+- Start from the issue: spec, decisions and acceptance criteria are there. Don't reopen decided questions; verify each new MA command once against `commands.json` when implementing.
+- Find code through the map in `docs/ARCHITECTURE.md` and `grep`, then read line ranges, not whole files. Largest files: `store.ts`, `styles.css`, `App.tsx`, `main/index.ts`, Android `MaRepository.kt` and `Browse.kt`.
+- Reuse the existing patterns instead of inventing new ones:
+  - MA player and queue commands: in `store.ts` next to the other `player_queues/*` calls; add each new command to `mock/ma-mock.mjs` and a step to `scripts/ui-test.mjs`.
+  - Settings: `AppSettings` in `src/shared/ipc.ts`, default in `src/main/store.ts`, whitelist and validation in `settings:update`.
+  - IPC: typed in `DeskApi`, exposed in `src/preload/index.ts`, arguments validated in main.
+- One issue, one small PR on its own branch; desktop and Android parts may be separate PRs.
+- Gates before merge, not after every edit: `npm run build` (includes typecheck), `npm run test:ui` once per fresh mock, Android `:app:assembleDebug` (CI, #11). After a failure re-run only what failed.
+- Security check on every PR: no token, server address or player name in logs, URLs, tests or docs; new IPC arguments validated; no new outbound host (only api.github.com, opt-in, #7); `netpolicy.ts` and `NetworkPolicy.kt` in step; untrusted text (server data, release notes) never rendered as HTML.
+- Keep large output out of context: `tail` or `grep` build logs and bundles.
 
 ## Build and test
 
