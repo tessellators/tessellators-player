@@ -29,6 +29,9 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: Tessellators Player
   deleteAppDataOnUninstall: false
+dmg:
+  # bzip2 is smaller than the default zlib (UDZO) and mounts on every supported macOS
+  format: UDBZ
 mac:
   target: [dmg]
   category: public.app-category.music
