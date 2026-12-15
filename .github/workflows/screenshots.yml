@@ -5,9 +5,6 @@ name: Android screenshots
 # The pictures are uploaded as an artifact and printed base64 into the log (between markers).
 on:
   workflow_dispatch:
-  push: # TEMP-TRIGGER
-    branches: ['claude/**']
-    paths: ['.github/workflows/screenshots.yml', 'android/scripts/screenshots.mjs']
 
 permissions:
   contents: read

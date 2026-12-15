@@ -9,9 +9,11 @@ Windows, macOS and Android · Free and open source (Apache-2.0)
 
 [**Download**](../../releases/latest) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
 
-<img src="docs/screenshots/desktop-now-playing.png" alt="Desktop app: now playing" width="760">
+<img src="docs/screenshots/desktop-now-playing.webp" alt="Desktop app: now playing" width="780">
 
-<img src="docs/screenshots/desktop-mini-player.png" alt="Desktop app: mini player" width="400">
+<img src="docs/screenshots/desktop-mini-player.webp" alt="Desktop app: mini player" width="420">
+
+<img src="docs/screenshots/android-now-playing.webp" alt="Android: now playing" width="200"> <img src="docs/screenshots/android-play-on.webp" alt="Android: Play on, with Move here" width="200"> <img src="docs/screenshots/android-now-playing-light.webp" alt="Android: now playing, light theme" width="200">
 
 <sub>Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.</sub>
 
@@ -76,23 +78,38 @@ The two work side by side against the same server, so you can use both.
 - Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
 - Server discovery on the local network (mDNS).
 
-<details>
-<summary>More screenshots</summary>
+## Screenshots
 
-<img src="docs/screenshots/desktop-library.png" alt="Desktop: library" width="760">
-<img src="docs/screenshots/desktop-podcasts.png" alt="Desktop: podcasts" width="760">
-<img src="docs/screenshots/desktop-setup.png" alt="Desktop: first run" width="760">
+All screenshots are real, taken from the bundled demo server with invented names and generated covers. Scroll sideways for more.
 
-All screenshots use the bundled demo server with invented names and generated covers.
-</details>
+**Desktop**
 
-<details>
-<summary>Android</summary>
+<table><tr>
+<td><img src="docs/screenshots/desktop-play-on.webp" alt="Desktop: choosing a speaker" width="520"><br><sub>Play on, Move here</sub></td>
+<td><img src="docs/screenshots/desktop-library.webp" alt="Desktop: library" width="520"><br><sub>Library</sub></td>
+<td><img src="docs/screenshots/desktop-album.webp" alt="Desktop: album page" width="520"><br><sub>Album</sub></td>
+<td><img src="docs/screenshots/desktop-podcasts.webp" alt="Desktop: podcasts" width="520"><br><sub>Podcasts</sub></td>
+<td><img src="docs/screenshots/desktop-queue.webp" alt="Desktop: queue" width="520"><br><sub>Queue</sub></td>
+<td><img src="docs/screenshots/desktop-now-playing-light.webp" alt="Desktop: now playing, light theme" width="520"><br><sub>Light theme</sub></td>
+<td><img src="docs/screenshots/desktop-library-light.webp" alt="Desktop: library, light theme" width="520"><br><sub>Library, light</sub></td>
+<td><img src="docs/screenshots/desktop-mini-player-light.webp" alt="Desktop: mini player, light theme" width="420"><br><sub>Mini player, light</sub></td>
+<td><img src="docs/screenshots/desktop-setup.webp" alt="Desktop: first run" width="520"><br><sub>First run</sub></td>
+</tr></table>
+
+**Android**
 
 The Android app is a lean remote with the same design and most features, and adds system media controls: notification, lock screen, Quick Settings and the volume buttons control the selected speaker, also outside the app. For Android Auto or playing on the phone itself, use the official Music Assistant app.
 
-<img src="docs/screenshots/android-now-playing.png" alt="Android: now playing" width="200"> <img src="docs/screenshots/android-play-on.png" alt="Android: choosing a speaker" width="200"> <img src="docs/screenshots/android-library.png" alt="Android: library" width="200"> <img src="docs/screenshots/android-album.png" alt="Android: album page" width="200">
-</details>
+<table><tr>
+<td><img src="docs/screenshots/android-now-playing.webp" alt="Android: now playing" width="220"><br><sub>Now playing</sub></td>
+<td><img src="docs/screenshots/android-play-on.webp" alt="Android: Play on with Move here" width="220"><br><sub>Play on, Move here</sub></td>
+<td><img src="docs/screenshots/android-library.webp" alt="Android: library" width="220"><br><sub>Library</sub></td>
+<td><img src="docs/screenshots/android-album.webp" alt="Android: album page" width="220"><br><sub>Album</sub></td>
+<td><img src="docs/screenshots/android-now-playing-light.webp" alt="Android: now playing, light theme" width="220"><br><sub>Light theme</sub></td>
+<td><img src="docs/screenshots/android-settings-light.webp" alt="Android: settings" width="220"><br><sub>Settings</sub></td>
+</tr></table>
+
+`desktop/scripts/screenshots.mjs` and the *Android screenshots* workflow make them again.
 
 ## Requirements
 
