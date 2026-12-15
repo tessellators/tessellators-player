@@ -455,6 +455,25 @@ export const playback = {
   power: (on: boolean) => {
     const p = selectedPlayer()
     if (p) void run('players/cmd/power', { player_id: p.player_id, powered: on })
+  },
+  /** Move what is playing (queue, position, shuffle, repeat) to another player, then select it.
+   *  MA keeps the play state: a paused source arrives paused. */
+  transfer: async (targetId: string) => {
+    const q = selectedQueue()
+    const c = client
+    if (!q || !c) return
+    try {
+      await c.call('player_queues/transfer', { source_queue_id: q.queue_id, target_queue_id: targetId })
+      selectPlayer(targetId)
+    } catch (e) {
+      reportError(e)
+    }
+  },
+  /** Let another player join the selected one (sync group), or leave it. */
+  setMember: (playerId: string, join: boolean) => {
+    const id = pid()
+    if (!id) return
+    void run('players/cmd/set_members', { target_player: id, player_ids_to_add: join ? [playerId] : [], player_ids_to_remove: join ? [] : [playerId] })
   }
 }
 

@@ -87,7 +87,8 @@ function qitem(queue_id, t, i) {
 const players = {
   pcp: { player_id: 'pcp', provider: 'squeezelite', type: 'player', name: 'Studio (fixed volume)', available: true, enabled: true, powered: true, playback_state: 'playing', volume_level: 100, volume_muted: false, group_members: [], active_source: 'pcp', supported_features: ['pause', 'seek', 'next_previous', 'power', 'enqueue', 'play_media'], current_media: null },
   kitchen: { player_id: 'kitchen', provider: 'sonos', type: 'player', name: 'Living Room', available: true, enabled: true, powered: true, playback_state: 'paused', volume_level: 35, volume_muted: false, group_members: [], active_source: 'kitchen', supported_features: ['pause', 'seek', 'next_previous', 'volume_set', 'volume_mute', 'enqueue', 'play_media'], current_media: null },
-  garden: { player_id: 'garden', provider: 'sonos', type: 'player', name: 'Garden', available: false, enabled: true, powered: false, playback_state: 'idle', volume_level: 20, group_members: [], supported_features: ['volume_set'], current_media: null }
+  garden: { player_id: 'garden', provider: 'sonos', type: 'player', name: 'Garden', available: false, enabled: true, powered: false, playback_state: 'idle', volume_level: 20, group_members: [], supported_features: ['volume_set'], current_media: null },
+  office: { player_id: 'office', provider: 'sonos', type: 'player', name: 'Office', available: true, enabled: true, powered: true, playback_state: 'idle', volume_level: 25, volume_muted: false, group_members: [], active_source: 'office', supported_features: ['pause', 'seek', 'next_previous', 'volume_set', 'volume_mute', 'enqueue', 'play_media'], current_media: null }
 }
 const queueData = {}
 function makeQueue(id, list, idx, state) {
@@ -100,6 +101,10 @@ const queues = {
   garden: { queue_id: 'garden', active: false, display_name: 'Garden', available: false, items: 0, shuffle_enabled: false, repeat_mode: 'off', current_index: null, elapsed_time: 0, elapsed_time_last_updated: now(), state: 'idle', current_item: null, next_item: null }
 }
 queueData.garden = []
+queues.office = { ...queues.garden, queue_id: 'office', display_name: 'Office', available: true }
+queueData.office = []
+// players of one provider can sync with each other
+for (const p of Object.values(players)) p.can_group_with = Object.values(players).filter((o) => o !== p && o.provider === p.provider).map((o) => o.player_id)
 
 const clients = new Set()
 const emit = (event, object_id, data) => {
@@ -263,6 +268,28 @@ const handlers = {
     const to = a.pos_shift === 0 ? q.current_index + 1 : i + a.pos_shift
     if (to <= q.current_index || to >= l.length) return null
     l.splice(to, 0, l.splice(i, 1)[0]); l.forEach((x, k) => { x.index = k; x.sort_index = k }); syncQueue(q, true); return null
+  },
+  'player_queues/transfer': (a) => {
+    const src = queues[a.source_queue_id], dst = queues[a.target_queue_id]
+    if (!src || !dst) throw new Error('Queue is not available')
+    if (!queueData[src.queue_id].length) throw new Error('QueueEmpty: source queue is empty')
+    const autoPlay = a.auto_play ?? src.state === 'playing'
+    queueData[dst.queue_id] = queueData[src.queue_id].map((it) => ({ ...it, queue_id: dst.queue_id }))
+    Object.assign(dst, { current_index: src.current_index, elapsed_time: elapsedNow(src), elapsed_time_last_updated: now(), shuffle_enabled: src.shuffle_enabled, repeat_mode: src.repeat_mode, state: autoPlay ? 'playing' : 'paused', active: true })
+    queueData[src.queue_id] = []
+    Object.assign(src, { current_index: null, state: 'idle' })
+    syncQueue(dst, true)
+    syncQueue(src, true)
+    return null
+  },
+  'players/cmd/set_members': (a) => {
+    const leader = players[a.target_player]
+    const members = new Set(leader.group_members.length ? leader.group_members : [leader.player_id])
+    for (const id of a.player_ids_to_add ?? []) { members.add(id); players[id].synced_to = leader.player_id }
+    for (const id of a.player_ids_to_remove ?? []) { members.delete(id); players[id].synced_to = null }
+    leader.group_members = members.size > 1 ? [...members] : []
+    for (const id of [leader.player_id, ...(a.player_ids_to_add ?? []), ...(a.player_ids_to_remove ?? [])]) emit('player_updated', id, players[id])
+    return null
   },
   'player_queues/clear': (a) => { const q = queues[a.queue_id]; queueData[a.queue_id] = []; q.current_index = null; q.state = 'idle'; syncQueue(q, true); return null },
   'player_queues/play_media': (a) => {

@@ -57,6 +57,7 @@ The two work side by side against the same server, so you can use both.
 - Now playing with a cover-coloured design, seek, shuffle and repeat.
 - A format line with codec, bit depth and sample rate; hi-res is shown in gold.
 - Choose the speaker and set its volume, or see that it is fixed for bit-perfect playback.
+- Move what is playing to another speaker in one click, at the same track and position, or tick more speakers to play along in sync.
 - Queue: play now, play next, move, remove, clear.
 
 **Browsing**
