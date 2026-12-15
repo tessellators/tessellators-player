@@ -215,6 +215,12 @@ await step('mini player hides to tray and comes back as mini', async () => {
   const after = await state()
   if (!after.visible || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
   if (after.bounds.x !== before.bounds.x || after.bounds.y !== before.bounds.y) throw new Error('mini moved: ' + JSON.stringify([before.bounds, after.bounds]))
+  await page.hover('.mini')
+  await page.click('.mini-win button[title^="Mini player stays on top"]')
+  await page.mouse.move(0, 0)
+  await page.hover('.mini')
+  await shot('13-mini-unpinned')
+  await page.click('.mini-win button[title^="Keep mini player on top"]')
   await page.evaluate(() => window.desk.setMini(false))
 })
 await step('mini mode', async () => {

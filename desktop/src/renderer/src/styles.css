@@ -535,6 +535,10 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .mini-win button { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; color: var(--text-3); }
 .mini-win button:hover { background: var(--glass-3); color: var(--text); }
 .mini-win button.on { color: var(--accent); }
+/* keep-on-top: a tilted outline pin when off, an upright filled pin on an accent chip when on */
+.pin-btn svg { transform: rotate(45deg); transition: transform 0.15s; }
+.pin-btn.on, .pin-btn.active { background: var(--accent-soft); color: var(--accent); }
+.pin-btn.on svg, .pin-btn.active svg { transform: none; fill: currentColor; }
 .mini-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgb(255 255 255 / 0.08); transition: height 0.15s; }
 .mini-progress.seekable { cursor: pointer; }
 .mini-progress.seekable::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 10px; }

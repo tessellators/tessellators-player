@@ -236,7 +236,7 @@ function TitleBar({ win }: { win: WindowState }) {
         <PlayerPicker />
       </div>
       <div className="win-controls">
-        <button className={`win-btn${win.pinned ? ' active' : ''}`} title={win.pinned ? 'Unpin (always on top is on)' : 'Keep on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+        <button className={`win-btn pin-btn${win.pinned ? ' active' : ''}`} title={win.pinned ? 'Unpin (always on top is on)' : 'Keep on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
           <Pin size={15} />
         </button>
         <button className="win-btn" title="Mini player (Ctrl+M)" onClick={() => window.desk.setMini(true)}>
@@ -362,7 +362,7 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
           </button>
         </div>
         <div className="mini-win">
-          <button className={win.pinned ? 'on' : ''} title={win.pinned ? 'Mini player stays on top (click to unpin)' : 'Keep mini player on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+          <button className={`pin-btn${win.pinned ? ' on' : ''}`} title={win.pinned ? 'Mini player stays on top (click to unpin)' : 'Keep mini player on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
             <Pin size={12} />
           </button>
           <button title="Full player (Ctrl+M)" onClick={() => window.desk.setMini(false)}>
