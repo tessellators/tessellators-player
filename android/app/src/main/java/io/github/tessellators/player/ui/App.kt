@@ -71,6 +71,7 @@ import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.NowPlaying
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.data.AppThemeMode
+import io.github.tessellators.player.data.Updates
 import io.github.tessellators.player.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 
@@ -87,6 +88,7 @@ class AppState {
     var tab by mutableStateOf(Tab.Now)
     val stacks: Map<Tab, SnapshotStateList<DetailRef>> = mapOf(Tab.Search to mutableStateListOf(), Tab.Library to mutableStateListOf())
     var sheet by mutableStateOf<ActionSheet?>(null)
+    var updateDot by mutableStateOf(false)
     var playOn by mutableStateOf(false)
     var queue by mutableStateOf(false)
     var settings by mutableStateOf(false)
@@ -99,7 +101,7 @@ class AppState {
 }
 
 @Composable
-fun PlayerApp(repo: MaRepository, localNetworkGranted: Boolean, requestLocalNetwork: () -> Unit) {
+fun PlayerApp(repo: MaRepository, updates: Updates, localNetworkGranted: Boolean, requestLocalNetwork: () -> Unit) {
     val s by repo.state.collectAsStateWithLifecycle()
     val app = remember { AppState() }
     val snack = remember { SnackbarHostState() }
@@ -126,9 +128,9 @@ fun PlayerApp(repo: MaRepository, localNetworkGranted: Boolean, requestLocalNetw
                     needsSetup -> SetupScreen(repo, s)
                     app.settings -> {
                         BackHandler { app.settings = false }
-                        SettingsScreen(repo, s) { app.settings = false }
+                        SettingsScreen(repo, s, updates) { app.settings = false }
                     }
-                    else -> Shell(repo, app)
+                    else -> Shell(repo, updates, app)
                 }
                 SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 150.dp))
             }
@@ -138,8 +140,10 @@ fun PlayerApp(repo: MaRepository, localNetworkGranted: Boolean, requestLocalNetw
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun Shell(repo: MaRepository, app: AppState) {
+private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
     val s by repo.state.collectAsStateWithLifecycle()
+    val u by updates.state.collectAsStateWithLifecycle()
+    LaunchedEffect(u.offered) { app.updateDot = u.offered != null }
     // re-read the extrapolated position while something plays
     var tick by remember { mutableIntStateOf(0) }
     val np = remember(s, tick) { repo.nowPlaying(s) }
@@ -156,6 +160,8 @@ private fun Shell(repo: MaRepository, app: AppState) {
     }
 
     Column(Modifier.fillMaxSize()) {
+        // asked once after setup; then an update card while one is offered
+        if (s.status == MaClient.Status.Connected) UpdateNotices(updates, u)
         Box(Modifier.weight(1f)) {
             AnimatedContent(app.tab, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { tab ->
                 when (tab) {

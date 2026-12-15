@@ -24,7 +24,7 @@ Out of scope: Music Assistant, Home Assistant and other third-party projects. Pl
 
 - The Music Assistant token is stored only encrypted (OS keystore on desktop, Android Keystore on Android) and never logged.
 - Plain `http://` is allowed only to private-network and VPN addresses; everything else must use `https://`.
-- No telemetry, analytics or third-party servers. The only host besides the user's Music Assistant server is api.github.com, opt-in, for a daily update check (desktop): one unauthenticated GET of the latest release, no query parameters, redirects refused, response size and time capped, release notes shown as plain text, download links accepted only under this repository's releases page.
+- No telemetry, analytics or third-party servers. The only host besides the user's Music Assistant server is api.github.com, opt-in, for a daily update check (desktop and Android): one unauthenticated GET of the latest release, no query parameters, redirects refused, response size and time capped, release notes shown as plain text, download links accepted only under this repository's releases page.
 - Android app data is excluded from cloud backups and device transfers.
 - Release builds are minified; signing keys are never committed.
 

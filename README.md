@@ -148,7 +148,7 @@ Security comes first in this project. In short:
 
 ### Update check (opt-in)
 
-If you allow it, the desktop app asks GitHub (api.github.com) once a day whether a newer release exists. GitHub sees your IP address and the app version, as with any visit to github.com ([GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). Nothing about your Music Assistant server, players or library is sent, and nothing is downloaded or installed: the app shows what's new and links to the release page. The app asks once after setup; change it any time in Settings, where Check now also works with the daily check off.
+If you allow it, the app (desktop and Android) asks GitHub (api.github.com) once a day whether a newer release exists. GitHub sees your IP address and the app version, as with any visit to github.com ([GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). Nothing about your Music Assistant server, players or library is sent, and nothing is downloaded or installed: the app shows what's new and links to the release page. The app asks once after setup; change it any time in Settings, where Check now also works with the daily check off. On Android it checks only while the app is open, never in the background.
 
 Found a problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 

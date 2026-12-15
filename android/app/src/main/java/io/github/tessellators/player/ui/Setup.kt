@@ -1,5 +1,7 @@
 package io.github.tessellators.player.ui
 
+import io.github.tessellators.player.data.Updates
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tessellators.player.data.AppThemeMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -200,7 +202,8 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(repo: MaRepository, s: MaState, close: () -> Unit) {
+fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -> Unit) {
+    val u by updates.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     val co = rememberCoroutineScope()
@@ -263,11 +266,12 @@ fun SettingsScreen(repo: MaRepository, s: MaState, close: () -> Unit) {
                 TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text("Forget", color = c.error) }
             }
         }
+        UpdateSettings(updates, u)
         Spacer(Modifier.weight(1f))
         ListItem(
             colors = tc,
             leadingContent = { Icon(Icons.Rounded.Info, null) },
-            headlineContent = { Text("${BuildConfigInfo.APP_NAME} ${BuildConfigInfo.VERSION}") },
+            headlineContent = { Text(BuildConfigInfo.APP_NAME) },
             supportingContent = { Text("Open source · no warranty") },
         )
     }

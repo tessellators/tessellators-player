@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         checkLocalNetwork()
         val repo = (application as PlayerApp).repo
         setContent {
-            PlayerApp(repo, localNetworkGranted = localNetwork.value, requestLocalNetwork = { askLocalNetwork.launch(LOCAL_NETWORK) })
+            PlayerApp(repo, (application as PlayerApp).updates, localNetworkGranted = localNetwork.value, requestLocalNetwork = { askLocalNetwork.launch(LOCAL_NETWORK) })
         }
     }
 
@@ -47,12 +47,14 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         checkLocalNetwork()
         (application as PlayerApp).repo.reconnectNow()
+        (application as PlayerApp).updates.onForeground()
         // Connecting a controller starts the media session, which feeds the notification,
         // lock screen and Quick Settings player.
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
     }
 
     override fun onStop() {
+        (application as PlayerApp).updates.onBackground()
         controller?.let { MediaController.releaseFuture(it) }
         controller = null
         super.onStop()
