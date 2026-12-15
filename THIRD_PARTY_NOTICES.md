@@ -20,7 +20,7 @@ This project builds on the work of others. Their licences continue to apply to t
 | @fontsource-variable/inter (Inter typeface) | SIL OFL 1.1 (font), MIT (packaging) |
 | bonjour-service (and multicast-dns) | MIT |
 
-Build tools (electron-vite, Vite, TypeScript, electron-builder, Playwright) are used only to build and test.
+Build and test tools (electron-vite, Vite, TypeScript, electron-builder, Playwright, ws for the demo server) are not shipped.
 
 ## Android dependencies
 
@@ -31,11 +31,8 @@ Build tools (electron-vite, Vite, TypeScript, electron-builder, Playwright) are 
 | OkHttp | Apache License 2.0 |
 | Coil | Apache License 2.0 |
 | MaterialKolor | MIT |
-| Ktor client | Apache License 2.0 |
-| Kermit | Apache License 2.0 |
-| cryptography-kotlin | Apache License 2.0 |
-| Bouncy Castle | Bouncy Castle Licence (MIT-style) |
-| Concentus (Opus decoder) | BSD 3-Clause |
+
+The vendored sendspin-kmp module is not part of the build yet. When it is, it adds Ktor client, Kermit and cryptography-kotlin (Apache License 2.0), Bouncy Castle (Bouncy Castle Licence, MIT-style) and Concentus (Opus decoder, BSD 3-Clause).
 
 ## Names
 

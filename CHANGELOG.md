@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Build
+- Desktop dependencies are pinned to exact versions; CI reports `npm audit` findings without failing.
+- Android no longer builds the unused vendored Sendspin module.
+
 ### Android (in development, not released yet)
 - Native Kotlin, Jetpack Compose and Media3; Material 3 expressive design with a colour scheme from the current cover.
 - Same browsing and playback features as the desktop app.
