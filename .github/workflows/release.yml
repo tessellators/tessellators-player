@@ -113,7 +113,9 @@ jobs:
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
             cp app/build/outputs/apk/release/app-release.apk "dist/Tessellators-Player-$v.apk"
             "$apksigner" verify "dist/Tessellators-Player-$v.apk"
-            cert="$("$apksigner" verify --print-certs "dist/Tessellators-Player-$v.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+            "$apksigner" verify --print-certs "dist/Tessellators-Player-$v.apk" | tee certs.txt
+            # first signer's digest as AA:BB:..., the form keytool and the README use
+            cert="$(grep -m1 'certificate SHA-256 digest:' certs.txt | sed 's/.*digest: *//' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')"
             [ -n "$cert" ] || { echo "No signer certificate found"; exit 1; }
             echo "Signing certificate SHA-256: $cert"
             echo "cert=$cert" >> "$GITHUB_OUTPUT"
