@@ -81,14 +81,26 @@ class SecureTokenStore(private val context: Context) {
 class SettingsStore(private val context: Context) {
     private val serverKey = stringPreferencesKey("server_url")
     private val playerKey = stringPreferencesKey("selected_player")
+    private val themeKey = stringPreferencesKey("theme")
 
     suspend fun serverUrl(): String = context.prefs.data.first()[serverKey] ?: DEFAULT_SERVER
     suspend fun setServerUrl(url: String) = context.prefs.edit { it[serverKey] = url }
     suspend fun selectedPlayer(): String? = context.prefs.data.first()[playerKey]
     suspend fun setSelectedPlayer(id: String) = context.prefs.edit { it[playerKey] = id }
+    suspend fun theme(): AppThemeMode = AppThemeMode.parse(context.prefs.data.first()[themeKey])
+    suspend fun setTheme(mode: AppThemeMode) = context.prefs.edit { it[themeKey] = mode.key }
 
     companion object {
         /** No default: the server is found on the network or typed in by the user. */
         const val DEFAULT_SERVER = ""
+    }
+}
+
+/** Theme setting, the same three choices as on the desktop. */
+enum class AppThemeMode(val key: String, val label: String) {
+    System("system", "System"), Light("light", "Light"), Dark("dark", "Dark");
+
+    companion object {
+        fun parse(v: String?) = entries.firstOrNull { it.key == v } ?: System
     }
 }

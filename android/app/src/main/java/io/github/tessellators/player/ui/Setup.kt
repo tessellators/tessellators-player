@@ -1,5 +1,6 @@
 package io.github.tessellators.player.ui
 
+import io.github.tessellators.player.data.AppThemeMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.OpenInNew
@@ -39,6 +41,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -228,6 +233,23 @@ fun SettingsScreen(repo: MaRepository, s: MaState, close: () -> Unit) {
             colors = tc, modifier = Modifier.clickable { repo.reconnectNow() },
             leadingContent = { Icon(Icons.Rounded.Refresh, null) },
             headlineContent = { Text("Reconnect now") },
+        )
+        ListItem(
+            colors = tc,
+            leadingContent = { Icon(Icons.Rounded.Palette, null) },
+            headlineContent = { Text("Theme") },
+            supportingContent = {
+                val modes = AppThemeMode.entries
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    modes.forEachIndexed { i, m ->
+                        SegmentedButton(
+                            selected = s.theme == m,
+                            onClick = { repo.setTheme(m) },
+                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                        ) { Text(m.label) }
+                    }
+                }
+            },
         )
         ListItem(
             colors = tc, modifier = Modifier.clickable { confirmForget = !confirmForget },

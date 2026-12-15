@@ -1,12 +1,17 @@
 package io.github.tessellators.player.ui
 
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,6 +70,7 @@ import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.NowPlaying
 import io.github.tessellators.player.ui.components.Artwork
+import io.github.tessellators.player.data.AppThemeMode
 import io.github.tessellators.player.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 
@@ -99,7 +105,19 @@ fun PlayerApp(repo: MaRepository, localNetworkGranted: Boolean, requestLocalNetw
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { repo.messages.collect { snack.showSnackbar(it) } }
 
-    AppTheme(s.accent) {
+    val dark = when (s.theme) {
+        AppThemeMode.Light -> false
+        AppThemeMode.Dark -> true
+        AppThemeMode.System -> isSystemInDarkTheme()
+    }
+    // status and navigation bar icons follow the theme
+    val activity = LocalActivity.current as? ComponentActivity
+    LaunchedEffect(dark) {
+        val bars = if (dark) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0)
+        activity?.enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+    }
+
+    AppTheme(s.accent, dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Box(Modifier.fillMaxSize()) {
                 val needsSetup = !s.hasToken || s.status == MaClient.Status.AuthFailed || s.verifying
