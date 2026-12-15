@@ -56,6 +56,7 @@ adb('shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1')
 for (const cmd of [['enter'], ['clock', '-e', 'hhmm', '1200'], ['battery', '-e', 'level', '100', '-e', 'plugged', 'false'], ['network', '-e', 'wifi', 'show', '-e', 'level', '4'], ['notifications', '-e', 'visible', 'false']]) {
   adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', ...cmd)
 }
+adb('shell', 'cmd', 'uimode', 'night', 'yes') // the app follows the system theme: dark first
 await sleep(20000) // let the freshly booted system settle
 adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS')
 adb('shell', 'am', 'start', '-W', '-n', `${PKG}/io.github.tessellators.player.ui.MainActivity`)
