@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 import { LogOut, RefreshCw } from 'lucide-react'
 import type { AppSettings, MediaKeyStatus, Theme } from '../../../shared/ipc'
 import { Segmented } from '../components/common'
+import { PRIVACY_URL, updateLine, useOfferedUpdate, useUpdateStatus } from '../components/update'
 import { connect, disconnect, useStore } from '../store'
 import { SetupView } from './SetupView'
+
+const RELEASE_NOTES = 'https://github.com/tessellators/tessellators-player/releases'
 
 const THEME_OPTIONS: Array<[Theme, string]> = [
   ['system', 'System'],
@@ -21,6 +24,8 @@ export function SettingsView() {
   const serverInfo = useStore((s) => s.serverInfo)
   const [keys, setKeys] = useState<MediaKeyStatus | null>(null)
   const [editing, setEditing] = useState(false)
+  const updateStatus = useUpdateStatus()
+  const offered = useOfferedUpdate()
 
   useEffect(() => {
     void window.desk.mediaKeyStatus().then(setKeys)
@@ -152,14 +157,46 @@ export function SettingsView() {
       <div className="set-group">
         <div className="set-row">
           <div>
-            <div className="label">Keyboard</div>
-            <div className="desc">Space play/pause · Ctrl+→ next · Ctrl+← previous · Ctrl+K search · Ctrl+M mini player · 1–4 switch views</div>
+            <div className="label">Check for updates automatically</div>
+            <div className="desc">
+              Once a day, asks GitHub whether a new version is out. GitHub sees your IP address and the app version; nothing else is sent.{' '}
+              <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+                Details
+              </a>
+            </div>
           </div>
+          <Switch label="Check for updates automatically" on={s.updateCheck === 'on'} onChange={(v) => void update({ updateCheck: v ? 'on' : 'off' })} />
         </div>
         <div className="set-row">
           <div>
-            <div className="label">Tessellators Player for Music Assistant</div>
-            <div className="desc">Version {config.version}</div>
+            <div className="label">Version {config.version}</div>
+            <div className="desc update-line">
+              {updateLine(updateStatus, s.updateSkipped)}
+              {offered && (
+                <>
+                  {' · '}
+                  <a href={offered.url} target="_blank" rel="noreferrer">
+                    Download
+                  </a>
+                </>
+              )}
+              {' · '}
+              <a href={RELEASE_NOTES} target="_blank" rel="noreferrer">
+                Release notes
+              </a>
+            </div>
+          </div>
+          <button className="btn" disabled={updateStatus.state === 'checking'} onClick={() => void window.desk.checkForUpdate()}>
+            <RefreshCw size={15} /> Check now
+          </button>
+        </div>
+      </div>
+
+      <div className="set-group">
+        <div className="set-row">
+          <div>
+            <div className="label">Keyboard</div>
+            <div className="desc">Space play/pause · Ctrl+→ next · Ctrl+← previous · Ctrl+K search · Ctrl+M mini player · 1–4 switch views</div>
           </div>
         </div>
       </div>

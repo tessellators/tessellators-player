@@ -21,6 +21,29 @@ export interface AppSettings {
   theme: Theme
   /** where the mini player was last left, in screen coordinates */
   miniPos?: { x: number; y: number } | null
+  /** opt-in daily update check: 'ask' until the user answers the card */
+  updateCheck: 'ask' | 'on' | 'off'
+  updateLastCheck: number | null
+  updateEtag: string | null
+  /** what the last successful check found (shown without a new request) */
+  updateLatest: UpdateInfo | null
+  /** a version the user chose to skip */
+  updateSkipped: string | null
+}
+
+export interface UpdateInfo {
+  version: string
+  /** release page, always under github.com/tessellators/tessellators-player/releases/ */
+  url: string
+  /** a few plain-text lines from the release notes (untrusted: never rendered as HTML) */
+  summary: string[]
+}
+
+export interface UpdateStatus {
+  state: 'idle' | 'checking' | 'current' | 'available' | 'error'
+  checkedAt?: number
+  latest?: UpdateInfo | null
+  error?: string
 }
 
 export interface AppConfig {
@@ -78,4 +101,9 @@ export interface DeskApi {
 
   onWindowState(cb: (s: WindowState) => void): () => void
   onMediaAction(cb: (a: MediaAction) => void): () => void
+  getUpdateStatus(): Promise<UpdateStatus>
+  /** one check now, also when automatic checks are off (user-started) */
+  checkForUpdate(): Promise<UpdateStatus>
+  skipUpdate(version: string): Promise<AppConfig>
+  onUpdateStatus(cb: (s: UpdateStatus) => void): () => void
 }

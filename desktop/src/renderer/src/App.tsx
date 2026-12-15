@@ -3,6 +3,7 @@ import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInP
 import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
 import { Art, useColorScheme } from './components/common'
+import { UpdateNotices, useOfferedUpdate } from './components/update'
 import { useMacNowPlaying } from './macNowPlaying'
 import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
 import { NowPlayingView } from './views/NowPlayingView'
@@ -176,6 +177,7 @@ export function App() {
         <Shell np={np} />
       )}
       <Toasts />
+      <UpdateNotices />
     </div>
   )
 }
@@ -186,6 +188,7 @@ function Shell({ np }: { np: NowPlaying }) {
   const statusDetail = useStore((s) => s.statusDetail)
   const probe = useProbe(status)
   const lanBlocked = IS_MAC && !!probe?.code && NO_ROUTE.has(probe.code)
+  const updateOffered = !!useOfferedUpdate()
   if (status === 'auth_failed') {
     return (
       <div style={{ gridArea: 'rail / rail / bar / main' }}>
@@ -205,7 +208,8 @@ function Shell({ np }: { np: NowPlaying }) {
         <div className="rail-spacer" />
         <button className={`rail-btn${view === 'settings' ? ' active' : ''}`} onClick={() => go('settings')} aria-label="Settings">
           <Settings size={20} />
-          <span className="tip">Settings</span>
+          {updateOffered && <span className="update-dot" aria-label="Update available" />}
+          <span className="tip">{updateOffered ? 'Settings · update available' : 'Settings'}</span>
         </button>
       </nav>
       <main className="main">
