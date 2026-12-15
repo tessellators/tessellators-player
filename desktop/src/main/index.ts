@@ -1,8 +1,9 @@
-﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron'
+﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron'
 import { join } from 'node:path'
 import { connect } from 'node:net'
 import { existsSync } from 'node:fs'
-import type { AppConfig, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
+import { THEMES } from '../shared/ipc'
+import type { AppConfig, AppSettings, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
 import { checkServerUrl } from '../shared/netpolicy'
 import { discoverServers } from './discovery'
 import { clearToken, encryptionAvailable, hasToken, loadSettings, readToken, saveSettings, writeToken } from './store'
@@ -82,15 +83,22 @@ function showWindow(): void {
   win.focus()
 }
 
+// the renderer follows prefers-color-scheme, which follows themeSource
+function applyTheme(theme: AppSettings['theme']): void {
+  nativeTheme.themeSource = theme
+  win?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#07070b' : '#f4f3f8')
+}
+
 function createWindow(): void {
   const settings = loadSettings()
+  nativeTheme.themeSource = settings.theme
   win = new BrowserWindow({
     ...FULL_DEFAULT,
     minWidth: FULL_MIN.width,
     minHeight: FULL_MIN.height,
     frame: false,
     show: false,
-    backgroundColor: '#07070b',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#07070b' : '#f4f3f8',
     title: 'Tessellators Player for Music Assistant',
     icon: icon('icon.png'),
     alwaysOnTop: settings.pinFull,
@@ -307,8 +315,10 @@ function registerIpc(): void {
       if (typeof p[k] === 'boolean') clean[k] = p[k]
     }
     if (typeof p.selectedPlayerId === 'string' || p.selectedPlayerId === null) clean.selectedPlayerId = p.selectedPlayerId
+    if (THEMES.includes(p.theme as AppSettings['theme'])) clean.theme = p.theme
     const s = saveSettings(clean)
     if ('mediaKeys' in clean) applyMediaKeys(s.mediaKeys)
+    if ('theme' in clean) applyTheme(s.theme)
     if ('startWithWindows' in clean) applyLoginItem(s.startWithWindows)
     if ('pinFull' in clean || 'pinMini' in clean) {
       applyPin()

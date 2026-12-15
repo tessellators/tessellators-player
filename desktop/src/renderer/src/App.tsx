@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy, EyeOff } from 'lucide-react'
 import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
-import { Art } from './components/common'
+import { Art, useColorScheme } from './components/common'
 import { useMacNowPlaying } from './macNowPlaying'
 import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
 import { NowPlayingView } from './views/NowPlayingView'
@@ -54,6 +54,22 @@ function lostText(probe: Probe, detail: string | null): string {
   return `Can't reach the server (${probe.code}). Retrying…`
 }
 
+const luminance = (rgb: number[]): number => {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Scale an accent down until it has at least 3:1 contrast with the light background (#f4f3f8). */
+function darkenForLight(rgb: number[]): number[] {
+  const bg = 0.902 // relative luminance of #f4f3f8
+  let out = rgb
+  for (let i = 0; i < 20 && (bg + 0.05) / (luminance(out) + 0.05) < 3; i++) out = out.map((v) => Math.round(v * 0.9))
+  return out
+}
+
 export function App() {
   const config = useStore((s) => s.config)
   const accent = useStore((s) => s.accent)
@@ -82,17 +98,24 @@ export function App() {
     }
   }, [])
 
-  // accent colour from the artwork
+  const scheme = useColorScheme(config?.settings.theme)
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent-rgb', accent.join(' '))
+    document.documentElement.dataset.theme = scheme
+  }, [scheme])
+
+  // accent colour from the artwork; on the light theme pale accents are darkened until they hold
+  // 3:1 against the light background (WCAG AA for UI elements and large text)
+  useEffect(() => {
+    const rgb = scheme === 'light' ? darkenForLight(accent) : accent
+    document.documentElement.style.setProperty('--accent-rgb', rgb.join(' '))
     // dark text on light accents (yellow, mint), white on the rest
-    const [r, g, b] = accent.map((v) => {
+    const [r, g, b] = rgb.map((v) => {
       const c = v / 255
       return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
     })
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
     document.documentElement.style.setProperty('--on-accent', lum > 0.4 ? '#14141c' : '#ffffff')
-  }, [accent])
+  }, [accent, scheme])
 
   // tray, taskbar buttons and window title follow the player
   useEffect(() => {

@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 import { LogOut, RefreshCw } from 'lucide-react'
-import type { AppSettings, MediaKeyStatus } from '../../../shared/ipc'
+import type { AppSettings, MediaKeyStatus, Theme } from '../../../shared/ipc'
+import { Segmented } from '../components/common'
 import { connect, disconnect, useStore } from '../store'
 import { SetupView } from './SetupView'
+
+const THEME_OPTIONS: Array<[Theme, string]> = [
+  ['system', 'System'],
+  ['light', 'Light'],
+  ['dark', 'Dark']
+]
 
 function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <button role="switch" aria-checked={on} aria-label={label} className={`switch${on ? ' on' : ''}`} onClick={() => onChange(!on)} />
@@ -79,6 +86,16 @@ export function SettingsView() {
           >
             <LogOut size={15} /> Forget
           </button>
+        </div>
+      </div>
+
+      <div className="set-group">
+        <div className="set-row">
+          <div>
+            <div className="label">Theme</div>
+            <div className="desc">System follows the light or dark setting of {config.platform === 'darwin' ? 'macOS' : 'Windows'}.</div>
+          </div>
+          <Segmented label="Theme" value={s.theme} options={THEME_OPTIONS} onChange={(v) => void update({ theme: v })} />
         </div>
       </div>
 

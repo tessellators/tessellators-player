@@ -1,5 +1,8 @@
 /** Types shared by the main process, the preload bridge and the renderer. */
 
+export type Theme = 'system' | 'light' | 'dark'
+export const THEMES: readonly Theme[] = ['system', 'light', 'dark']
+
 export interface AppSettings {
   serverUrl: string
   startWithWindows: boolean
@@ -14,6 +17,8 @@ export interface AppSettings {
   /** minimizing switches to the mini player instead of the taskbar */
   minimizeToMini: boolean
   selectedPlayerId: string | null
+  /** colour theme; 'system' follows the OS */
+  theme: Theme
   /** where the mini player was last left, in screen coordinates */
   miniPos?: { x: number; y: number } | null
 }

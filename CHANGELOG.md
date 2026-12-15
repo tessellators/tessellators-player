@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Desktop: light theme. Settings > Theme offers System (default, follows the OS live), Light and Dark. Light keeps the cover backdrop, glass and cover accent, with the accent darkened where it would be too pale.
 - Desktop: the mini player has a Hide to tray button (Hide to menu bar on macOS). A click on the tray icon brings it back as the mini player, where it was.
 - Desktop: the keep-on-top pin shows its state clearly: a tilted outline pin when off, an upright filled pin on an accent background when on.
 
