@@ -8,7 +8,7 @@ Read first: `README.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/BUILDIN
 
 Licence: **Apache-2.0** (`LICENSE`, `NOTICE`), the same as Music Assistant and Home Assistant. Name: **Tessellators Player for Music Assistant** (unofficial; never present it as an official Music Assistant app).
 
-Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop (Windows, macOS) is released, latest v0.1.2; Android is planned for v0.2.0 (milestone "v0.2.0").
+Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop (Windows, macOS) and Android are released, latest v0.2.0.
 
 Commits use the maintainer's GitHub no-reply address; never commit with a personal email address.
 
@@ -58,7 +58,7 @@ Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat 
 
 ## Release
 
-Windows, macOS and Android from one tag. Android is first released with v0.2.0.
+Windows, macOS and Android from one tag.
 
 1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = X*10000 + Y*100 + Z).
 2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z] - YYYY-MM-DD`); the release notes are taken from that section.
@@ -67,11 +67,10 @@ Windows, macOS and Android from one tag. Android is first released with v0.2.0.
 
 ## Roadmap (in order)
 
-1. **Android release as a lean remote** (issue #9): signed APK in the release workflow, plus hot switch (#4) in the Android player picker.
-2. **Lyrics** (MA has `metadata/get_track_lyrics`).
-3. **Home Assistant controls**, only if they fit the design principles.
-4. Code signing for Windows and notarisation for macOS.
-5. **Android: play on this phone**, undecided. Wire the vendored `sendspin-kmp` (Sendspin spec 1.0-rc2 for MA 2.10.14+, endpoint `<server>/sendspin` with the MA token, pairing via `sendspin/pair_web_player`; see how MA's official mobile app does it).
+1. **Lyrics** (MA has `metadata/get_track_lyrics`).
+2. **Home Assistant controls**, only if they fit the design principles.
+3. Code signing for Windows and notarisation for macOS.
+4. **Android: play on this phone**, undecided. Wire the vendored `sendspin-kmp` (Sendspin spec 1.0-rc2 for MA 2.10.14+, endpoint `<server>/sendspin` with the MA token, pairing via `sendspin/pair_web_player`; see how MA's official mobile app does it).
 
 Non-goal: **Android Auto.** Intentionally not supported; the README points to the official Music Assistant mobile app for it. Do not add a `MediaLibraryService` browse tree for cars.
 

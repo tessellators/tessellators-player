@@ -28,6 +28,12 @@ Out of scope: Music Assistant, Home Assistant and other third-party projects. Pl
 - Android app data is excluded from cloud backups and device transfers.
 - Release builds are minified; signing keys are never committed.
 
+## Verifying downloads
+
+- Every release lists SHA-256 checksums of all files in `SHA256SUMS.txt`. Compare with `certutil -hashfile <file> SHA256` (Windows), `shasum -a 256 <file>` (macOS) or `sha256sum <file>` (Linux).
+- The Android APK is signed with the project's own key. Its certificate SHA-256 fingerprint is in the README and in every release's notes; check it with `apksigner verify --print-certs` or AppVerifier. Android refuses an update signed with another key.
+- Windows installers are not code-signed and macOS apps are not notarised yet.
+
 ## Supported versions
 
 Only the latest release receives fixes.

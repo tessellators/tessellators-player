@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
 ### Added
 - Android: the same opt-in update check as on the desktop. Asked once after setup, only while the app is open, with an update card (Download, Later, Skip this version), a dot on the menu and Settings > Check now.
 - Android: Move here and Also play on in the Play on sheet, as on the desktop: move what is playing to another speaker in one tap (a speaker with its own music asks once), or tick speakers that can sync to play along.
@@ -26,7 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - CI builds and lints the Android app on every push.
 - The release workflow builds a signed Android APK next to the desktop installers, checks its signature, includes it in `SHA256SUMS.txt` and prints the signing certificate SHA-256 in the release notes. Android takes its version from `desktop/package.json`.
 
-### Android (in development, not released yet)
+### Android (first release)
 - Native Kotlin, Jetpack Compose and Media3; Material 3 expressive design with a colour scheme from the current cover.
 - Same browsing and playback features as the desktop app.
 - System media controls for the selected Music Assistant speaker: notification, lock screen, Quick Settings, volume buttons.
