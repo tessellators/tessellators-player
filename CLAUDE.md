@@ -58,11 +58,11 @@ Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat 
 
 ## Release
 
-Desktop only for now (Windows and macOS); Android is not released yet.
+Windows, macOS and Android from one tag. Android is first released with v0.2.0.
 
-1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z --no-git-tag-version` in `desktop/`).
+1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = X*10000 + Y*100 + Z).
 2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z] - YYYY-MM-DD`); the release notes are taken from that section.
-3. Push the tag `vX.Y.Z`. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised), writes `SHA256SUMS.txt` and opens a **draft** release.
+3. Push the tag `vX.Y.Z`. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised) and `Tessellators-Player-X.Y.Z.apk` (Android, signed from the four `ANDROID_*` repository secrets; the job fails on a tag without them), writes `SHA256SUMS.txt` and opens a **draft** release with the APK certificate SHA-256.
 4. Check the draft, then publish it.
 
 ## Roadmap (in order)
