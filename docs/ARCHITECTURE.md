@@ -46,6 +46,8 @@ Media keys: Windows registers them with `globalShortcut` in main. macOS would ne
 
 Update check (`src/main/update.ts`, opt-in): `updateCheck` is `ask` until the user answers the card after setup. When `on`, main fetches `https://api.github.com/repos/tessellators/tessellators-player/releases/latest` with `net.fetch` at most once per 24 h (first a few minutes after start), with `If-None-Match`; 404 means no release info. It ignores drafts and pre-releases, compares strict semver with `app.getVersion()`, keeps the release URL only under this repository's releases page and turns the notes into a few plain-text lines. IPC: `update:status` (both ways), `update:check` (Check now, also when off), `update:skip` (only the offered version). Development builds read `PLAYER_UPDATE_URL` for the UI test's local stub.
 
+Android does the same in `data/Updates.kt` with its own OkHttp client (no redirects, 15 s call timeout, 256 kB cap) and a separate DataStore (`updates`). It checks only while the app is in the foreground (`MainActivity.onStart`/`onStop`), never in the background, and compares with `BuildConfig.VERSION_NAME`. Consent and update cards: `ui/Updates.kt`; the dot sits on the Library menu and its Settings item.
+
 Security choices: `contextIsolation`, `sandbox`, no `nodeIntegration`, a strict Content Security Policy in production, navigation blocked, external links opened in the system browser.
 
 ## Android (`android/`)

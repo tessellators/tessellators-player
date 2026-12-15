@@ -43,6 +43,8 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -342,14 +344,16 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                 if (tab != "podcasts") IconToggleButton(checked = fav, onCheckedChange = { fav = it }) {
                     Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Showing favourites only" else "Show favourites only")
                 }
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "More") }
+                IconButton(onClick = { menu = true }) {
+                    BadgedBox(badge = { if (app.updateDot) Badge() }) { Icon(Icons.Rounded.MoreVert, if (app.updateDot) "More, update available" else "More") }
+                }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (s.localProviderIds.isNotEmpty()) DropdownMenuItem(
                         text = { Text(if (s.syncing) "Rescanning local music…" else "Rescan local music") },
                         leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, enabled = !s.syncing,
                         onClick = { menu = false; repo.rescanLocal() },
                     )
-                    DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { Icon(Icons.Rounded.Settings, null) }, onClick = { menu = false; app.settings = true })
+                    DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { BadgedBox(badge = { if (app.updateDot) Badge() }) { Icon(Icons.Rounded.Settings, null) } }, onClick = { menu = false; app.settings = true })
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
