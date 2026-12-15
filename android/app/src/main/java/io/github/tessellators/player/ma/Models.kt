@@ -129,6 +129,8 @@ data class Player(
     @SerialName("active_source") val activeSource: String? = null,
     @SerialName("current_media") val currentMedia: PlayerMedia? = null,
     @SerialName("supported_features") val supportedFeatures: List<String> = emptyList(),
+    /** players MA says can sync with this one */
+    @SerialName("can_group_with") val canGroupWith: List<String> = emptyList(),
 ) {
     val isUserPlayer get() = enabled && !hideInUi && type != "protocol"
     fun has(feature: String) = feature in supportedFeatures

@@ -451,6 +451,28 @@ class MaRepository(private val context: Context) {
         exec("player_queues/clear", buildJsonObject { put("queue_id", q.queueId) })
     }
 
+    /** Move what is playing (queue, position, shuffle, repeat) to another player, then select it. */
+    fun transfer(targetId: String) {
+        val s = _state.value
+        val q = s.selectedQueue ?: return
+        val name = s.players[targetId]?.name ?: return
+        exec("player_queues/transfer", buildJsonObject { put("source_queue_id", q.queueId); put("target_queue_id", targetId) }) {
+            selectPlayer(targetId)
+            _messages.tryEmit("Moved to $name")
+        }
+    }
+
+    /** Let another player join the selected one (sync group), or leave it. */
+    fun setMember(playerId: String, join: Boolean) {
+        val id = pid() ?: return
+        val ids = buildJsonArray { add(JsonPrimitive(playerId)) }
+        exec("players/cmd/set_members", buildJsonObject {
+            put("target_player", id)
+            put("player_ids_to_add", if (join) ids else buildJsonArray {})
+            put("player_ids_to_remove", if (join) buildJsonArray {} else ids)
+        })
+    }
+
     fun rescanLocal() {
         val ids = _state.value.localProviderIds
         if (ids.isEmpty() || _state.value.syncing) return
