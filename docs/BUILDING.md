@@ -24,7 +24,7 @@ npm run icon         # re-render the icons from SVG (uses Electron)
 
 The token is stored with Electron `safeStorage` in the app's user-data folder. For tests, `PLAYER_USER_DATA` points the app at a separate profile and `PLAYER_FAKE_DISCOVERY` makes server discovery return the given URL instead of scanning the network.
 
-Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the Windows installer and the macOS disk images (Apple silicon and Intel) and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. Neither platform is code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
+Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the Windows installer, the macOS disk images (Apple silicon and Intel) and the signed Android APK, and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
 
 ### Size budgets
 
@@ -89,6 +89,10 @@ npm run test:ui      # drives every desktop view with Playwright (needs npm run 
 
 The Android emulator reaches it at `http://10.0.2.2:8099`. Debug builds of the Android app also decode the mock's SVG covers (real Music Assistant serves JPEG or PNG).
 
+
+### README screenshots
+
+Only from the demo server. Desktop: start `npm run mock`, run `npm run build`, then `node scripts/screenshots.mjs .shots/profile ../docs/screenshots` in `desktop/` (2x, framed with the window's rounded corners, WebP). On Linux without Playwright's own browser, set `CHROMIUM_PATH` to a Chrome or Chromium binary. Android: run *Actions > Android screenshots*, which drives the debug app on an emulator with `android/scripts/screenshots.mjs` and uploads the WebP files.
 ## Continuous integration
 
 `.github/workflows/ci.yml` type-checks and builds the desktop app and builds both Android variants on every push and pull request.

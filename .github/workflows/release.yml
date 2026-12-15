@@ -89,12 +89,14 @@ jobs:
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then echo "No signing secrets: building unsigned."; exit 0; fi
           umask 077
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # secrets pasted or piped on Windows can carry CR/LF; none of these values contain whitespace
+          clean() { printf '%s' "$1" | LC_ALL=C sed '1s/^\xEF\xBB\xBF//' | tr -d ' \r\n'; }
+          clean "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           {
             echo "storeFile=$RUNNER_TEMP/release.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            echo "storePassword=$(clean "$KEYSTORE_PASSWORD")"
+            echo "keyAlias=$(clean "$KEY_ALIAS")"
+            echo "keyPassword=$(clean "$KEY_PASSWORD")"
           } > "$RUNNER_TEMP/keystore.properties"
           echo "KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
       - name: Build the release APK
@@ -111,7 +113,9 @@ jobs:
           if [ -f app/build/outputs/apk/release/app-release.apk ]; then
             cp app/build/outputs/apk/release/app-release.apk "dist/Tessellators-Player-$v.apk"
             "$apksigner" verify "dist/Tessellators-Player-$v.apk"
-            cert="$("$apksigner" verify --print-certs "dist/Tessellators-Player-$v.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+            "$apksigner" verify --print-certs "dist/Tessellators-Player-$v.apk" | tee certs.txt
+            # first signer's digest as AA:BB:..., the form keytool and the README use
+            cert="$(grep -m1 'certificate SHA-256 digest:' certs.txt | sed 's/.*digest: *//' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')"
             [ -n "$cert" ] || { echo "No signer certificate found"; exit 1; }
             echo "Signing certificate SHA-256: $cert"
             echo "cert=$cert" >> "$GITHUB_OUTPUT"
