@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Desktop: smaller download. The interface code is minified (735 kB to 309 kB) and only the English and German Chromium language files ship.
 - Desktop: the playback position stops updating while the window is hidden.
 - Size budgets checked in CI and in the release build.
+- CI builds and lints the Android app on every push.
+- The release workflow builds a signed Android APK next to the desktop installers, checks its signature, includes it in `SHA256SUMS.txt` and prints the signing certificate SHA-256 in the release notes. Android takes its version from `desktop/package.json`.
 
 ### Android (in development, not released yet)
 - Native Kotlin, Jetpack Compose and Media3; Material 3 expressive design with a colour scheme from the current cover.

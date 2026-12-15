@@ -1,7 +1,9 @@
 name: Release
 
-# Push a tag like v0.1.0 to build the Windows and macOS apps and open a draft release.
+# Push a tag like v0.1.0 to build the Windows, macOS and Android apps and open a draft release.
 # Run it by hand (Actions > Release > Run workflow) to build test artifacts without a release.
+# The Android APK is signed from repository secrets; without them (forks) it is built unsigned
+# and a tagged release fails.
 on:
   push:
     tags: ['v*.*.*']
@@ -56,9 +58,78 @@ jobs:
             desktop/dist/*.dmg
           if-no-files-found: error
 
+  android:
+    name: Build (Android)
+    runs-on: ubuntu-latest
+    outputs:
+      cert: ${{ steps.verify.outputs.cert }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - name: Android SDK platform 37.1 and build-tools 37
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses > /dev/null
+          "$sdk" --install "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
+      - name: Signing key from secrets (temp folder only)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "No signing secrets: building unsigned."; exit 0; fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > "$RUNNER_TEMP/keystore.properties"
+          echo "KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
+      - name: Build the release APK
+        run: ./gradlew :app:assembleRelease --no-daemon
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/keystore.properties"
+      - name: Check the signature and name the APK
+        id: verify
+        run: |
+          v="$(node -p "require('../desktop/package.json').version")"
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          mkdir -p dist
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/Tessellators-Player-$v.apk"
+            "$apksigner" verify "dist/Tessellators-Player-$v.apk"
+            cert="$("$apksigner" verify --print-certs "dist/Tessellators-Player-$v.apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+            [ -n "$cert" ] || { echo "No signer certificate found"; exit 1; }
+            echo "Signing certificate SHA-256: $cert"
+            echo "cert=$cert" >> "$GITHUB_OUTPUT"
+          else
+            if [ "${GITHUB_REF_TYPE}" = tag ]; then echo "Unsigned APK: a release needs the signing secrets."; exit 1; fi
+            cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/Tessellators-Player-$v-unsigned.apk"
+          fi
+      - name: Size budget
+        run: node ../desktop/scripts/check-size.mjs installers dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: android/dist/*.apk
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -72,6 +143,8 @@ jobs:
         working-directory: assets
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Release notes with a download table
+        env:
+          CERT: ${{ needs.android.outputs.cert }}
         run: |
           v="${GITHUB_REF_NAME#v}"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
@@ -85,9 +158,13 @@ jobs:
             echo "| Desktop | Windows 10 and 11 (64-bit) | $(link "Tessellators-Player-Setup-$v.exe") |"
             echo "| Desktop | macOS 12+, Apple silicon (M1 and newer) | $(link "Tessellators-Player-$v-arm64.dmg") |"
             echo "| Desktop | macOS 12+, Intel | $(link "Tessellators-Player-$v-x64.dmg") |"
-            echo "| Android | Android 13+ | Not released yet |"
+            echo "| Android | Android 13+ | $(link "Tessellators-Player-$v.apk") |"
             echo
             echo "Checksums: $(link SHA256SUMS.txt)."
+            echo
+            echo "**Android.** Open the APK on the phone and allow your browser or file manager to install unknown apps when asked. Updates install over the previous version. Signing certificate SHA-256, to check with \`apksigner verify --print-certs\` or AppVerifier:"
+            echo
+            echo "\`$CERT\`"
             echo
             echo "**First start.** The apps are not code-signed yet. Windows SmartScreen: choose *More info*, then *Run anyway*. macOS: open the app once, then *System Settings > Privacy & Security > Open Anyway*; if it keeps coming back, run \`xattr -cr \"/Applications/Tessellators Player for Music Assistant.app\"\` in Terminal. Only do this if you trust the download."
             echo
@@ -96,7 +173,7 @@ jobs:
             echo "${changes:-See CHANGELOG.md.}"
           } > notes.md
           # fail early if a file in the table was not built
-          for f in "Tessellators-Player-Setup-$v.exe" "Tessellators-Player-$v-arm64.dmg" "Tessellators-Player-$v-x64.dmg"; do
+          for f in "Tessellators-Player-Setup-$v.exe" "Tessellators-Player-$v-arm64.dmg" "Tessellators-Player-$v-x64.dmg" "Tessellators-Player-$v.apk"; do
             [ -f "assets/$f" ] || { echo "missing assets/$f"; ls assets; exit 1; }
           done
           cat notes.md
