@@ -44,7 +44,7 @@ cd android
 .\gradlew.bat :app:assembleRelease   # minified; signed if keystore.properties exists
 ```
 
-`android/sendspin-kmp` is Music Assistant's Sendspin client library (Apache-2.0), vendored unchanged; see its `VENDORED.md`. It is prepared for the "play on this phone" feature and not used by the app yet.
+`android/sendspin-kmp` is Music Assistant's Sendspin client library (Apache-2.0), vendored unchanged; see its `VENDORED.md`. It is prepared for the "play on this phone" feature, not used by the app yet and left out of the Gradle build (`settings.gradle.kts`) until then.
 
 ### Signing a release
 
