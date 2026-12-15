@@ -8,7 +8,8 @@ Both apps use Music Assistant's WebSocket API (`ws(s)://<server>/ws`), the same 
 2. The client sends `{"message_id", "command": "auth", "args": {"token"}}` with a long-lived token.
 3. Requests are `{message_id, command, args}`; responses are `{message_id, result}` or `{message_id, error_code, details}`. Long lists arrive as several `partial: true` chunks, which the client joins.
 4. After `auth`, the server pushes events (`player_updated`, `queue_updated`, `queue_time_updated`, `media_item_added`, `music_sync_completed`, …). The apps keep players and queues in memory and update them from these events.
-5. Error codes 20, 21 and 23 (authentication required, failed, invalid token) stop reconnecting and send the user back to the setup screen. Other disconnects reconnect with exponential backoff.
+5. Moving playback uses `player_queues/transfer` (`source_queue_id`, `target_queue_id`; MA keeps position, shuffle, repeat and the play state, and clears the source). Extra speakers join with `players/cmd/set_members` (`target_player`, `player_ids_to_add`, `player_ids_to_remove`), offered only for ids in the player's `can_group_with`. The apps never create or edit group players.
+6. Error codes 20, 21 and 23 (authentication required, failed, invalid token) stop reconnecting and send the user back to the setup screen. Other disconnects reconnect with exponential backoff.
 
 Artwork comes from `/imageproxy/<proxy_id>?size=…`, which needs no token, or straight from a source's image host when Music Assistant marks an image as remotely accessible.
 
@@ -35,10 +36,17 @@ src/shared/      types and the network policy shared by main and renderer
 src/renderer/    React UI
   ma/client.ts   WebSocket client
   store.ts       zustand store: players, queues, providers, playback commands, events
+  macNowPlaying.ts  macOS media keys: media session (Now Playing) kept alive by a silent loop
   views/         Now playing, Search, Library, Detail, Queue, Settings, Setup
 mock/            demo Music Assistant server for development and screenshots
 scripts/         icon rendering, Playwright UI test
 ```
+
+Media keys: Windows registers them with `globalShortcut` in main. macOS would need the Accessibility permission for that, so the renderer runs a media session there instead (`navigator.mediaSession` plus a looping silent WAV, since Chromium only offers Now Playing while a media element plays); the keys, headphone buttons and Control Center then reach the app. Only one of the two is active per platform, so a key press never acts twice.
+
+Update check (`src/main/update.ts`, opt-in): `updateCheck` is `ask` until the user answers the card after setup. When `on`, main fetches `https://api.github.com/repos/tessellators/tessellators-player/releases/latest` with `net.fetch` at most once per 24 h (first a few minutes after start), with `If-None-Match`; 404 means no release info. It ignores drafts and pre-releases, compares strict semver with `app.getVersion()`, keeps the release URL only under this repository's releases page and turns the notes into a few plain-text lines. IPC: `update:status` (both ways), `update:check` (Check now, also when off), `update:skip` (only the offered version). Development builds read `PLAYER_UPDATE_URL` for the UI test's local stub.
+
+Android does the same in `data/Updates.kt` with its own OkHttp client (no redirects, 15 s call timeout, 256 kB cap) and a separate DataStore (`updates`). It checks only while the app is in the foreground (`MainActivity.onStart`/`onStop`), never in the background, and compares with `BuildConfig.VERSION_NAME`. Consent and update cards: `ui/Updates.kt`; the dot sits on the Library menu and its Settings item.
 
 Security choices: `contextIsolation`, `sandbox`, no `nodeIntegration`, a strict Content Security Policy in production, navigation blocked, external links opened in the system browser.
 

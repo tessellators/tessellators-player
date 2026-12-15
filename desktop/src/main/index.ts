@@ -1,9 +1,12 @@
-﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, Tray } from 'electron'
+﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron'
 import { join } from 'node:path'
+import { connect } from 'node:net'
 import { existsSync } from 'node:fs'
-import type { AppConfig, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
+import { THEMES } from '../shared/ipc'
+import type { AppConfig, AppSettings, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
 import { checkServerUrl } from '../shared/netpolicy'
 import { discoverServers } from './discovery'
+import { checkNow, initUpdates, schedule as scheduleUpdates, updateStatus } from './update'
 import { clearToken, encryptionAvailable, hasToken, loadSettings, readToken, saveSettings, writeToken } from './store'
 
 const FULL_MIN = { width: 960, height: 640 }
@@ -24,6 +27,27 @@ const resourcesDir = (): string =>
 const icon = (name: string): Electron.NativeImage => {
   const p = join(resourcesDir(), name)
   return existsSync(p) ? nativeImage.createFromPath(p) : nativeImage.createEmpty()
+}
+
+/** Opens a TCP connection to the server and closes it again; resolves with the error code or null. */
+function probe(serverUrl: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    let u: URL
+    try {
+      u = new URL(serverUrl)
+    } catch {
+      return resolve('EINVAL')
+    }
+    const port = Number(u.port) || (u.protocol === 'https:' ? 443 : 80)
+    const sock = connect({ host: u.hostname.replace(/^\[|\]$/g, ''), port, timeout: 4000 })
+    const done = (code: string | null): void => {
+      sock.destroy()
+      resolve(code)
+    }
+    sock.once('connect', () => done(null))
+    sock.once('timeout', () => done('ETIMEDOUT'))
+    sock.once('error', (err: NodeJS.ErrnoException) => done(err.code ?? 'ERROR'))
+  })
 }
 
 function config(): AppConfig {
@@ -60,15 +84,22 @@ function showWindow(): void {
   win.focus()
 }
 
+// the renderer follows prefers-color-scheme, which follows themeSource
+function applyTheme(theme: AppSettings['theme']): void {
+  nativeTheme.themeSource = theme
+  win?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#07070b' : '#f4f3f8')
+}
+
 function createWindow(): void {
   const settings = loadSettings()
+  nativeTheme.themeSource = settings.theme
   win = new BrowserWindow({
     ...FULL_DEFAULT,
     minWidth: FULL_MIN.width,
     minHeight: FULL_MIN.height,
     frame: false,
     show: false,
-    backgroundColor: '#07070b',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#07070b' : '#f4f3f8',
     title: 'Tessellators Player for Music Assistant',
     icon: icon('icon.png'),
     alwaysOnTop: settings.pinFull,
@@ -230,7 +261,9 @@ function applyMediaKeys(enabled: boolean): void {
     if (globalShortcut.isRegistered(accel)) globalShortcut.unregister(accel)
   }
   mediaKeys = { enabled, registered: [], failed: [] }
-  if (!enabled) return
+  // macOS: global media-key shortcuts need Accessibility; the renderer's media session
+  // (Now Playing) receives the keys instead
+  if (!enabled || process.platform === 'darwin') return
   for (const [accel, action] of MEDIA_KEYS) {
     let ok = false
     try {
@@ -265,6 +298,12 @@ function registerIpc(): void {
       ? [{ id: 'mock', name: 'Music Assistant (demo)', url: process.env['PLAYER_FAKE_DISCOVERY'] }]
       : discoverServers()
   )
+  // macOS: a WebSocket that cannot reach a LAN server reports no reason. A plain TCP connect from
+  // the app itself does, and EHOSTUNREACH there means Local Network privacy is blocking the app.
+  ipcMain.handle('net:probe', (_e, serverUrl: string) => probe(serverUrl))
+  ipcMain.handle('os:openLocalNetworkSettings', () =>
+    shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork')
+  )
   ipcMain.handle('config:clearToken', () => {
     clearToken()
     return config()
@@ -277,8 +316,13 @@ function registerIpc(): void {
       if (typeof p[k] === 'boolean') clean[k] = p[k]
     }
     if (typeof p.selectedPlayerId === 'string' || p.selectedPlayerId === null) clean.selectedPlayerId = p.selectedPlayerId
+    if (THEMES.includes(p.theme as AppSettings['theme'])) clean.theme = p.theme
+    // the card answers 'on' or 'off'; 'ask' is never set again
+    if (p.updateCheck === 'on' || p.updateCheck === 'off') clean.updateCheck = p.updateCheck
     const s = saveSettings(clean)
     if ('mediaKeys' in clean) applyMediaKeys(s.mediaKeys)
+    if ('theme' in clean) applyTheme(s.theme)
+    if ('updateCheck' in clean) scheduleUpdates()
     if ('startWithWindows' in clean) applyLoginItem(s.startWithWindows)
     if ('pinFull' in clean || 'pinMini' in clean) {
       applyPin()
@@ -287,6 +331,14 @@ function registerIpc(): void {
     return config()
   })
   ipcMain.handle('media:keyStatus', () => mediaKeys)
+  ipcMain.handle('update:status', () => updateStatus())
+  ipcMain.handle('update:check', () => checkNow())
+  ipcMain.handle('update:skip', (_e, version: unknown) => {
+    // only the version the last check offered can be skipped
+    if (typeof version !== 'string' || version !== updateStatus().latest?.version) throw new Error('bad arguments')
+    saveSettings({ updateSkipped: version })
+    return config()
+  })
 
   ipcMain.on('win:minimize', () => {
     if (loadSettings().minimizeToMini && !mini) setMini(true)
@@ -298,6 +350,8 @@ function registerIpc(): void {
     else win.maximize()
   })
   ipcMain.on('win:close', () => win?.close())
+  // mini player: out of the way, the tray icon brings it back as the mini player
+  ipcMain.on('win:hideToTray', () => win?.hide())
   ipcMain.on('win:setMini', (_e, v: unknown) => setMini(!!v))
   // the pin button pins the mode it is shown in
   ipcMain.on('win:setPinned', (_e, v: unknown) => {
@@ -344,6 +398,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     createWindow()
     createTray()
+    initUpdates((st) => win?.webContents.send('update:status', st))
     const s = loadSettings()
     applyMediaKeys(s.mediaKeys)
     applyLoginItem(s.startWithWindows)

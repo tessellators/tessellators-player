@@ -8,7 +8,7 @@ Read first: `README.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/BUILDIN
 
 Licence: **Apache-2.0** (`LICENSE`, `NOTICE`), the same as Music Assistant and Home Assistant. Name: **Tessellators Player for Music Assistant** (unofficial; never present it as an official Music Assistant app).
 
-Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop v0.1.0 (Windows, macOS) is released; Android is in development.
+Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop (Windows, macOS) and Android are released, latest v0.2.0.
 
 Commits use the maintainer's GitHub no-reply address; never commit with a personal email address.
 
@@ -28,28 +28,51 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 - Update `CHANGELOG.md` (Unreleased) with every user-visible change.
 - Pin dependency versions; check licences of anything new against the project licence and add it to `THIRD_PARTY_NOTICES.md`.
 
+## Lean by default
+
+The app stays small and the work stays cheap, without trading away quality or security.
+
+**App weight**
+- Budgets (enforced in CI, #14): renderer JS ≤ 320 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
+- Prefer platform APIs over packages (Electron `net.fetch`, `nativeTheme`, `navigator.mediaSession`; Android framework and Media3). Add a dependency only when it replaces substantial or security-sensitive code; pin it exactly and record its licence.
+- Icons as named `lucide-react` imports. No UI kits, CSS frameworks, extra state or utility libraries.
+- A hidden window does no work beyond WebSocket events: no polling, timers or animations.
+
+**Working efficiently (assistants)**
+- Start from the issue: spec, decisions and acceptance criteria are there. Don't reopen decided questions; verify each new MA command once against `commands.json` when implementing.
+- Find code through the map in `docs/ARCHITECTURE.md` and `grep`, then read line ranges, not whole files. Largest files: `store.ts`, `styles.css`, `App.tsx`, `main/index.ts`, Android `MaRepository.kt` and `Browse.kt`.
+- Reuse the existing patterns instead of inventing new ones:
+  - MA player and queue commands: in `store.ts` next to the other `player_queues/*` calls; add each new command to `mock/ma-mock.mjs` and a step to `scripts/ui-test.mjs`.
+  - Settings: `AppSettings` in `src/shared/ipc.ts`, default in `src/main/store.ts`, whitelist and validation in `settings:update`.
+  - IPC: typed in `DeskApi`, exposed in `src/preload/index.ts`, arguments validated in main.
+- One issue, one small PR on its own branch; desktop and Android parts may be separate PRs.
+- Gates before merge, not after every edit: `npm run build` (includes typecheck), `npm run test:ui` once per fresh mock, Android `:app:assembleDebug` (CI, #11). After a failure re-run only what failed.
+- Security check on every PR: no token, server address or player name in logs, URLs, tests or docs; new IPC arguments validated; no new outbound host (only api.github.com, opt-in, #7); `netpolicy.ts` and `NetworkPolicy.kt` in step; untrusted text (server data, release notes) never rendered as HTML.
+- Keep large output out of context: `tail` or `grep` build logs and bundles.
+
 ## Build and test
 
-Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run mock` + `npm run test:ui` (25 Playwright steps, run once per fresh mock start), `npm run dist:win`.
+Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run mock` + `npm run test:ui` (31 Playwright steps, run once per fresh mock start), `npm run dist:win`.
 
 Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 
 ## Release
 
-Desktop only for now (Windows and macOS); Android is not released yet.
+Windows, macOS and Android from one tag.
 
-1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z --no-git-tag-version` in `desktop/`).
+1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = X*10000 + Y*100 + Z).
 2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z] - YYYY-MM-DD`); the release notes are taken from that section.
-3. Push the tag `vX.Y.Z`. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised), writes `SHA256SUMS.txt` and opens a **draft** release.
+3. Push the tag `vX.Y.Z`. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised) and `Tessellators-Player-X.Y.Z.apk` (Android, signed from the four `ANDROID_*` repository secrets; the job fails on a tag without them), writes `SHA256SUMS.txt` and opens a **draft** release with the APK certificate SHA-256.
 4. Check the draft, then publish it.
 
 ## Roadmap (in order)
 
-1. **Android: play on this phone.** Wire the vendored `sendspin-kmp` (Sendspin spec 1.0-rc2 for MA 2.10.14+, endpoint `<server>/sendspin` with the MA token, pairing via `sendspin/pair_web_player`; see how MA's official mobile app does it). Then a Media3 `MediaLibraryService` browse tree for **Android Auto** (Recent, Playlists, Albums, Podcasts), playing on the phone. Sideloaded apps need Android Auto's developer setting "Unknown sources".
-2. **Android release** (signed APK; add it to the release workflow).
-3. **Lyrics** (MA has `metadata/get_track_lyrics`).
-4. **Home Assistant controls**, only if they fit the design principles.
-5. Code signing for Windows and notarisation for macOS.
+1. **Lyrics** (MA has `metadata/get_track_lyrics`).
+2. **Home Assistant controls**, only if they fit the design principles.
+3. Code signing for Windows and notarisation for macOS.
+4. **Android: play on this phone**, undecided. Wire the vendored `sendspin-kmp` (Sendspin spec 1.0-rc2 for MA 2.10.14+, endpoint `<server>/sendspin` with the MA token, pairing via `sendspin/pair_web_player`; see how MA's official mobile app does it).
+
+Non-goal: **Android Auto.** Intentionally not supported; the README points to the official Music Assistant mobile app for it. Do not add a `MediaLibraryService` browse tree for cars.
 
 ## Known limits
 

@@ -1,9 +1,25 @@
 // UI smoke test against the mock server: node scripts/ui-test.mjs <profileDir> <shotDir>
 import { _electron as electron } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
+import { createServer } from 'node:http'
 
-const [profile, shots] = process.argv.slice(2)
+// local stand-in for GitHub's releases API (development builds only read PLAYER_UPDATE_URL)
+let updateRequests = 0
+const releases = createServer((req, res) => {
+  updateRequests++
+  res.writeHead(200, { 'content-type': 'application/json', etag: '"demo"' })
+  res.end(JSON.stringify({
+    tag_name: 'v9.9.9', draft: false, prerelease: false,
+    html_url: 'https://github.com/tessellators/tessellators-player/releases/tag/v9.9.9',
+    body: "## Downloads\n\n| a | b |\n\n## What's new\n\n### Added\n- A **new** thing, see [docs](https://example.invalid).\n- <b>Another</b> change.\n"
+  }))
+}).listen(0, '127.0.0.1')
+await new Promise((r) => releases.once('listening', r))
+process.env.PLAYER_UPDATE_URL = `http://127.0.0.1:${releases.address().port}/releases/latest`
+
+// app.setPath needs absolute paths
+const [profile, shots] = process.argv.slice(2).map((p) => resolve(p))
 mkdirSync(profile, { recursive: true })
 mkdirSync(shots, { recursive: true })
 writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false }))
@@ -31,8 +47,32 @@ await step('connect', async () => {
   await page.click('button[type=submit]')
   await page.waitForSelector('.now-title', { timeout: 10000 })
 })
+await step('update check asks once, No thanks sends nothing', async () => {
+  await page.waitForSelector('.notice-card[aria-label="Update check"]', { timeout: 5000 })
+  await shot('25-update-consent')
+  await page.click('.notice-card button:has-text("No thanks")')
+  await page.waitForSelector('.notice-card', { state: 'detached' })
+  if (updateRequests !== 0) throw new Error('update request without consent')
+})
 await page.waitForTimeout(1500)
 await shot('03-now-playing')
+await step('media session: Now Playing on macOS only, with Media keys on', async () => {
+  const session = () => page.evaluate(() => ({ title: navigator.mediaSession.metadata?.title ?? null, state: navigator.mediaSession.playbackState }))
+  const title = (await page.textContent('.now-title'))?.trim()
+  let ms = await session()
+  if (ms.title !== null) throw new Error('media session with Media keys off: ' + JSON.stringify(ms))
+  await page.click('.rail-btn[aria-label="Settings"]')
+  await page.click('[role=switch][aria-label="Media keys"]')
+  await page.waitForTimeout(500)
+  ms = await session()
+  if (process.platform === 'darwin' ? ms.title !== title || ms.state === 'none' : ms.title !== null) throw new Error('media session ' + JSON.stringify(ms) + ' on ' + process.platform + ', title ' + title)
+  await page.click('[role=switch][aria-label="Media keys"]')
+  await page.waitForTimeout(300)
+  ms = await session()
+  if (ms.title !== null) throw new Error('media session left on after switching off: ' + JSON.stringify(ms))
+  await page.click('.rail-btn[aria-label="Now playing"]')
+  await page.waitForSelector('.now-title')
+})
 await step('play/pause toggles', async () => {
   const before = await page.locator('.t-play').first().innerHTML()
   await page.click('.t-play')
@@ -178,6 +218,49 @@ await step('settings', async () => {
   await page.waitForSelector('.settings')
 })
 await shot('11-settings')
+await step('light theme', async () => {
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
+  await page.click('[role=radiogroup][aria-label="Theme"] [role=radio]:has-text("Light")')
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 })
+  await shot('19-light-settings')
+  await page.click('.rail-btn[aria-label="Now playing"]')
+  await shot('20-light-now-playing')
+  await page.click('.rail-btn[aria-label="Library"]')
+  await shot('21-light-library')
+  await page.click('.rail-btn[aria-label="Settings"]')
+  await page.click('[role=radiogroup][aria-label="Theme"] [role=radio]:has-text("Dark")')
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 3000 })
+  if ((await theme()) !== 'dark') throw new Error('dark theme did not apply')
+  await page.click('.rail-btn[aria-label="Now playing"]')
+})
+await shot('22-dark-now-playing')
+await step('mini player hides to tray and comes back as mini', async () => {
+  const state = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows()[0]
+    return { visible: w.isVisible(), bounds: w.getBounds() }
+  })
+  await page.evaluate(() => window.desk.setMini(true))
+  await page.waitForSelector('.mini', { timeout: 5000 })
+  await page.hover('.mini')
+  await shot('17-mini-hide-button')
+  const before = await state()
+  await page.click('.mini-win button[title^="Hide to"]')
+  await page.waitForTimeout(400)
+  if ((await state()).visible) throw new Error('mini window still visible')
+  // what the tray icon click does
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show())
+  await page.waitForTimeout(400)
+  const after = await state()
+  if (!after.visible || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
+  if (after.bounds.x !== before.bounds.x || after.bounds.y !== before.bounds.y) throw new Error('mini moved: ' + JSON.stringify([before.bounds, after.bounds]))
+  await page.hover('.mini')
+  await page.click('.mini-win button[title^="Mini player stays on top"]')
+  await page.mouse.move(0, 0)
+  await page.hover('.mini')
+  await shot('18-mini-unpinned')
+  await page.click('.mini-win button[title^="Keep mini player on top"]')
+  await page.evaluate(() => window.desk.setMini(false))
+})
 await step('mini mode', async () => {
   await page.click('.rail-btn[aria-label="Now playing"]')
   await page.waitForTimeout(400)
@@ -224,5 +307,48 @@ await step('minimize to mini player', async () => {
   await page.click('button[aria-label="Minimize to mini player"]')
 })
 await shot('11-settings')
+await step('move here and also play on', async () => {
+  await page.click('.rail-btn[aria-label="Now playing"]')
+  const title = (await page.textContent('.now-title'))?.trim()
+  const selected = () => page.evaluate(async () => (await window.desk.getConfig()).settings.selectedPlayerId)
+  await page.click('.picker-pill')
+  await page.hover('.picker-row:has-text("Living Room")')
+  await shot('23-move-here')
+  // Living Room has its own paused queue: the first click asks, the second replaces
+  await page.click('.picker-row:has-text("Living Room") .move-btn')
+  await page.waitForSelector('.move-btn.confirm')
+  await page.click('.picker-row:has-text("Living Room") .move-btn')
+  await page.waitForFunction(() => document.querySelector('.picker-pill .name')?.textContent === 'Living Room', null, { timeout: 5000 })
+  if ((await page.textContent('.now-title'))?.trim() !== title) throw new Error('track did not move along')
+  if ((await selected()) !== 'kitchen') throw new Error('target not selected')
+  // Living Room (Sonos) can sync with Office (Sonos), not with Studio
+  await page.click('.picker-pill')
+  await page.waitForSelector('.also-row:has-text("Office")')
+  if (await page.isVisible('.also-row:has-text("Studio")')) throw new Error('offered a player that cannot be grouped')
+  await page.click('.also-row:has-text("Office") input')
+  await page.waitForTimeout(400)
+  if (!(await page.isChecked('.also-row:has-text("Office") input'))) throw new Error('Office did not join')
+  await shot('24-also-play-on')
+  await page.click('.also-row:has-text("Office") input')
+  await page.waitForTimeout(400)
+  if (await page.isChecked('.also-row:has-text("Office") input')) throw new Error('Office did not leave')
+  await page.keyboard.press('Escape')
+})
+await step('check now finds an update; skip hides it', async () => {
+  await page.click('.rail-btn[aria-label="Settings"]')
+  if (updateRequests !== 0) throw new Error('automatic check while off')
+  await page.click('button:has-text("Check now")')
+  await page.waitForSelector('.notice-card[aria-label="Update available"]', { timeout: 5000 })
+  const card = await page.textContent('.notice-card')
+  if (!card.includes('9.9.9') || card.includes('**') || card.includes('<b>') || card.includes('example.invalid')) throw new Error('summary not plain text: ' + card)
+  if (!(await page.isVisible('.rail-btn .update-dot'))) throw new Error('no update dot')
+  await shot('26-update-available')
+  await page.click('.notice-card button:has-text("Skip this version")')
+  await page.waitForSelector('.notice-card', { state: 'detached' })
+  if (await page.isVisible('.rail-btn .update-dot')) throw new Error('dot stays after skip')
+  if (updateRequests !== 1) throw new Error('expected one request, got ' + updateRequests)
+})
+releases.close()
 console.log('errors:', JSON.stringify(errors, null, 1))
 await app.close()
+if (errors.length) process.exitCode = 1

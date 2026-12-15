@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -51,15 +52,15 @@ val AppTypography = Typography(
     labelSmall = base.labelSmall.inter(),
 )
 
-/** Gold for hi-res, the one colour that does not come from the cover. */
-val HiResGold = Color(0xFFE8C46A)
+/** Gold for hi-res, the one colour that does not come from the cover; darker on light surfaces. */
+val HiResGold @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) Color(0xFF8A5A00) else Color(0xFFE8C46A)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun AppTheme(seedArgb: Int, content: @Composable () -> Unit) {
+fun AppTheme(seedArgb: Int, dark: Boolean, content: @Composable () -> Unit) {
     DynamicMaterialExpressiveTheme(
         seedColor = Color(seedArgb),
-        isDark = true,
+        isDark = dark,
         style = PaletteStyle.Content,
         typography = AppTypography,
         animate = true,

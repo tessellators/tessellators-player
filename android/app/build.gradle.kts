@@ -6,9 +6,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// Release signing: android/keystore.properties (never committed, see docs/BUILDING.md).
-// Without it, release builds are unsigned.
-val signingFile = rootProject.file("keystore.properties")
+// Release signing: android/keystore.properties (never committed, see docs/BUILDING.md), or the
+// file named in KEYSTORE_PROPERTIES (the release workflow writes it to the runner's temp folder).
+// Without either, release builds are unsigned.
+val signingFile = System.getenv("KEYSTORE_PROPERTIES")?.let { file(it) } ?: rootProject.file("keystore.properties")
+// One version for all apps: desktop/package.json. versionCode = major*10000 + minor*100 + patch.
+val appVersion = Regex("\"version\"\\s*:\\s*\"(\\d+)\\.(\\d+)\\.(\\d+)\"")
+    .find(rootProject.file("../desktop/package.json").readText())
+    ?: error("no x.y.z version in desktop/package.json")
+val (vMajor, vMinor, vPatch) = appVersion.destructured.toList().map { it.toInt() }
+
 val signing = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
 android {
@@ -21,8 +28,8 @@ android {
         applicationId = "io.github.tessellators.player"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = vMajor * 10000 + vMinor * 100 + vPatch
+        versionName = "$vMajor.$vMinor.$vPatch"
     }
 
     signingConfigs {
@@ -48,7 +55,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, RefreshCw, Search as SearchIcon, X } from 'lucide-react'
 import { localProviderIds, ma, playMedia, rescanLocal, selectedQueue, useStore } from '../store'
 import type { MediaItem, PodcastEpisode, Track } from '../ma/types'
-import { Spinner, useDebounced, useMenu } from '../components/common'
+import { Segmented, Spinner, useDebounced, useMenu } from '../components/common'
 import { MediaCard, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
 import { EpisodeRow, episodeMenu } from '../components/episodes'
 import { DetailPage } from './DetailView'
@@ -43,18 +43,6 @@ const POD_LISTS: Array<[PodList, string]> = [
 ]
 
 const PAGE = 60
-
-function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; label: string }) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      {options.map(([v, l]) => (
-        <button key={v} role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
-          {l}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 export function LibraryView({ active }: { active: boolean }) {
   const details = useStore((s) => s.details.library)

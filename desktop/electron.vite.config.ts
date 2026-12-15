@@ -26,6 +26,8 @@ export default defineConfig({
     root: resolve('src/renderer'),
     build: {
       outDir: 'out/renderer',
+      // electron-vite leaves builds unminified; the renderer is the bulk of the code
+      minify: true,
       rollupOptions: { input: resolve('src/renderer/index.html') }
     },
     plugins: [react(), devCsp()]

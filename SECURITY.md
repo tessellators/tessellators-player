@@ -24,9 +24,15 @@ Out of scope: Music Assistant, Home Assistant and other third-party projects. Pl
 
 - The Music Assistant token is stored only encrypted (OS keystore on desktop, Android Keystore on Android) and never logged.
 - Plain `http://` is allowed only to private-network and VPN addresses; everything else must use `https://`.
-- No telemetry, analytics or third-party servers.
+- No telemetry, analytics or third-party servers. The only host besides the user's Music Assistant server is api.github.com, opt-in, for a daily update check (desktop and Android): one unauthenticated GET of the latest release, no query parameters, redirects refused, response size and time capped, release notes shown as plain text, download links accepted only under this repository's releases page.
 - Android app data is excluded from cloud backups and device transfers.
 - Release builds are minified; signing keys are never committed.
+
+## Verifying downloads
+
+- Every release lists SHA-256 checksums of all files in `SHA256SUMS.txt`. Compare with `certutil -hashfile <file> SHA256` (Windows), `shasum -a 256 <file>` (macOS) or `sha256sum <file>` (Linux).
+- The Android APK is signed with the project's own key. Its certificate SHA-256 fingerprint is in the README and in every release's notes; check it with `apksigner verify --print-certs` or AppVerifier. Android refuses an update signed with another key.
+- Windows installers are not code-signed and macOS apps are not notarised yet.
 
 ## Supported versions
 

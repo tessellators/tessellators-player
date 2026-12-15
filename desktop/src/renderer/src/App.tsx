@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy } from 'lucide-react'
+import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy, EyeOff } from 'lucide-react'
 import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
-import { Art } from './components/common'
+import { Art, useColorScheme } from './components/common'
+import { UpdateNotices, useOfferedUpdate } from './components/update'
+import { useMacNowPlaying } from './macNowPlaying'
 import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
 import { NowPlayingView } from './views/NowPlayingView'
 import { SearchView } from './views/SearchView'
@@ -20,11 +22,61 @@ const NAV: Array<[View, string, React.ReactNode]> = [
   ['queue', 'Queue', <ListMusic size={21} key="q" />]
 ]
 
+type Probe = { code: string | null } | null
+
+/**
+ * When the connection drops, a TCP probe from the main process says why: no route (on macOS 15+
+ * usually Local Network privacy), refused or timed out (server down or wrong address), or
+ * reachable (the server closed the WebSocket). The WebSocket itself reports no reason.
+ */
+function useProbe(status: string): Probe {
+  const [probe, setProbe] = useState<Probe>(null)
+  useEffect(() => {
+    if (status === 'connected') return setProbe(null)
+    if (status !== 'disconnected') return
+    const base = ma()?.base
+    if (!base) return
+    let live = true
+    void window.desk.probeServer(base).then((code) => live && setProbe({ code }))
+    return () => {
+      live = false
+    }
+  }, [status])
+  return probe
+}
+
+const NO_ROUTE = new Set(['EHOSTUNREACH', 'ENETUNREACH', 'EPERM', 'EACCES'])
+
+function lostText(probe: Probe, detail: string | null): string {
+  if (!probe) return 'Connection lost, reconnecting…'
+  if (probe.code === null) return `Server reachable, but it closed the connection${detail ? ` (${detail})` : ''}. Retrying…`
+  if (probe.code === 'ECONNREFUSED') return 'Music Assistant is not answering on that port (refused). Retrying…'
+  if (probe.code === 'ETIMEDOUT') return 'No answer from the server address (timed out). Retrying…'
+  return `Can't reach the server (${probe.code}). Retrying…`
+}
+
+const luminance = (rgb: number[]): number => {
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+/** Scale an accent down until it has at least 3:1 contrast with the light background (#f4f3f8). */
+function darkenForLight(rgb: number[]): number[] {
+  const bg = 0.902 // relative luminance of #f4f3f8
+  let out = rgb
+  for (let i = 0; i < 20 && (bg + 0.05) / (luminance(out) + 0.05) < 3; i++) out = out.map((v) => Math.round(v * 0.9))
+  return out
+}
+
 export function App() {
   const config = useStore((s) => s.config)
   const accent = useStore((s) => s.accent)
   const [win, setWin] = useState<WindowState>({ maximized: false, mini: false, pinned: false, focused: true })
   const np = useNowPlaying()
+  useMacNowPlaying(np)
 
   useEffect(() => {
     void boot()
@@ -47,17 +99,24 @@ export function App() {
     }
   }, [])
 
-  // accent colour from the artwork
+  const scheme = useColorScheme(config?.settings.theme)
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent-rgb', accent.join(' '))
+    document.documentElement.dataset.theme = scheme
+  }, [scheme])
+
+  // accent colour from the artwork; on the light theme pale accents are darkened until they hold
+  // 3:1 against the light background (WCAG AA for UI elements and large text)
+  useEffect(() => {
+    const rgb = scheme === 'light' ? darkenForLight(accent) : accent
+    document.documentElement.style.setProperty('--accent-rgb', rgb.join(' '))
     // dark text on light accents (yellow, mint), white on the rest
-    const [r, g, b] = accent.map((v) => {
+    const [r, g, b] = rgb.map((v) => {
       const c = v / 255
       return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
     })
     const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
     document.documentElement.style.setProperty('--on-accent', lum > 0.4 ? '#14141c' : '#ffffff')
-  }, [accent])
+  }, [accent, scheme])
 
   // tray, taskbar buttons and window title follow the player
   useEffect(() => {
@@ -118,6 +177,7 @@ export function App() {
         <Shell np={np} />
       )}
       <Toasts />
+      <UpdateNotices />
     </div>
   )
 }
@@ -125,6 +185,10 @@ export function App() {
 function Shell({ np }: { np: NowPlaying }) {
   const view = useStore((s) => s.view)
   const status = useStore((s) => s.status)
+  const statusDetail = useStore((s) => s.statusDetail)
+  const probe = useProbe(status)
+  const lanBlocked = IS_MAC && !!probe?.code && NO_ROUTE.has(probe.code)
+  const updateOffered = !!useOfferedUpdate()
   if (status === 'auth_failed') {
     return (
       <div style={{ gridArea: 'rail / rail / bar / main' }}>
@@ -144,14 +208,23 @@ function Shell({ np }: { np: NowPlaying }) {
         <div className="rail-spacer" />
         <button className={`rail-btn${view === 'settings' ? ' active' : ''}`} onClick={() => go('settings')} aria-label="Settings">
           <Settings size={20} />
-          <span className="tip">Settings</span>
+          {updateOffered && <span className="update-dot" aria-label="Update available" />}
+          <span className="tip">{updateOffered ? 'Settings · update available' : 'Settings'}</span>
         </button>
       </nav>
       <main className="main">
         {(status === 'connecting' || status === 'disconnected' || status === 'authenticating') && (
           <div className="conn-banner">
             <div className="spinner" style={{ width: 14, height: 14 }} />
-            {status === 'disconnected' ? 'Connection lost, reconnecting…' : 'Connecting to Music Assistant…'}
+            {status === 'disconnected' ? lostText(probe, statusDetail) : 'Connecting to Music Assistant…'}
+          </div>
+        )}
+        {lanBlocked && status !== 'connected' && (
+          <div className="conn-banner conn-hint">
+            macOS is blocking this app from your local network. Under Local Network, turn Tessellators Player on (or off and on again), then restart the app.
+            <button className="btn primary conn-hint-btn" onClick={() => void window.desk.openLocalNetworkSettings()}>
+              Open Settings
+            </button>
           </div>
         )}
         <div className={`view${view === 'now' ? '' : ' hidden'}`} style={{ padding: '0 32px 24px 8px', overflow: 'hidden' }}>
@@ -190,7 +263,7 @@ function TitleBar({ win }: { win: WindowState }) {
         <PlayerPicker />
       </div>
       <div className="win-controls">
-        <button className={`win-btn${win.pinned ? ' active' : ''}`} title={win.pinned ? 'Unpin (always on top is on)' : 'Keep on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+        <button className={`win-btn pin-btn${win.pinned ? ' active' : ''}`} title={win.pinned ? 'Unpin (always on top is on)' : 'Keep on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
           <Pin size={15} />
         </button>
         <button className="win-btn" title="Mini player (Ctrl+M)" onClick={() => window.desk.setMini(true)}>
@@ -316,11 +389,14 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
           </button>
         </div>
         <div className="mini-win">
-          <button className={win.pinned ? 'on' : ''} title={win.pinned ? 'Mini player stays on top (click to unpin)' : 'Keep mini player on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+          <button className={`pin-btn${win.pinned ? ' on' : ''}`} title={win.pinned ? 'Mini player stays on top (click to unpin)' : 'Keep mini player on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
             <Pin size={12} />
           </button>
           <button title="Full player (Ctrl+M)" onClick={() => window.desk.setMini(false)}>
             <Maximize2 size={12} />
+          </button>
+          <button title={IS_MAC ? 'Hide to menu bar' : 'Hide to tray'} onClick={() => window.desk.hideToTray()}>
+            <EyeOff size={12} />
           </button>
           <button title="Close" onClick={() => window.desk.close()}>
             <X size={13} />

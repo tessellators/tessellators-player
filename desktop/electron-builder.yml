@@ -14,6 +14,8 @@ extraResources:
     to: resources
     filter: ["**/*"]
 asar: true
+# Chromium UI strings (menus, dialogs) only in English and German; the app itself is English.
+electronLanguages: [en-US, de]
 win:
   target:
     - target: nsis
@@ -27,6 +29,9 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: Tessellators Player
   deleteAppDataOnUninstall: false
+dmg:
+  # bzip2 is smaller than the default zlib (UDZO) and mounts on every supported macOS
+  format: UDBZ
 mac:
   target: [dmg]
   category: public.app-category.music
@@ -36,3 +41,8 @@ mac:
   # Hardened runtime off, or it rejects Electron's own pre-signed frameworks.
   identity: '-'
   hardenedRuntime: false
+  # macOS 15+ asks before the app may reach the Music Assistant server on the local network
+  extendInfo:
+    NSLocalNetworkUsageDescription: Tessellators Player connects to your Music Assistant server on the local network and looks for servers there.
+    NSBonjourServices:
+      - _mass._tcp

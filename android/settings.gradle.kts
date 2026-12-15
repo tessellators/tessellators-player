@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "tessellators-player"
 include(":app")
-include(":sendspin-kmp")
+// :sendspin-kmp is vendored but not built until the "play on this phone" feature uses it.

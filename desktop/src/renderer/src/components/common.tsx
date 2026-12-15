@@ -234,14 +234,20 @@ export function Eq({ playing }: { playing: boolean }) {
   )
 }
 
-/** Re-render every `ms` while `active`. */
+/** Re-render every `ms` while `active` and the window is visible (a hidden window does no work). */
 export function useTicker(active: boolean, ms = 250): number {
   const [t, setT] = useState(0)
+  const [visible, setVisible] = useState(!document.hidden)
   useEffect(() => {
-    if (!active) return
+    const onChange = (): void => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
+  useEffect(() => {
+    if (!active || !visible) return
     const id = setInterval(() => setT((n) => n + 1), ms)
     return () => clearInterval(id)
-  }, [active, ms])
+  }, [active, visible, ms])
   return t
 }
 
@@ -253,4 +259,30 @@ export function useDebounced<T>(value: T, ms: number): T {
     return () => clearTimeout(id)
   }, [value, ms])
   return v
+}
+
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className="segmented" role="radiogroup" aria-label={label}>
+      {options.map(([v, l]) => (
+        <button key={v} role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+          {l}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** 'light' or 'dark' for the Theme setting; 'system' follows the OS colour scheme live. */
+export function useColorScheme(theme: 'system' | 'light' | 'dark' = 'system'): 'light' | 'dark' {
+  const query = '(prefers-color-scheme: dark)'
+  const [dark, setDark] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const mq = matchMedia(query)
+    const on = (): void => setDark(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  if (theme !== 'system') return theme
+  return dark ? 'dark' : 'light'
 }

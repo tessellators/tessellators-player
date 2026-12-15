@@ -1,5 +1,8 @@
 package io.github.tessellators.player.ui
 
+import io.github.tessellators.player.data.Updates
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tessellators.player.data.AppThemeMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +30,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.OpenInNew
@@ -39,6 +43,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -195,7 +202,8 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(repo: MaRepository, s: MaState, close: () -> Unit) {
+fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -> Unit) {
+    val u by updates.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     val co = rememberCoroutineScope()
@@ -230,6 +238,23 @@ fun SettingsScreen(repo: MaRepository, s: MaState, close: () -> Unit) {
             headlineContent = { Text("Reconnect now") },
         )
         ListItem(
+            colors = tc,
+            leadingContent = { Icon(Icons.Rounded.Palette, null) },
+            headlineContent = { Text("Theme") },
+            supportingContent = {
+                val modes = AppThemeMode.entries
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    modes.forEachIndexed { i, m ->
+                        SegmentedButton(
+                            selected = s.theme == m,
+                            onClick = { repo.setTheme(m) },
+                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                        ) { Text(m.label) }
+                    }
+                }
+            },
+        )
+        ListItem(
             colors = tc, modifier = Modifier.clickable { confirmForget = !confirmForget },
             leadingContent = { Icon(Icons.AutoMirrored.Rounded.Logout, null, tint = c.error) },
             headlineContent = { Text("Forget token", color = c.error) },
@@ -241,11 +266,12 @@ fun SettingsScreen(repo: MaRepository, s: MaState, close: () -> Unit) {
                 TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text("Forget", color = c.error) }
             }
         }
+        UpdateSettings(updates, u)
         Spacer(Modifier.weight(1f))
         ListItem(
             colors = tc,
             leadingContent = { Icon(Icons.Rounded.Info, null) },
-            headlineContent = { Text("${BuildConfigInfo.APP_NAME} ${BuildConfigInfo.VERSION}") },
+            headlineContent = { Text(BuildConfigInfo.APP_NAME) },
             supportingContent = { Text("Open source · no warranty") },
         )
     }

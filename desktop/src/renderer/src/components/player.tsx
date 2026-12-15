@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronDown, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRightToLine, ChevronDown, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { ma, playback, selectPlayer, selectedPlayer, selectedQueue, useStore, visiblePlayers } from '../store'
 import { artistNames, fmtTime, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
 import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, PodcastEpisode, QueueItem, Track } from '../ma/types'
@@ -207,6 +207,14 @@ export function PlayerPicker() {
   const status = useStore((s) => s.status)
   const list = visiblePlayers()
   const current = selectedId ? players[selectedId] : null
+  const [confirm, setConfirm] = useState<string | null>(null)
+  const sourceQueue = selectedQueue()
+  const canMoveFrom = !!sourceQueue && sourceQueue.items > 0 && sourceQueue.current_item != null
+  // only players MA says can sync with this one, and that are reachable
+  const groupable = list.filter((p) => p.player_id !== selectedId && p.available && !!current?.can_group_with?.includes(p.player_id))
+  useEffect(() => {
+    if (!open) setConfirm(null)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -235,25 +243,60 @@ export function PlayerPicker() {
         <div className="popover" style={{ top: 38, left: '50%', transform: 'translateX(-50%)' }} role="listbox">
           <div className="popover-title">Play on</div>
           {list.length === 0 && <div style={{ padding: 14, color: 'var(--text-3)' }}>No players found.</div>}
-          {list.map((p) => (
-            <button
-              key={p.player_id}
-              role="option"
-              aria-selected={p.player_id === selectedId}
-              className={`player-option${p.player_id === selectedId ? ' selected' : ''}${p.available ? '' : ' unavailable'}`}
-              onClick={() => {
-                selectPlayer(p.player_id)
-                setOpen(false)
-              }}
-            >
-              <span className={dotClass(p)} />
-              <div className="meta">
-                <div className="pname">{p.name}</div>
-                <div className="psub">{playerSub(p, queues)}</div>
+          {list.map((p) => {
+            const busy = p.playback_state === 'playing' || p.playback_state === 'paused'
+            const canMove = canMoveFrom && p.player_id !== selectedId && p.available && !current?.group_members?.includes(p.player_id)
+            return (
+              <div key={p.player_id} className="picker-row">
+                <button
+                  role="option"
+                  aria-selected={p.player_id === selectedId}
+                  className={`player-option${p.player_id === selectedId ? ' selected' : ''}${p.available ? '' : ' unavailable'}`}
+                  onClick={() => {
+                    selectPlayer(p.player_id)
+                    setOpen(false)
+                  }}
+                >
+                  <span className={dotClass(p)} />
+                  <div className="meta">
+                    <div className="pname">{p.name}</div>
+                    <div className="psub">{playerSub(p, queues)}</div>
+                  </div>
+                  {p.group_members?.length > 1 && <span className="badge">Group</span>}
+                </button>
+                {canMove && (
+                  <button
+                    className={`move-btn${confirm === p.player_id ? ' confirm' : ''}`}
+                    title={busy ? `Replace what ${p.name} plays with this` : `Move playback to ${p.name}`}
+                    onClick={() => {
+                      // a player with its own music asks once before it is replaced
+                      if (busy && confirm !== p.player_id) return setConfirm(p.player_id)
+                      setOpen(false)
+                      void playback.transfer(p.player_id)
+                    }}
+                  >
+                    <ArrowRightToLine size={14} />
+                    {confirm === p.player_id ? 'Replace?' : busy ? 'Replace' : 'Move here'}
+                  </button>
+                )}
               </div>
-              {p.group_members?.length > 1 && <span className="badge">Group</span>}
-            </button>
-          ))}
+            )
+          })}
+          {groupable.length > 0 && (
+            <div className="also-play">
+              <div className="popover-title">Also play on</div>
+              {groupable.map((p) => {
+                const on = !!current?.group_members?.includes(p.player_id)
+                return (
+                  <label key={p.player_id} className="also-row">
+                    <input type="checkbox" checked={on} onChange={(e) => playback.setMember(p.player_id, e.target.checked)} />
+                    <span>{p.name}</span>
+                  </label>
+                )
+              })}
+              <div className="also-hint">Sync between different speaker types can drift; that's down to the speakers.</div>
+            </div>
+          )}
         </div>
       )}
     </div>

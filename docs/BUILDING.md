@@ -24,11 +24,17 @@ npm run icon         # re-render the icons from SVG (uses Electron)
 
 The token is stored with Electron `safeStorage` in the app's user-data folder. For tests, `PLAYER_USER_DATA` points the app at a separate profile and `PLAYER_FAKE_DISCOVERY` makes server discovery return the given URL instead of scanning the network.
 
-Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the Windows installer and the macOS disk images (Apple silicon and Intel) and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. Neither platform is code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
+Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the Windows installer, the macOS disk images (Apple silicon and Intel) and the signed Android APK, and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
+
+### Size budgets
+
+`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 320 kB, each installer 110 MB, Android release APK 10 MB. CI checks the renderer on every push; the release workflow checks the installers. React DOM alone is about 190 kB of the renderer, so watch what new code adds. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
 
 ## Android
 
 Requirements: JDK 21, the Android SDK with **platform 37.1** and **build-tools 37** (Android Studio installs these, or use the command-line tools and `sdkmanager "platforms/android-37.1" "build-tools/37.0.0"`).
+
+CI (`.github/workflows/ci.yml`, job *Android*) builds and lints the debug app on every push and pull request, unsigned and without secrets.
 
 Tell Gradle where the SDK is, either with the `ANDROID_HOME` environment variable or a `android/local.properties` file (never committed):
 
@@ -44,17 +50,19 @@ cd android
 .\gradlew.bat :app:assembleRelease   # minified; signed if keystore.properties exists
 ```
 
-`android/sendspin-kmp` is Music Assistant's Sendspin client library (Apache-2.0), vendored unchanged; see its `VENDORED.md`. It is prepared for the "play on this phone" feature and not used by the app yet.
+`android/sendspin-kmp` is Music Assistant's Sendspin client library (Apache-2.0), vendored unchanged; see its `VENDORED.md`. It is prepared for the "play on this phone" feature, not used by the app yet and left out of the Gradle build (`settings.gradle.kts`) until then.
 
 ### Signing a release
 
-Create your own key once and keep it safe and out of the repository (losing it means users must uninstall before they can update):
+Create your own key once and keep it safe and out of the repository (losing it means users must uninstall before they can update). Use letters and digits only in the password:
 
 ```powershell
-keytool -genkeypair -keystore release.jks -storetype PKCS12 -alias player -keyalg EC -groupname secp256r1 -validity 10000
+keytool -genkeypair -keystore release.jks -storetype PKCS12 -alias player -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Then create `android/keystore.properties` (git-ignored):
+A PKCS12 keystore has one password: the key password is the same as the store password.
+
+For local release builds, create `android/keystore.properties` (git-ignored):
 
 ```properties
 storeFile=../path/to/release.jks
@@ -64,6 +72,10 @@ keyPassword=...
 ```
 
 `storeFile` is relative to the `android/` folder.
+
+The release workflow signs from four repository secrets instead: `ANDROID_KEYSTORE_BASE64` (the `.jks` file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. It writes the keystore and a `keystore.properties` to the runner's temp folder (`KEYSTORE_PROPERTIES` points Gradle there), deletes both after the build, checks the signature with `apksigner` and prints the certificate SHA-256 into the log and the release notes. Without the secrets (forks, manual runs elsewhere) it builds `Tessellators-Player-X.Y.Z-unsigned.apk`, and a tagged release fails.
+
+The app version comes from `desktop/package.json` for all three apps: Android's `versionName` is the same `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`.
 
 ## The demo server
 
@@ -77,6 +89,10 @@ npm run test:ui      # drives every desktop view with Playwright (needs npm run 
 
 The Android emulator reaches it at `http://10.0.2.2:8099`. Debug builds of the Android app also decode the mock's SVG covers (real Music Assistant serves JPEG or PNG).
 
+
+### README screenshots
+
+Only from the demo server. Desktop: start `npm run mock`, run `npm run build`, then `node scripts/screenshots.mjs .shots/profile ../docs/screenshots` in `desktop/` (2x, framed with the window's rounded corners, WebP). On Linux without Playwright's own browser, set `CHROMIUM_PATH` to a Chrome or Chromium binary. Android: run *Actions > Android screenshots*, which drives the debug app on an emulator with `android/scripts/screenshots.mjs` and uploads the WebP files.
 ## Continuous integration
 
 `.github/workflows/ci.yml` type-checks and builds the desktop app and builds both Android variants on every push and pull request.

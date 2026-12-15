@@ -1,7 +1,7 @@
 import { app, safeStorage } from 'electron'
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { AppSettings } from '../shared/ipc'
+import { THEMES, type AppSettings } from '../shared/ipc'
 
 /**
  * Settings live in userData/settings.json (plain, no secrets).
@@ -20,7 +20,13 @@ const DEFAULTS: AppSettings = {
   pinMini: true,
   minimizeToMini: false,
   selectedPlayerId: null,
-  miniPos: null
+  theme: 'system',
+  miniPos: null,
+  updateCheck: 'ask',
+  updateLastCheck: null,
+  updateEtag: null,
+  updateLatest: null,
+  updateSkipped: null
 }
 
 const settingsPath = (): string => join(app.getPath('userData'), 'settings.json')
@@ -45,6 +51,8 @@ export function loadSettings(): AppSettings {
   // v0.2 had one pin for both windows: carry it over to the full window once
   if (stored.pinFull === undefined && stored.alwaysOnTop !== undefined) stored.pinFull = stored.alwaysOnTop
   cache = { ...DEFAULTS, ...stored }
+  if (!THEMES.includes(cache.theme)) cache.theme = DEFAULTS.theme
+  if (!['ask', 'on', 'off'].includes(cache.updateCheck)) cache.updateCheck = DEFAULTS.updateCheck
   return cache
 }
 

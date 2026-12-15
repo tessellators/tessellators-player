@@ -1,0 +1,9 @@
+<resources>
+    <!-- light launch background when the phone is in light mode; the app then follows its own Theme setting -->
+    <style name="Theme.Tessellators" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <color name="bg">#FFF4F3F8</color>
+</resources>

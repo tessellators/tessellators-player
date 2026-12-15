@@ -130,6 +130,8 @@ export interface Player {
   volume_level?: number | null
   volume_muted?: boolean | null
   group_members: string[]
+  /** players this one can sync with (MA computes it per provider) */
+  can_group_with?: string[]
   synced_to?: string | null
   active_source?: string | null
   active_group?: string | null

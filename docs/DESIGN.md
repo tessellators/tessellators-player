@@ -13,3 +13,7 @@ These guide every change. When in doubt, cut.
 9. **Security before convenience.** Encrypted tokens, no telemetry, plain http only on private networks.
 
 Typography: Inter, used on both platforms; on Android set to the Material 3 type scale.
+
+Themes (desktop): System (default), Light and Dark. Both share one structure: the blurred cover backdrop, glass panels and the accent from the cover. Dark sits on `#07070b` with white text and tints; Light sits on `#f4f3f8` with near-black text (`#15151f`), white glass and a brighter, less saturated backdrop. On Light, pale accents are darkened until they hold 3:1 against the background, and hi-res gold turns deep amber. All colours are tokens in `:root` and `:root[data-theme='light']` in `styles.css`; new styles use the tokens (`--fg-rgb`, `--bg-rgb`, `--sink-rgb`, `--menu-bg`), never literal white or black, except over cover art.
+
+Themes (Android): the same three choices in Settings, stored in DataStore. The Material 3 expressive scheme is built from the cover in either mode (MaterialKolor `isDark`); hi-res gold turns deep amber on light surfaces, and status and navigation bar icons follow the theme.

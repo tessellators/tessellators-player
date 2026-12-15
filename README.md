@@ -2,16 +2,18 @@
 
 # Tessellators Player for Music Assistant
 
-**A light, intentional desktop player for [Music Assistant](https://music-assistant.io).**
+**A light, intentional player and remote for [Music Assistant](https://music-assistant.io).**
 Browse music and podcasts fluidly, pick a speaker, and keep a small player on top of your work.
 
-Windows and macOS · Android in development · Free and open source (Apache-2.0)
+Windows, macOS and Android · Free and open source (Apache-2.0)
 
 [**Download**](../../releases/latest) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
 
-<img src="docs/screenshots/desktop-now-playing.png" alt="Desktop app: now playing" width="760">
+<img src="docs/screenshots/desktop-now-playing.webp" alt="Desktop app: now playing" width="780">
 
-<img src="docs/screenshots/desktop-mini-player.png" alt="Desktop app: mini player" width="400">
+<img src="docs/screenshots/desktop-mini-player.webp" alt="Desktop app: mini player" width="420">
+
+<img src="docs/screenshots/android-now-playing.webp" alt="Android: now playing" width="200"> <img src="docs/screenshots/android-play-on.webp" alt="Android: Play on, with Move here" width="200"> <img src="docs/screenshots/android-now-playing-light.webp" alt="Android: now playing, light theme" width="200">
 
 <sub>Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.</sub>
 
@@ -45,9 +47,11 @@ Tessellators Player is a focused alternative for everyday listening:
 | Plays audio on the computer itself | Yes (Sendspin) | Not yet; it controls your Music Assistant speakers |
 | Mini player that stays on top | No | Yes, with its own position and keep-on-top setting |
 | Podcast lists (Up Next, New, In progress, Starred, History) | Through the web interface | Dedicated podcast view |
-| Platforms | Windows, macOS, Linux | Windows, macOS (Android in development) |
+| Platforms | Windows, macOS, Linux | Windows, macOS, Android |
 
 The two work side by side against the same server, so you can use both.
+
+**Android Auto is intentionally not supported.** The Android app is a remote for your Music Assistant speakers. For Android Auto, use the [official Music Assistant mobile app](https://github.com/music-assistant/mobile-app).
 
 ## Features
 
@@ -55,7 +59,10 @@ The two work side by side against the same server, so you can use both.
 - Now playing with a cover-coloured design, seek, shuffle and repeat.
 - A format line with codec, bit depth and sample rate; hi-res is shown in gold.
 - Choose the speaker and set its volume, or see that it is fixed for bit-perfect playback.
+- Move what is playing to another speaker in one click, at the same track and position, or tick more speakers to play along in sync.
 - Queue: play now, play next, move, remove, clear.
+- Light, dark or follow the system, on desktop and Android.
+- Optional daily check for new versions; nothing is downloaded or installed ([details](#update-check-opt-in)).
 
 **Browsing**
 - Search across all your Music Assistant sources at once.
@@ -65,34 +72,50 @@ The two work side by side against the same server, so you can use both.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
 
 **Desktop**
-- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
+- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it, or hide it to the tray (menu bar on macOS) and bring it back with one click on the icon.
 - Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
+- macOS: media keys, headphone buttons and Control Center's Now Playing control the selected speaker, with no extra permission.
 - Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
 - Server discovery on the local network (mDNS).
 
-<details>
-<summary>More screenshots</summary>
+## Screenshots
 
-<img src="docs/screenshots/desktop-library.png" alt="Desktop: library" width="760">
-<img src="docs/screenshots/desktop-podcasts.png" alt="Desktop: podcasts" width="760">
-<img src="docs/screenshots/desktop-setup.png" alt="Desktop: first run" width="760">
+All screenshots are real, taken from the bundled demo server with invented names and generated covers. Scroll sideways for more.
 
-All screenshots use the bundled demo server with invented names and generated covers.
-</details>
+**Desktop**
 
-<details>
-<summary>Android (in development)</summary>
+<table><tr>
+<td><img src="docs/screenshots/desktop-play-on.webp" alt="Desktop: choosing a speaker" width="520"><br><sub>Play on, Move here</sub></td>
+<td><img src="docs/screenshots/desktop-library.webp" alt="Desktop: library" width="520"><br><sub>Library</sub></td>
+<td><img src="docs/screenshots/desktop-album.webp" alt="Desktop: album page" width="520"><br><sub>Album</sub></td>
+<td><img src="docs/screenshots/desktop-podcasts.webp" alt="Desktop: podcasts" width="520"><br><sub>Podcasts</sub></td>
+<td><img src="docs/screenshots/desktop-queue.webp" alt="Desktop: queue" width="520"><br><sub>Queue</sub></td>
+<td><img src="docs/screenshots/desktop-now-playing-light.webp" alt="Desktop: now playing, light theme" width="520"><br><sub>Light theme</sub></td>
+<td><img src="docs/screenshots/desktop-library-light.webp" alt="Desktop: library, light theme" width="520"><br><sub>Library, light</sub></td>
+<td><img src="docs/screenshots/desktop-mini-player-light.webp" alt="Desktop: mini player, light theme" width="420"><br><sub>Mini player, light</sub></td>
+<td><img src="docs/screenshots/desktop-setup.webp" alt="Desktop: first run" width="520"><br><sub>First run</sub></td>
+</tr></table>
 
-The Android app shares the design and most features, and adds system media controls (notification, lock screen, Quick Settings, volume buttons). It is not released yet; you can [build it from source](docs/BUILDING.md).
+**Android**
 
-<img src="docs/screenshots/android-now-playing.png" alt="Android: now playing" width="200"> <img src="docs/screenshots/android-play-on.png" alt="Android: choosing a speaker" width="200"> <img src="docs/screenshots/android-library.png" alt="Android: library" width="200"> <img src="docs/screenshots/android-album.png" alt="Android: album page" width="200">
-</details>
+The Android app is a lean remote with the same design and most features, and adds system media controls: notification, lock screen, Quick Settings and the volume buttons control the selected speaker, also outside the app. For Android Auto or playing on the phone itself, use the official Music Assistant app.
+
+<table><tr>
+<td><img src="docs/screenshots/android-now-playing.webp" alt="Android: now playing" width="220"><br><sub>Now playing</sub></td>
+<td><img src="docs/screenshots/android-play-on.webp" alt="Android: Play on with Move here" width="220"><br><sub>Play on, Move here</sub></td>
+<td><img src="docs/screenshots/android-library.webp" alt="Android: library" width="220"><br><sub>Library</sub></td>
+<td><img src="docs/screenshots/android-album.webp" alt="Android: album page" width="220"><br><sub>Album</sub></td>
+<td><img src="docs/screenshots/android-now-playing-light.webp" alt="Android: now playing, light theme" width="220"><br><sub>Light theme</sub></td>
+<td><img src="docs/screenshots/android-settings-light.webp" alt="Android: settings" width="220"><br><sub>Settings</sub></td>
+</tr></table>
+
+`desktop/scripts/screenshots.mjs` and the *Android screenshots* workflow make them again.
 
 ## Requirements
 
 - **Music Assistant 2.7 or newer** (tested against 2.10). The app connects to Music Assistant's own API; it does not need Home Assistant, but works fine with Music Assistant running as a Home Assistant app.
 - A **long-lived access token** from your Music Assistant profile.
-- Windows 10 or 11 (64-bit), or macOS 12 or newer (Apple silicon or Intel).
+- Windows 10 or 11 (64-bit), macOS 12 or newer (Apple silicon or Intel), or Android 13 or newer.
 
 ## Download
 
@@ -103,7 +126,7 @@ Get the newest version from the **[latest release](../../releases/latest)**. Pic
 | Desktop | Windows 10 and 11 (64-bit) | `Tessellators-Player-Setup-<version>.exe` |
 | Desktop | macOS 12+, Apple silicon (M1 and newer) | `Tessellators-Player-<version>-arm64.dmg` |
 | Desktop | macOS 12+, Intel | `Tessellators-Player-<version>-x64.dmg` |
-| Android | Android 13+ | Not released yet |
+| Android | Android 13+ | `Tessellators-Player-<version>.apk` |
 
 Older versions are on the [Releases](../../releases) page.
 
@@ -117,9 +140,17 @@ Older versions are on the [Releases](../../releases) page.
 xattr -cr "/Applications/Tessellators Player for Music Assistant.app"
 ```
 
+If the app keeps showing "Connection lost, reconnecting" on macOS 15 or newer while Safari opens your Music Assistant page, macOS is blocking the app from the local network. Go to *System Settings > Privacy & Security > Local Network*, turn Tessellators Player off and on again (even if it is already on), then quit the app with Cmd+Q and open it again.
+
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
-**Android:** not released yet. You can build it from source (see below).
+**Android:** download `Tessellators-Player-<version>.apk` on the phone and open it. Android asks once to allow your browser or file manager to install unknown apps; allow it for this install. Later versions install over the previous one. The APK is signed with the project's own key; its certificate SHA-256 fingerprint is
+
+```
+C1:1C:BC:20:50:BA:49:9E:62:CB:97:BC:3D:96:CD:03:5A:72:5C:67:EF:3C:93:6B:EE:C0:DC:E0:7E:19:1F:21
+```
+
+and appears in every release's notes. To check it, use [AppVerifier](https://github.com/soupslurpr/AppVerifier) on the phone or `apksigner verify --print-certs` on a computer.
 
 ## First run
 
@@ -137,8 +168,12 @@ Security comes first in this project. In short:
 
 - **The token never leaves the device in readable form.** Desktop: encrypted with the operating system's keystore through Electron `safeStorage` (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore (hardware-backed where available), and app data is excluded from cloud backup and device transfer.
 - **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
-- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and nothing else (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
+- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
 - The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
+
+### Update check (opt-in)
+
+If you allow it, the app (desktop and Android) asks GitHub (api.github.com) once a day whether a newer release exists. GitHub sees your IP address and the app version, as with any visit to github.com ([GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). Nothing about your Music Assistant server, players or library is sent, and nothing is downloaded or installed: the app shows what's new and links to the release page. The app asks once after setup; change it any time in Settings, where Check now also works with the daily check off. On Android it checks only while the app is open, never in the background.
 
 Found a problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 
@@ -167,8 +202,7 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 
 ## Roadmap
 
-- Android release.
-- Android: play on the phone itself (Music Assistant's Sendspin protocol), which also enables **Android Auto**.
+- Android: play on the phone itself (Music Assistant's Sendspin protocol), maybe.
 - Signed Windows installer and notarised macOS app.
 - Lyrics.
 - Home Assistant controls, maybe, if they can be added without clutter.

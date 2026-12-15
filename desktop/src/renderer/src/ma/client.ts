@@ -111,12 +111,12 @@ export class MAClient {
     }
     this.ws = ws
     ws.onmessage = (m) => this.handle(m.data)
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       if (this.ws !== ws) return
       this.ws = null
       this.failAll(new Error('Connection lost'))
       if (this.status === 'auth_failed' || this.stopped) return
-      this.setStatus('disconnected')
+      this.setStatus('disconnected', `code ${ev.code}${ev.reason ? `: ${ev.reason}` : ''}`)
       this.scheduleReconnect()
     }
     ws.onerror = () => {
