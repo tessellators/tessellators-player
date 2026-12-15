@@ -234,14 +234,20 @@ export function Eq({ playing }: { playing: boolean }) {
   )
 }
 
-/** Re-render every `ms` while `active`. */
+/** Re-render every `ms` while `active` and the window is visible (a hidden window does no work). */
 export function useTicker(active: boolean, ms = 250): number {
   const [t, setT] = useState(0)
+  const [visible, setVisible] = useState(!document.hidden)
   useEffect(() => {
-    if (!active) return
+    const onChange = (): void => setVisible(!document.hidden)
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [])
+  useEffect(() => {
+    if (!active || !visible) return
     const id = setInterval(() => setT((n) => n + 1), ms)
     return () => clearInterval(id)
-  }, [active, ms])
+  }, [active, visible, ms])
   return t
 }
 

@@ -1,9 +1,10 @@
 // UI smoke test against the mock server: node scripts/ui-test.mjs <profileDir> <shotDir>
 import { _electron as electron } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
-const [profile, shots] = process.argv.slice(2)
+// app.setPath needs absolute paths
+const [profile, shots] = process.argv.slice(2).map((p) => resolve(p))
 mkdirSync(profile, { recursive: true })
 mkdirSync(shots, { recursive: true })
 writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false }))
@@ -226,3 +227,4 @@ await step('minimize to mini player', async () => {
 await shot('11-settings')
 console.log('errors:', JSON.stringify(errors, null, 1))
 await app.close()
+if (errors.length) process.exitCode = 1

@@ -46,6 +46,8 @@ jobs:
         env:
           # no signing certificates yet: never pick up a stray one from the runner
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Size budgets
+        run: npm run size -- renderer && npm run size -- installers dist
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.name }}
