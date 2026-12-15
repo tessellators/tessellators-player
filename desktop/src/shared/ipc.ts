@@ -64,6 +64,8 @@ export interface DeskApi {
   minimize(): void
   toggleMaximize(): void
   close(): void
+  /** Hide the window; the tray icon shows it again in the same mode */
+  hideToTray(): void
   setMini(mini: boolean): void
   setPinned(pinned: boolean): void
   getWindowState(): Promise<WindowState>

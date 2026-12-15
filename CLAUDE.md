@@ -52,7 +52,7 @@ The app stays small and the work stays cheap, without trading away quality or se
 
 ## Build and test
 
-Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run mock` + `npm run test:ui` (26 Playwright steps, run once per fresh mock start), `npm run dist:win`.
+Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run mock` + `npm run test:ui` (27 Playwright steps, run once per fresh mock start), `npm run dist:win`.
 
 Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 

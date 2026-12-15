@@ -15,6 +15,7 @@ const api: DeskApi = {
   minimize: () => ipcRenderer.send('win:minimize'),
   toggleMaximize: () => ipcRenderer.send('win:toggleMaximize'),
   close: () => ipcRenderer.send('win:close'),
+  hideToTray: () => ipcRenderer.send('win:hideToTray'),
   setMini: (mini) => ipcRenderer.send('win:setMini', mini),
   setPinned: (pinned) => ipcRenderer.send('win:setPinned', pinned),
   getWindowState: () => ipcRenderer.invoke('win:state'),

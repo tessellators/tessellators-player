@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy } from 'lucide-react'
+import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy, EyeOff } from 'lucide-react'
 import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
 import { Art } from './components/common'
@@ -236,7 +236,7 @@ function TitleBar({ win }: { win: WindowState }) {
         <PlayerPicker />
       </div>
       <div className="win-controls">
-        <button className={`win-btn${win.pinned ? ' active' : ''}`} title={win.pinned ? 'Unpin (always on top is on)' : 'Keep on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+        <button className={`win-btn pin-btn${win.pinned ? ' active' : ''}`} title={win.pinned ? 'Unpin (always on top is on)' : 'Keep on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
           <Pin size={15} />
         </button>
         <button className="win-btn" title="Mini player (Ctrl+M)" onClick={() => window.desk.setMini(true)}>
@@ -362,11 +362,14 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
           </button>
         </div>
         <div className="mini-win">
-          <button className={win.pinned ? 'on' : ''} title={win.pinned ? 'Mini player stays on top (click to unpin)' : 'Keep mini player on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
+          <button className={`pin-btn${win.pinned ? ' on' : ''}`} title={win.pinned ? 'Mini player stays on top (click to unpin)' : 'Keep mini player on top'} onClick={() => window.desk.setPinned(!win.pinned)}>
             <Pin size={12} />
           </button>
           <button title="Full player (Ctrl+M)" onClick={() => window.desk.setMini(false)}>
             <Maximize2 size={12} />
+          </button>
+          <button title={IS_MAC ? 'Hide to menu bar' : 'Hide to tray'} onClick={() => window.desk.hideToTray()}>
+            <EyeOff size={12} />
           </button>
           <button title="Close" onClick={() => window.desk.close()}>
             <X size={13} />

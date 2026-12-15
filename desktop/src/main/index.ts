@@ -328,6 +328,8 @@ function registerIpc(): void {
     else win.maximize()
   })
   ipcMain.on('win:close', () => win?.close())
+  // mini player: out of the way, the tray icon brings it back as the mini player
+  ipcMain.on('win:hideToTray', () => win?.hide())
   ipcMain.on('win:setMini', (_e, v: unknown) => setMini(!!v))
   // the pin button pins the mode it is shown in
   ipcMain.on('win:setPinned', (_e, v: unknown) => {

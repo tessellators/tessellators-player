@@ -67,7 +67,7 @@ The two work side by side against the same server, so you can use both.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
 
 **Desktop**
-- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
+- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it, or hide it to the tray (menu bar on macOS) and bring it back with one click on the icon.
 - Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
 - macOS: media keys, headphone buttons and Control Center's Now Playing control the selected speaker, with no extra permission.
 - Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
