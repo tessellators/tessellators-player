@@ -34,14 +34,22 @@ await step('connect', async () => {
 })
 await page.waitForTimeout(1500)
 await shot('03-now-playing')
-await step('media session: Now Playing on macOS only', async () => {
-  const ms = await page.evaluate(() => ({ title: navigator.mediaSession.metadata?.title ?? null, state: navigator.mediaSession.playbackState }))
+await step('media session: Now Playing on macOS only, with Media keys on', async () => {
+  const session = () => page.evaluate(() => ({ title: navigator.mediaSession.metadata?.title ?? null, state: navigator.mediaSession.playbackState }))
   const title = (await page.textContent('.now-title'))?.trim()
-  if (process.platform === 'darwin') {
-    if (ms.title !== title || ms.state === 'none') throw new Error('media session ' + JSON.stringify(ms) + ', expected title ' + title)
-  } else if (ms.title !== null) {
-    throw new Error('media session must stay off outside macOS: ' + JSON.stringify(ms))
-  }
+  let ms = await session()
+  if (ms.title !== null) throw new Error('media session with Media keys off: ' + JSON.stringify(ms))
+  await page.click('.rail-btn[aria-label="Settings"]')
+  await page.click('[role=switch][aria-label="Media keys"]')
+  await page.waitForTimeout(500)
+  ms = await session()
+  if (process.platform === 'darwin' ? ms.title !== title || ms.state === 'none' : ms.title !== null) throw new Error('media session ' + JSON.stringify(ms) + ' on ' + process.platform + ', title ' + title)
+  await page.click('[role=switch][aria-label="Media keys"]')
+  await page.waitForTimeout(300)
+  ms = await session()
+  if (ms.title !== null) throw new Error('media session left on after switching off: ' + JSON.stringify(ms))
+  await page.click('.rail-btn[aria-label="Now playing"]')
+  await page.waitForSelector('.now-title')
 })
 await step('play/pause toggles', async () => {
   const before = await page.locator('.t-play').first().innerHTML()
