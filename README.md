@@ -147,7 +147,7 @@ Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 **Android:** download `Tessellators-Player-<version>.apk` on the phone and open it. Android asks once to allow your browser or file manager to install unknown apps; allow it for this install. Later versions install over the previous one. The APK is signed with the project's own key; its certificate SHA-256 fingerprint is
 
 ```
-SIGNING_CERT_SHA256
+C1:1C:BC:20:50:BA:49:9E:62:CB:97:BC:3D:96:CD:03:5A:72:5C:67:EF:3C:93:6B:EE:C0:DC:E0:7E:19:1F:21
 ```
 
 and appears in every release's notes. To check it, use [AppVerifier](https://github.com/soupslurpr/AppVerifier) on the phone or `apksigner verify --print-certs` on a computer.
