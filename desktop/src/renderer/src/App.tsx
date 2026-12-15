@@ -3,6 +3,7 @@ import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInP
 import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
 import { Art } from './components/common'
+import { useMacNowPlaying } from './macNowPlaying'
 import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
 import { NowPlayingView } from './views/NowPlayingView'
 import { SearchView } from './views/SearchView'
@@ -58,6 +59,7 @@ export function App() {
   const accent = useStore((s) => s.accent)
   const [win, setWin] = useState<WindowState>({ maximized: false, mini: false, pinned: false, focused: true })
   const np = useNowPlaying()
+  useMacNowPlaying(np)
 
   useEffect(() => {
     void boot()

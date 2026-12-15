@@ -34,6 +34,15 @@ await step('connect', async () => {
 })
 await page.waitForTimeout(1500)
 await shot('03-now-playing')
+await step('media session: Now Playing on macOS only', async () => {
+  const ms = await page.evaluate(() => ({ title: navigator.mediaSession.metadata?.title ?? null, state: navigator.mediaSession.playbackState }))
+  const title = (await page.textContent('.now-title'))?.trim()
+  if (process.platform === 'darwin') {
+    if (ms.title !== title || ms.state === 'none') throw new Error('media session ' + JSON.stringify(ms) + ', expected title ' + title)
+  } else if (ms.title !== null) {
+    throw new Error('media session must stay off outside macOS: ' + JSON.stringify(ms))
+  }
+})
 await step('play/pause toggles', async () => {
   const before = await page.locator('.t-play').first().innerHTML()
   await page.click('.t-play')

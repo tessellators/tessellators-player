@@ -252,7 +252,9 @@ function applyMediaKeys(enabled: boolean): void {
     if (globalShortcut.isRegistered(accel)) globalShortcut.unregister(accel)
   }
   mediaKeys = { enabled, registered: [], failed: [] }
-  if (!enabled) return
+  // macOS: global media-key shortcuts need Accessibility; the renderer's media session
+  // (Now Playing) receives the keys instead
+  if (!enabled || process.platform === 'darwin') return
   for (const [accel, action] of MEDIA_KEYS) {
     let ok = false
     try {

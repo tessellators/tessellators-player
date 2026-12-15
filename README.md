@@ -69,6 +69,7 @@ The two work side by side against the same server, so you can use both.
 **Desktop**
 - Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
 - Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
+- macOS: media keys, headphone buttons and Control Center's Now Playing control the selected speaker, with no extra permission.
 - Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
 - Server discovery on the local network (mDNS).
 
