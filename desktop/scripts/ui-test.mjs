@@ -196,6 +196,27 @@ await step('settings', async () => {
   await page.waitForSelector('.settings')
 })
 await shot('11-settings')
+await step('mini player hides to tray and comes back as mini', async () => {
+  const state = () => app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows()[0]
+    return { visible: w.isVisible(), bounds: w.getBounds() }
+  })
+  await page.evaluate(() => window.desk.setMini(true))
+  await page.waitForSelector('.mini', { timeout: 5000 })
+  await page.hover('.mini')
+  await shot('12-mini-hide-button')
+  const before = await state()
+  await page.click('.mini-win button[title^="Hide to"]')
+  await page.waitForTimeout(400)
+  if ((await state()).visible) throw new Error('mini window still visible')
+  // what the tray icon click does
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show())
+  await page.waitForTimeout(400)
+  const after = await state()
+  if (!after.visible || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
+  if (after.bounds.x !== before.bounds.x || after.bounds.y !== before.bounds.y) throw new Error('mini moved: ' + JSON.stringify([before.bounds, after.bounds]))
+  await page.evaluate(() => window.desk.setMini(false))
+})
 await step('mini mode', async () => {
   await page.click('.rail-btn[aria-label="Now playing"]')
   await page.waitForTimeout(400)

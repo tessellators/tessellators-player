@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy } from 'lucide-react'
+import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy, EyeOff } from 'lucide-react'
 import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
 import { Art } from './components/common'
@@ -367,6 +367,9 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
           </button>
           <button title="Full player (Ctrl+M)" onClick={() => window.desk.setMini(false)}>
             <Maximize2 size={12} />
+          </button>
+          <button title={IS_MAC ? 'Hide to menu bar' : 'Hide to tray'} onClick={() => window.desk.hideToTray()}>
+            <EyeOff size={12} />
           </button>
           <button title="Close" onClick={() => window.desk.close()}>
             <X size={13} />

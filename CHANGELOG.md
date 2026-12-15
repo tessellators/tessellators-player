@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Desktop: the mini player has a Hide to tray button (Hide to menu bar on macOS). A click on the tray icon brings it back as the mini player, where it was.
+
 ### Fixed
 - macOS: media keys now control the selected player, without the Accessibility permission. The app now shows up in Control Center's Now Playing with track, artist and artwork, and headphone buttons work too.
 
