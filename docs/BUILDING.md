@@ -34,6 +34,8 @@ Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` runs `.github/wo
 
 Requirements: JDK 21, the Android SDK with **platform 37.1** and **build-tools 37** (Android Studio installs these, or use the command-line tools and `sdkmanager "platforms/android-37.1" "build-tools/37.0.0"`).
 
+CI (`.github/workflows/ci.yml`, job *Android*) builds and lints the debug app on every push and pull request, unsigned and without secrets.
+
 Tell Gradle where the SDK is, either with the `ANDROID_HOME` environment variable or a `android/local.properties` file (never committed):
 
 ```properties
