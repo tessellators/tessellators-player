@@ -20,11 +20,15 @@ function nodes() {
     label: m[1] || m[2], x: (Number(m[3]) + Number(m[5])) >> 1, y: (Number(m[4]) + Number(m[6])) >> 1,
   }))
 }
-async function find(re, timeout = 20000) {
+async function find(re, timeout = 40000) {
   const end = Date.now() + timeout
   for (;;) {
-    const hit = nodes().find((n) => re.test(n.label))
+    const all = nodes()
+    const hit = all.find((n) => re.test(n.label))
     if (hit) return hit
+    // a slow CI emulator shows "… isn't responding" for the launcher now and then
+    const wait = all.some((n) => /isn't responding/.test(n.label)) && all.find((n) => n.label === 'Wait')
+    if (wait) adb('shell', 'input', 'tap', String(wait.x), String(wait.y))
     if (Date.now() > end) throw new Error('not found: ' + re + '\n' + nodes().map((n) => n.label).filter(Boolean).join(' | '))
     await sleep(700)
   }
@@ -49,7 +53,9 @@ adb('shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1')
 for (const cmd of [['enter'], ['clock', '-e', 'hhmm', '1200'], ['battery', '-e', 'level', '100', '-e', 'plugged', 'false'], ['network', '-e', 'wifi', 'show', '-e', 'level', '4'], ['notifications', '-e', 'visible', 'false']]) {
   adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', ...cmd)
 }
-adb('shell', 'am', 'start', '-n', `${PKG}/io.github.tessellators.player.ui.MainActivity`)
+await sleep(20000) // let the freshly booted system settle
+adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOGS')
+adb('shell', 'am', 'start', '-W', '-n', `${PKG}/io.github.tessellators.player.ui.MainActivity`)
 
 await tap(/^Server address$/)
 type('http://10.0.2.2:8099')
