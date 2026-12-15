@@ -39,6 +39,9 @@ async function tap(re) {
   await sleep(900)
 }
 const type = (text) => adb('shell', 'input', 'text', text.replace(/ /g, '%s'))
+const hideKeyboard = async () => {
+  if (/mInputShown=true/.test(adb('shell', 'dumpsys', 'input_method'))) { adb('shell', 'input', 'keyevent', '4'); await sleep(900) }
+}
 const back = async () => { adb('shell', 'input', 'keyevent', '4'); await sleep(900) }
 async function shot(name) {
   await sleep(2500) // covers load, colours settle
@@ -59,6 +62,7 @@ adb('shell', 'am', 'start', '-W', '-n', `${PKG}/io.github.tessellators.player.ui
 
 await tap(/^Server address$/)
 type('http://10.0.2.2:8099')
+await hideKeyboard()
 await tap(/^Token$/)
 type('mock-token')
 adb('shell', 'input', 'keyevent', '66') // Go: connect
