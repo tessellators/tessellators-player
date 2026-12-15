@@ -2,6 +2,21 @@
 import { _electron as electron } from 'playwright-core'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { createServer } from 'node:http'
+
+// local stand-in for GitHub's releases API (development builds only read PLAYER_UPDATE_URL)
+let updateRequests = 0
+const releases = createServer((req, res) => {
+  updateRequests++
+  res.writeHead(200, { 'content-type': 'application/json', etag: '"demo"' })
+  res.end(JSON.stringify({
+    tag_name: 'v9.9.9', draft: false, prerelease: false,
+    html_url: 'https://github.com/tessellators/tessellators-player/releases/tag/v9.9.9',
+    body: "## Downloads\n\n| a | b |\n\n## What's new\n\n### Added\n- A **new** thing, see [docs](https://example.invalid).\n- <b>Another</b> change.\n"
+  }))
+}).listen(0, '127.0.0.1')
+await new Promise((r) => releases.once('listening', r))
+process.env.PLAYER_UPDATE_URL = `http://127.0.0.1:${releases.address().port}/releases/latest`
 
 // app.setPath needs absolute paths
 const [profile, shots] = process.argv.slice(2).map((p) => resolve(p))
@@ -31,6 +46,13 @@ await step('connect', async () => {
   await page.fill('#token', 'mock-token')
   await page.click('button[type=submit]')
   await page.waitForSelector('.now-title', { timeout: 10000 })
+})
+await step('update check asks once, No thanks sends nothing', async () => {
+  await page.waitForSelector('.notice-card[aria-label="Update check"]', { timeout: 5000 })
+  await shot('25-update-consent')
+  await page.click('.notice-card button:has-text("No thanks")')
+  await page.waitForSelector('.notice-card', { state: 'detached' })
+  if (updateRequests !== 0) throw new Error('update request without consent')
 })
 await page.waitForTimeout(1500)
 await shot('03-now-playing')
@@ -312,6 +334,21 @@ await step('move here and also play on', async () => {
   if (await page.isChecked('.also-row:has-text("Office") input')) throw new Error('Office did not leave')
   await page.keyboard.press('Escape')
 })
+await step('check now finds an update; skip hides it', async () => {
+  await page.click('.rail-btn[aria-label="Settings"]')
+  if (updateRequests !== 0) throw new Error('automatic check while off')
+  await page.click('button:has-text("Check now")')
+  await page.waitForSelector('.notice-card[aria-label="Update available"]', { timeout: 5000 })
+  const card = await page.textContent('.notice-card')
+  if (!card.includes('9.9.9') || card.includes('**') || card.includes('<b>') || card.includes('example.invalid')) throw new Error('summary not plain text: ' + card)
+  if (!(await page.isVisible('.rail-btn .update-dot'))) throw new Error('no update dot')
+  await shot('26-update-available')
+  await page.click('.notice-card button:has-text("Skip this version")')
+  await page.waitForSelector('.notice-card', { state: 'detached' })
+  if (await page.isVisible('.rail-btn .update-dot')) throw new Error('dot stays after skip')
+  if (updateRequests !== 1) throw new Error('expected one request, got ' + updateRequests)
+})
+releases.close()
 console.log('errors:', JSON.stringify(errors, null, 1))
 await app.close()
 if (errors.length) process.exitCode = 1

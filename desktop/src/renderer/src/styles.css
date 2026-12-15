@@ -546,6 +546,20 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
   border-left: 3px solid var(--accent);
 }
 .toast.error { border-left-color: var(--danger); }
+.notice-card {
+  position: fixed; right: 22px; bottom: 120px; z-index: 90; width: 360px; padding: 16px 18px;
+  border-radius: var(--r-lg); background: var(--menu-bg); border: 1px solid var(--line-2); backdrop-filter: blur(20px);
+  box-shadow: 0 20px 50px -14px rgb(0 0 0 / 0.55); animation: toastIn 0.3s var(--ease);
+}
+.notice-title { font-weight: 650; margin-bottom: 6px; padding-right: 20px; }
+.notice-text { font-size: 13px; color: var(--text-2); line-height: 1.45; }
+.notice-text a, .set-row .desc a { color: var(--accent); }
+.notice-list { margin: 4px 0 0; padding-left: 18px; font-size: 13px; color: var(--text-2); line-height: 1.45; }
+.notice-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.notice-actions a.btn { text-decoration: none; }
+.notice-close { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--text-3); }
+.notice-close:hover { background: var(--glass-3); color: var(--text); }
+.rail-btn .update-dot { position: absolute; top: 10px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } }
 
 /* menu */

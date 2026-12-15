@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { DeskApi, MediaAction, WindowState } from '../shared/ipc'
+import type { DeskApi, MediaAction, UpdateStatus, WindowState } from '../shared/ipc'
 
 const api: DeskApi = {
   getConfig: () => ipcRenderer.invoke('config:get'),
@@ -30,6 +30,14 @@ const api: DeskApi = {
     const h = (_e: Electron.IpcRendererEvent, a: MediaAction): void => cb(a)
     ipcRenderer.on('media:action', h)
     return () => ipcRenderer.removeListener('media:action', h)
+  },
+  getUpdateStatus: () => ipcRenderer.invoke('update:status'),
+  checkForUpdate: () => ipcRenderer.invoke('update:check'),
+  skipUpdate: (version) => ipcRenderer.invoke('update:skip', version),
+  onUpdateStatus: (cb) => {
+    const h = (_e: Electron.IpcRendererEvent, s: UpdateStatus): void => cb(s)
+    ipcRenderer.on('update:status', h)
+    return () => ipcRenderer.removeListener('update:status', h)
   }
 }
 

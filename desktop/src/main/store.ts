@@ -21,7 +21,12 @@ const DEFAULTS: AppSettings = {
   minimizeToMini: false,
   selectedPlayerId: null,
   theme: 'system',
-  miniPos: null
+  miniPos: null,
+  updateCheck: 'ask',
+  updateLastCheck: null,
+  updateEtag: null,
+  updateLatest: null,
+  updateSkipped: null
 }
 
 const settingsPath = (): string => join(app.getPath('userData'), 'settings.json')
@@ -47,6 +52,7 @@ export function loadSettings(): AppSettings {
   if (stored.pinFull === undefined && stored.alwaysOnTop !== undefined) stored.pinFull = stored.alwaysOnTop
   cache = { ...DEFAULTS, ...stored }
   if (!THEMES.includes(cache.theme)) cache.theme = DEFAULTS.theme
+  if (!['ask', 'on', 'off'].includes(cache.updateCheck)) cache.updateCheck = DEFAULTS.updateCheck
   return cache
 }
 

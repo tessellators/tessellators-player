@@ -143,8 +143,12 @@ Security comes first in this project. In short:
 
 - **The token never leaves the device in readable form.** Desktop: encrypted with the operating system's keystore through Electron `safeStorage` (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore (hardware-backed where available), and app data is excluded from cloud backup and device transfer.
 - **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
-- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and nothing else (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
+- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
 - The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
+
+### Update check (opt-in)
+
+If you allow it, the desktop app asks GitHub (api.github.com) once a day whether a newer release exists. GitHub sees your IP address and the app version, as with any visit to github.com ([GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). Nothing about your Music Assistant server, players or library is sent, and nothing is downloaded or installed: the app shows what's new and links to the release page. The app asks once after setup; change it any time in Settings, where Check now also works with the daily check off.
 
 Found a problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 

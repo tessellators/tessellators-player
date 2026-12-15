@@ -6,6 +6,7 @@ import { THEMES } from '../shared/ipc'
 import type { AppConfig, AppSettings, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
 import { checkServerUrl } from '../shared/netpolicy'
 import { discoverServers } from './discovery'
+import { checkNow, initUpdates, schedule as scheduleUpdates, updateStatus } from './update'
 import { clearToken, encryptionAvailable, hasToken, loadSettings, readToken, saveSettings, writeToken } from './store'
 
 const FULL_MIN = { width: 960, height: 640 }
@@ -316,9 +317,12 @@ function registerIpc(): void {
     }
     if (typeof p.selectedPlayerId === 'string' || p.selectedPlayerId === null) clean.selectedPlayerId = p.selectedPlayerId
     if (THEMES.includes(p.theme as AppSettings['theme'])) clean.theme = p.theme
+    // the card answers 'on' or 'off'; 'ask' is never set again
+    if (p.updateCheck === 'on' || p.updateCheck === 'off') clean.updateCheck = p.updateCheck
     const s = saveSettings(clean)
     if ('mediaKeys' in clean) applyMediaKeys(s.mediaKeys)
     if ('theme' in clean) applyTheme(s.theme)
+    if ('updateCheck' in clean) scheduleUpdates()
     if ('startWithWindows' in clean) applyLoginItem(s.startWithWindows)
     if ('pinFull' in clean || 'pinMini' in clean) {
       applyPin()
@@ -327,6 +331,14 @@ function registerIpc(): void {
     return config()
   })
   ipcMain.handle('media:keyStatus', () => mediaKeys)
+  ipcMain.handle('update:status', () => updateStatus())
+  ipcMain.handle('update:check', () => checkNow())
+  ipcMain.handle('update:skip', (_e, version: unknown) => {
+    // only the version the last check offered can be skipped
+    if (typeof version !== 'string' || version !== updateStatus().latest?.version) throw new Error('bad arguments')
+    saveSettings({ updateSkipped: version })
+    return config()
+  })
 
   ipcMain.on('win:minimize', () => {
     if (loadSettings().minimizeToMini && !mini) setMini(true)
@@ -386,6 +398,7 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     createWindow()
     createTray()
+    initUpdates((st) => win?.webContents.send('update:status', st))
     const s = loadSettings()
     applyMediaKeys(s.mediaKeys)
     applyLoginItem(s.startWithWindows)
