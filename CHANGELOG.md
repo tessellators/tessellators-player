@@ -5,6 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Android: light theme. Settings > Theme offers System (default), Light and Dark, like the desktop; colours still come from the cover, and the status bar icons follow.
 - Desktop: opt-in update check. After setup the app asks once whether it may check GitHub daily for a new version; a card then shows what's new with Download and Skip this version. Settings has the switch, Check now and the status. Nothing is downloaded or installed.
 - Desktop: Move here in the speaker picker moves what is playing (queue, position, shuffle, repeat) to another speaker in one click; a speaker with its own music asks once before it is replaced. Also play on lets speakers that can sync with the current one join or leave with a checkbox.
 - Desktop: light theme. Settings > Theme offers System (default, follows the OS live), Light and Dark. Light keeps the cover backdrop, glass and cover accent, with the accent darkened where it would be too pale.

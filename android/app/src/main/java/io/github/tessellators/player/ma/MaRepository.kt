@@ -2,6 +2,7 @@ package io.github.tessellators.player.ma
 
 import android.content.Context
 import io.github.tessellators.player.data.SecureTokenStore
+import io.github.tessellators.player.data.AppThemeMode
 import io.github.tessellators.player.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,7 @@ data class MaState(
     val syncing: Boolean = false,
     /** a new server/token was just entered: stay on the setup screen until it works or fails */
     val verifying: Boolean = false,
+    val theme: AppThemeMode = AppThemeMode.System,
 ) {
     val selectedPlayer get() = selectedPlayerId?.let { players[it] }
     val selectedQueue: PlayerQueue?
@@ -98,8 +100,13 @@ class MaRepository(private val context: Context) {
     val ma: MaClient? get() = client
 
     fun boot() = scope.launch {
-        _state.update { it.copy(hasToken = tokens.has(), serverUrl = settings.serverUrl(), selectedPlayerId = settings.selectedPlayer()) }
+        _state.update { it.copy(hasToken = tokens.has(), serverUrl = settings.serverUrl(), selectedPlayerId = settings.selectedPlayer(), theme = settings.theme()) }
         if (_state.value.hasToken) connect()
+    }
+
+    fun setTheme(mode: AppThemeMode) {
+        _state.update { it.copy(theme = mode) }
+        scope.launch { settings.setTheme(mode) }
     }
 
     /** Save a new server and/or token (blank token keeps the stored one), then connect. */
