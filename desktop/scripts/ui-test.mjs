@@ -196,6 +196,22 @@ await step('settings', async () => {
   await page.waitForSelector('.settings')
 })
 await shot('11-settings')
+await step('light theme', async () => {
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
+  await page.click('[role=radiogroup][aria-label="Theme"] [role=radio]:has-text("Light")')
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 })
+  await shot('19-light-settings')
+  await page.click('.rail-btn[aria-label="Now playing"]')
+  await shot('20-light-now-playing')
+  await page.click('.rail-btn[aria-label="Library"]')
+  await shot('21-light-library')
+  await page.click('.rail-btn[aria-label="Settings"]')
+  await page.click('[role=radiogroup][aria-label="Theme"] [role=radio]:has-text("Dark")')
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 3000 })
+  if ((await theme()) !== 'dark') throw new Error('dark theme did not apply')
+  await page.click('.rail-btn[aria-label="Now playing"]')
+})
+await shot('22-dark-now-playing')
 await step('mini player hides to tray and comes back as mini', async () => {
   const state = () => app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
