@@ -34,7 +34,6 @@ jobs:
       - name: Size budget (renderer)
         run: npm run size -- renderer
       - name: UI test against the demo server
-        if: runner.os == 'Windows'
         shell: bash
         run: |
           npm run mock > mock.log 2>&1 &

@@ -87,8 +87,10 @@ export function SettingsView() {
           <div>
             <div className="label">Media keys</div>
             <div className="desc">
-              Play/pause, next and previous keys control the selected player.
-              {keys?.enabled && keys.failed.length > 0 ? ` Another app holds: ${keys.failed.join(', ')}.` : ''}
+              {config.platform === 'darwin'
+                ? 'Media keys, headphone buttons and Control Center’s Now Playing control the selected player.'
+                : 'Play/pause, next and previous keys control the selected player.'}
+              {config.platform !== 'darwin' && keys?.enabled && keys.failed.length > 0 ? ` Another app holds: ${keys.failed.join(', ')}.` : ''}
             </div>
           </div>
           <Switch label="Media keys" on={s.mediaKeys} onChange={(v) => void update({ mediaKeys: v })} />

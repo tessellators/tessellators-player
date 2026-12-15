@@ -35,10 +35,13 @@ src/shared/      types and the network policy shared by main and renderer
 src/renderer/    React UI
   ma/client.ts   WebSocket client
   store.ts       zustand store: players, queues, providers, playback commands, events
+  macNowPlaying.ts  macOS media keys: media session (Now Playing) kept alive by a silent loop
   views/         Now playing, Search, Library, Detail, Queue, Settings, Setup
 mock/            demo Music Assistant server for development and screenshots
 scripts/         icon rendering, Playwright UI test
 ```
+
+Media keys: Windows registers them with `globalShortcut` in main. macOS would need the Accessibility permission for that, so the renderer runs a media session there instead (`navigator.mediaSession` plus a looping silent WAV, since Chromium only offers Now Playing while a media element plays); the keys, headphone buttons and Control Center then reach the app. Only one of the two is active per platform, so a key press never acts twice.
 
 Security choices: `contextIsolation`, `sandbox`, no `nodeIntegration`, a strict Content Security Policy in production, navigation blocked, external links opened in the system browser.
 

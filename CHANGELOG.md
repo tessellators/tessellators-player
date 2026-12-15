@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- macOS: media keys now control the selected player, without the Accessibility permission. The app now shows up in Control Center's Now Playing with track, artist and artwork, and headphone buttons work too.
+
 ### Build
 - Desktop dependencies are pinned to exact versions; CI reports `npm audit` findings without failing.
 - Android no longer builds the unused vendored Sendspin module.
