@@ -14,6 +14,8 @@ extraResources:
     to: resources
     filter: ["**/*"]
 asar: true
+# Chromium UI strings (menus, dialogs) only in English and German; the app itself is English.
+electronLanguages: [en-US, de]
 win:
   target:
     - target: nsis

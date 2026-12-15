@@ -26,6 +26,10 @@ The token is stored with Electron `safeStorage` in the app's user-data folder. F
 
 Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`, which builds the Windows installer and the macOS disk images (Apple silicon and Intel) and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. Neither platform is code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
 
+### Size budgets
+
+`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 320 kB, each installer 110 MB, Android release APK 10 MB. CI checks the renderer on every push; the release workflow checks the installers. React DOM alone is about 190 kB of the renderer, so watch what new code adds. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
+
 ## Android
 
 Requirements: JDK 21, the Android SDK with **platform 37.1** and **build-tools 37** (Android Studio installs these, or use the command-line tools and `sdkmanager "platforms/android-37.1" "build-tools/37.0.0"`).

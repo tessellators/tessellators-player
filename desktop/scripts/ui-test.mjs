@@ -226,3 +226,4 @@ await step('minimize to mini player', async () => {
 await shot('11-settings')
 console.log('errors:', JSON.stringify(errors, null, 1))
 await app.close()
+if (errors.length) process.exitCode = 1

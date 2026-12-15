@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Build
 - Desktop dependencies are pinned to exact versions; CI reports `npm audit` findings without failing.
 - Android no longer builds the unused vendored Sendspin module.
+- Desktop: smaller download. The interface code is minified (735 kB to 309 kB) and only the English and German Chromium language files ship.
+- Desktop: the playback position stops updating while the window is hidden.
+- Size budgets checked in CI and in the release build.
 
 ### Android (in development, not released yet)
 - Native Kotlin, Jetpack Compose and Media3; Material 3 expressive design with a colour scheme from the current cover.
