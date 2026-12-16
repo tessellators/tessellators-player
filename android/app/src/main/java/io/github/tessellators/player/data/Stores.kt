@@ -82,6 +82,7 @@ class SettingsStore(private val context: Context) {
     private val serverKey = stringPreferencesKey("server_url")
     private val playerKey = stringPreferencesKey("selected_player")
     private val themeKey = stringPreferencesKey("theme")
+    private val recentKey = stringPreferencesKey("recent_searches")
 
     suspend fun serverUrl(): String = context.prefs.data.first()[serverKey] ?: DEFAULT_SERVER
     suspend fun setServerUrl(url: String) = context.prefs.edit { it[serverKey] = url }
@@ -89,6 +90,12 @@ class SettingsStore(private val context: Context) {
     suspend fun setSelectedPlayer(id: String) = context.prefs.edit { it[playerKey] = id }
     suspend fun theme(): AppThemeMode = AppThemeMode.parse(context.prefs.data.first()[themeKey])
     suspend fun setTheme(mode: AppThemeMode) = context.prefs.edit { it[themeKey] = mode.key }
+    /** Last searches, one per line, only on this phone (app data is excluded from backups). */
+    suspend fun recentSearches(): List<String> =
+        context.prefs.data.first()[recentKey]?.split('\n')?.filter { it.isNotBlank() }?.take(8) ?: emptyList()
+    suspend fun setRecentSearches(list: List<String>) = context.prefs.edit {
+        if (list.isEmpty()) it.remove(recentKey) else it[recentKey] = list.joinToString("\n")
+    }
 
     companion object {
         /** No default: the server is found on the network or typed in by the user. */

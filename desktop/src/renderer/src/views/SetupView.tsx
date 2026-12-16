@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ExternalLink, KeyRound } from 'lucide-react'
 import { connect, useStore } from '../store'
 import { Spinner } from '../components/common'
+import { BrandMark } from '../components/BrandMark'
 
 export function SetupView({ onCancel }: { onCancel?: () => void }) {
   const config = useStore((s) => s.config)
@@ -89,7 +90,7 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
   return (
     <div className="setup">
       <form className="setup-card" onSubmit={submit}>
-        <div className="brand-mark" style={{ width: 44, height: 44, borderRadius: 14 }} />
+        <BrandMark size={44} />
         <h1>Connect to Music Assistant</h1>
         <p className="lead">The player needs your server address and a long-lived token. The token is encrypted on this PC.</p>
         <ol className="steps">

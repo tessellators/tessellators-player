@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, RefreshCw, Search as SearchIcon, X } from 'lucide-react'
-import { localProviderIds, ma, playMedia, rescanLocal, selectedQueue, useStore } from '../store'
+import { localProviderIds, ma, openDetail, playMedia, rescanLocal, selectedQueue, useStore, type DetailKind } from '../store'
 import type { MediaItem, PodcastEpisode, Track } from '../ma/types'
-import { Segmented, Spinner, useDebounced, useMenu } from '../components/common'
+import { pickImage } from '../ma/media'
+import { Art, Segmented, Spinner, useDebounced, useMenu } from '../components/common'
 import { MediaCard, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
 import { EpisodeRow, episodeMenu } from '../components/episodes'
 import { DetailPage } from './DetailView'
@@ -167,6 +168,7 @@ export function LibraryView({ active }: { active: boolean }) {
           </button>
         )}
       </div>
+      <RecentlyPlayed active={active} />
       <div className="lib-bar">
         <div className="tabs" role="tablist">
           {TABS.map(([t, label]) => (
@@ -239,5 +241,45 @@ export function LibraryView({ active }: { active: boolean }) {
       <div ref={sentinel} style={{ height: 1 }} />
       {menu.node}
     </div>
+  )
+}
+
+const OPENS: string[] = ['album', 'playlist', 'artist', 'podcast']
+
+/** What you started lately, newest first: the fast way back (#49). Reloads each time Library opens. */
+function RecentlyPlayed({ active }: { active: boolean }) {
+  const status = useStore((s) => s.status)
+  const [items, setItems] = useState<MediaItem[]>([])
+  useEffect(() => {
+    const c = ma()
+    if (!active || !c || status !== 'connected') return
+    c.call<MediaItem[]>('music/recently_played_items', {
+      limit: 16,
+      media_types: ['album', 'playlist', 'artist', 'track', 'radio', 'podcast'],
+      // what the user started (an album, not each of its tracks), finished or not
+      user_initiated_only: true,
+      fully_played_only: false
+    })
+      .then((l) => setItems((l ?? []).filter((x, i, a) => x.uri && a.findIndex((y) => y.uri === x.uri) === i).slice(0, 12)))
+      .catch(() => setItems([]))
+  }, [active, status])
+  if (!items.length) return null
+  return (
+    <section className="recent" aria-label="Recently played">
+      <h2 className="section">Recently played</h2>
+      <div className="recent-row">
+        {items.map((it) => (
+          <button
+            key={it.uri}
+            className={`recent-item${it.media_type === 'artist' ? ' round' : ''}`}
+            title={it.name}
+            onClick={() => (OPENS.includes(it.media_type) ? openDetail({ kind: it.media_type as DetailKind, item: it }, 'library') : void playMedia(it.uri, 'play'))}
+          >
+            <Art image={pickImage(it)} size={160} kind={it.media_type} />
+            <span>{it.name}</span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }

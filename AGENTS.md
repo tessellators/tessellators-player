@@ -33,7 +33,7 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 The app stays small and the work stays cheap, without trading away quality or security.
 
 **App weight**
-- Budgets (enforced in CI, #14): renderer JS ≤ 320 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
+- Budgets (enforced in CI, #14): renderer JS ≤ 330 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
 - Prefer platform APIs over packages (Electron `net.fetch`, `nativeTheme`, `navigator.mediaSession`; Android framework and Media3). Add a dependency only when it replaces substantial or security-sensitive code; pin it exactly and record its licence.
 - Icons as named `lucide-react` imports. No UI kits, CSS frameworks, extra state or utility libraries.
 - A hidden window does no work beyond WebSocket events: no polling, timers or animations.
@@ -52,7 +52,7 @@ The app stays small and the work stays cheap, without trading away quality or se
 
 ## Build and test
 
-Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run mock` + `npm run test:ui` (31 Playwright steps, run once per fresh mock start), `npm run dist:win`.
+Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
 
 Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 
@@ -60,9 +60,11 @@ Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat 
 
 Windows, macOS and Android from one tag.
 
-1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = X*10000 + Y*100 + Z).
-2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z] - YYYY-MM-DD`); the release notes are taken from that section.
-3. Push the tag `vX.Y.Z`. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised) and `Tessellators-Player-X.Y.Z.apk` (Android, signed from the four `ANDROID_*` repository secrets; the job fails on a tag without them), writes `SHA256SUMS.txt` and opens a **draft** release with the APK certificate SHA-256.
+Versions follow SemVer (#40): stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no number; a fixed beta gets a new patch number). First stable is `1.0.0`. Tag, release title and CHANGELOG heading are the same version.
+
+1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z[-beta] --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = (X*10000 + Y*100 + Z) * 10, + 9 for stable, so a beta sorts before its stable release; `versionName` keeps `-beta`).
+2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z-beta] - YYYY-MM-DD`); the release notes are taken from that section.
+3. Push the tag `vX.Y.Z` or `vX.Y.Z-beta`. The release title is the tag. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised) and `Tessellators-Player-X.Y.Z.apk` (Android, signed from the four `ANDROID_*` repository secrets; the job fails on a tag without them), writes `SHA256SUMS.txt` and opens a **draft** release with the APK certificate SHA-256.
 4. Check the draft, then publish it.
 
 ## Roadmap (in order)

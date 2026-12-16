@@ -86,14 +86,14 @@ export interface DeskApi {
   mediaKeyStatus(): Promise<MediaKeyStatus>
   /** TCP reachability of the server: null when it answers, else the error code (EHOSTUNREACH, …) */
   probeServer(serverUrl: string): Promise<string | null>
+  /** The address to connect to: a `.local` name becomes the IPv4 address that answers (#42) */
+  resolveServer(serverUrl: string): Promise<string>
   /** macOS: System Settings > Privacy & Security > Local Network */
   openLocalNetworkSettings(): Promise<void>
 
   minimize(): void
   toggleMaximize(): void
   close(): void
-  /** Hide the window; the tray icon shows it again in the same mode */
-  hideToTray(): void
   setMini(mini: boolean): void
   setPinned(pinned: boolean): void
   getWindowState(): Promise<WindowState>

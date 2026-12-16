@@ -3,7 +3,7 @@ import { go, openDetail, queueOps, useStore } from '../store'
 import { fmtTime, itemSubtitle, pickImage } from '../ma/media'
 import type { MediaItem } from '../ma/types'
 import { Art } from '../components/common'
-import { PowerButton, SeekBar, Transport, VolumeControl, useNowPlaying } from '../components/player'
+import { LikeButton, PowerButton, SeekBar, Transport, VolumeControl, useNowPlaying } from '../components/player'
 import { SourceChips } from '../components/media'
 
 export function NowPlayingView() {
@@ -32,8 +32,11 @@ export function NowPlayingView() {
           <Art url={np.imageUrl} />
         </div>
         <div className="now-meta">
-          <div className="now-title" title={np.title ?? ''}>
-            {np.title ?? 'Nothing playing'}
+          <div className="now-title-row">
+            <div className="now-title" title={np.title ?? ''}>
+              {np.title ?? 'Nothing playing'}
+            </div>
+            <LikeButton item={np.track} />
           </div>
           <div className="now-artist">
             {podcastItem?.uri ? (

@@ -1,15 +1,21 @@
-import { ListEnd, ListPlus, MoreHorizontal, Play, Radio, Disc3, Mic2 } from 'lucide-react'
-import { openDetail, playMedia, useStore, type DetailKind } from '../store'
+import { Heart, ListEnd, ListPlus, MoreHorizontal, Play, Radio, Disc3, Mic2 } from 'lucide-react'
+import { isFav, openDetail, playMedia, toggleFavorite, useStore, type DetailKind } from '../store'
 import { artistNames, fmtTime, pickImage, sourceDomains } from '../ma/media'
 import type { Album, MediaItem, Podcast, Track } from '../ma/types'
 import { Art, Eq, type MenuItem } from './common'
+
+function favItem(item: MediaItem): MenuItem {
+  const on = isFav(item)
+  return { label: on ? 'Remove from favourites' : 'Add to favourites', icon: <Heart size={15} fill={on ? 'currentColor' : 'none'} />, onClick: () => void toggleFavorite(item) }
+}
 
 export function trackMenu(t: Track, ctx?: { container?: MediaItem }): MenuItem[] {
   const items: MenuItem[] = [
     { label: 'Play now', icon: <Play size={15} />, onClick: () => void playMedia(t.uri, 'play') },
     { label: 'Play next', icon: <ListPlus size={15} />, onClick: () => void playMedia(t.uri, 'next') },
     { label: 'Add to queue', icon: <ListEnd size={15} />, onClick: () => void playMedia(t.uri, 'add') },
-    { label: 'Start radio from this track', icon: <Radio size={15} />, onClick: () => void playMedia(t.uri, 'replace', { radio_mode: true }), divider: true }
+    { label: 'Start radio from this track', icon: <Radio size={15} />, onClick: () => void playMedia(t.uri, 'replace', { radio_mode: true }), divider: true },
+    favItem(t)
   ]
   const album = t.album as Album | undefined
   if (album?.uri && ctx?.container?.uri !== album.uri) {
@@ -26,14 +32,16 @@ export function containerMenu(item: MediaItem): MenuItem[] {
   if (item.media_type === 'podcast') {
     return [
       { label: 'Continue listening', icon: <Play size={15} />, onClick: () => void playMedia(item.uri, 'play') },
-      { label: 'Open episodes', icon: <ListEnd size={15} />, onClick: () => openDetail({ kind: 'podcast', item }) }
+      { label: 'Open episodes', icon: <ListEnd size={15} />, onClick: () => openDetail({ kind: 'podcast', item }) },
+      { ...favItem(item), divider: true }
     ]
   }
   return [
     { label: 'Play now', icon: <Play size={15} />, onClick: () => void playMedia(item.uri, 'replace') },
     { label: 'Play next', icon: <ListPlus size={15} />, onClick: () => void playMedia(item.uri, 'next') },
     { label: 'Add to queue', icon: <ListEnd size={15} />, onClick: () => void playMedia(item.uri, 'add') },
-    { label: 'Start radio', icon: <Radio size={15} />, onClick: () => void playMedia(item.uri, 'replace', { radio_mode: true }), divider: true }
+    { label: 'Start radio', icon: <Radio size={15} />, onClick: () => void playMedia(item.uri, 'replace', { radio_mode: true }), divider: true },
+    favItem(item)
   ]
 }
 
@@ -89,7 +97,7 @@ export function TrackRow({
       <div className="row-main">
         <div className="row-title" title={t.name}>
           {t.name}
-          {t.version ? <span style={{ color: 'var(--text-3)' }}> ({t.version})</span> : null}
+          {t.version?.trim() ? <span style={{ color: 'var(--text-3)' }}> ({t.version.trim()})</span> : null}
           {showSource && <SourceChips item={t} />}
         </div>
         <div className="row-sub">{artistNames(t)}</div>

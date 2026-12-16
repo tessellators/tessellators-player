@@ -10,11 +10,14 @@ plugins {
 // file named in KEYSTORE_PROPERTIES (the release workflow writes it to the runner's temp folder).
 // Without either, release builds are unsigned.
 val signingFile = System.getenv("KEYSTORE_PROPERTIES")?.let { file(it) } ?: rootProject.file("keystore.properties")
-// One version for all apps: desktop/package.json. versionCode = major*10000 + minor*100 + patch.
-val appVersion = Regex("\"version\"\\s*:\\s*\"(\\d+)\\.(\\d+)\\.(\\d+)\"")
+// One version for all apps: desktop/package.json, "X.Y.Z" or a beta "X.Y.Z-beta" (#40).
+// versionCode = (X*10000 + Y*100 + Z) * 10, plus 9 for a stable release: a beta sorts below its
+// stable release, and every code is above v0.2.0's 200, so updates install over it.
+val appVersion = Regex("\"version\"\\s*:\\s*\"(\\d+)\\.(\\d+)\\.(\\d+)(-beta)?\"")
     .find(rootProject.file("../desktop/package.json").readText())
-    ?: error("no x.y.z version in desktop/package.json")
-val (vMajor, vMinor, vPatch) = appVersion.destructured.toList().map { it.toInt() }
+    ?: error("no x.y.z or x.y.z-beta version in desktop/package.json")
+val (vMajor, vMinor, vPatch) = appVersion.groupValues.subList(1, 4).map { it.toInt() }
+val vBeta = appVersion.groupValues[4].isNotEmpty()
 
 val signing = Properties().apply { if (signingFile.exists()) signingFile.inputStream().use { load(it) } }
 
@@ -28,8 +31,8 @@ android {
         applicationId = "io.github.tessellators.player"
         minSdk = 33
         targetSdk = 37
-        versionCode = vMajor * 10000 + vMinor * 100 + vPatch
-        versionName = "$vMajor.$vMinor.$vPatch"
+        versionCode = (vMajor * 10000 + vMinor * 100 + vPatch) * 10 + if (vBeta) 0 else 9
+        versionName = "$vMajor.$vMinor.$vPatch" + if (vBeta) "-beta" else ""
     }
 
     signingConfigs {

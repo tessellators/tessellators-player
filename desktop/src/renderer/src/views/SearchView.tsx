@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Play, Search as SearchIcon, X } from 'lucide-react'
-import { ma, openDetail, playMedia, useStore, type DetailKind } from '../store'
+import { History, Play, Search as SearchIcon, X } from 'lucide-react'
+import { ma, openDetail, playMedia, rememberSearch, saveRecent, setSearch, useStore, type DetailKind, type SearchKind } from '../store'
 import { artistNames, pickImage, sourceOptions } from '../ma/media'
+import { pickTop, rankResults } from '../ma/rank'
 import type { MediaItem, SearchResults, Track } from '../ma/types'
 import { Art, Spinner, useDebounced, useMenu } from '../components/common'
 import { MediaCard, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
 import { DetailPage } from './DetailView'
 
-type Kind = 'all' | 'track' | 'album' | 'artist' | 'playlist' | 'podcast'
-const KINDS: Array<[Kind, string]> = [
+const KINDS: Array<[SearchKind, string]> = [
   ['all', 'All'],
   ['track', 'Tracks'],
   ['album', 'Albums'],
@@ -21,13 +21,15 @@ export function SearchView({ active }: { active: boolean }) {
   const details = useStore((s) => s.details.search)
   const status = useStore((s) => s.status)
   const providers = useStore((s) => s.providers)
-  const [q, setQ] = useState('')
-  const [kind, setKind] = useState<Kind>('all')
-  const [source, setSource] = useState<string>('all')
-  const [res, setRes] = useState<SearchResults | null>(null)
+  const hasRecent = useStore((s) => s.recent.length > 0)
+  // kept in the store so the search survives view changes and the mini player (#36)
+  const { q, kind, source, res } = useStore((s) => s.search)
+  const setQ = (v: string) => setSearch({ q: v })
+  const setKind = (v: SearchKind) => setSearch({ kind: v })
+  const setSource = (v: string) => setSearch({ source: v })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const query = useDebounced(q.trim(), 350)
+  const query = useDebounced(q.trim(), 250)
   const input = useRef<HTMLInputElement>(null)
   const seq = useRef(0)
   const menu = useMenu()
@@ -46,25 +48,29 @@ export function SearchView({ active }: { active: boolean }) {
 
   useEffect(() => {
     const c = ma()
+    const key = `${kind}|${source}|${query}`
     if (!query || !c || status !== 'connected') {
-      setRes(null)
+      if (!query) setSearch({ res: null, key: '' })
       setLoading(false)
       setError(null)
       return
     }
+    // back from another view or the mini player: the results are still here
+    if (key === useStore.getState().search.key) return
     const my = ++seq.current
     setLoading(true)
     setError(null)
     const args: Record<string, unknown> = {
       search_query: query,
       media_types: kind === 'all' ? ['artist', 'album', 'track', 'playlist', 'podcast'] : [kind],
-      limit: kind === 'all' ? 25 : 60
+      limit: kind === 'all' ? 25 : 50
     }
     if (source === 'library') args.library_only = true
     else if (source !== 'all') args.providers = [source]
     c.call<SearchResults>('music/search', args, 45000)
       .then((r) => {
-        if (my === seq.current) setRes(r)
+        // the last results stay on screen until these replace them
+        if (my === seq.current) setSearch({ res: r ? rankResults(r, query) : null, key })
       })
       .catch((e: Error) => {
         if (my === seq.current) setError(e.message)
@@ -84,7 +90,7 @@ export function SearchView({ active }: { active: boolean }) {
   const playlists = res?.playlists ?? []
   const podcasts = res?.podcasts ?? []
   const total = tracks.length + albums.length + artists.length + playlists.length + podcasts.length
-  const top = pickTop(query, res)
+  const top = pickTop(res, query)
 
   return (
     <div className="view-inner">
@@ -97,6 +103,7 @@ export function SearchView({ active }: { active: boolean }) {
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') setQ('')
+              else if (e.key === 'Enter') rememberSearch()
             }}
             placeholder="Search tracks, albums, artists and playlists"
             spellCheck={false}
@@ -132,7 +139,9 @@ export function SearchView({ active }: { active: boolean }) {
 
       {error && <div className="error-box">Search failed: {error}</div>}
 
-      {!query && (
+      {!query && <RecentSearches onPick={(r) => { setQ(r); input.current?.focus() }} />}
+
+      {!query && !hasRecent && (
         <div className="empty">
           <SearchIcon size={56} />
           <div className="big">Search everything</div>
@@ -208,24 +217,6 @@ function Section({ title, items, onMenu }: { title: string; items: MediaItem[]; 
   )
 }
 
-function pickTop(query: string, res: SearchResults | null): MediaItem | null {
-  if (!res) return null
-  const q = query.toLowerCase()
-  const exact = (list: MediaItem[]) => list.find((i) => i.name.toLowerCase() === q)
-  return (
-    exact(res.artists ?? []) ??
-    exact(res.albums ?? []) ??
-    exact(res.playlists ?? []) ??
-    exact(res.podcasts ?? []) ??
-    exact(res.tracks ?? []) ??
-    res.artists?.[0] ??
-    res.tracks?.[0] ??
-    res.albums?.[0] ??
-    res.playlists?.[0] ??
-    null
-  )
-}
-
 function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEvent) => void }) {
   const isTrack = item.media_type === 'track'
   const kindLabel = { artist: 'Artist', album: 'Album', playlist: 'Playlist', track: 'Track', podcast: 'Podcast' }[item.media_type] ?? ''
@@ -266,5 +257,32 @@ function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEve
         <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
       </button>
     </div>
+  )
+}
+
+/** The last searches under the empty field, only on this device (#37). */
+function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
+  const recent = useStore((s) => s.recent)
+  if (!recent.length) return null
+  return (
+    <section className="recent-searches" aria-label="Recent searches">
+      <div className="head">
+        <h2 className="section">Recent searches</h2>
+        <button className="link" onClick={() => saveRecent([])}>
+          Clear all
+        </button>
+      </div>
+      {recent.map((r) => (
+        <div key={r} className="recent-q">
+          <button onClick={() => onPick(r)}>
+            <History size={16} style={{ opacity: 0.6, flex: 'none' }} />
+            {r}
+          </button>
+          <button className="icon-btn" title={`Remove “${r}”`} onClick={() => saveRecent(recent.filter((x) => x !== r))}>
+            <X size={16} />
+          </button>
+        </div>
+      ))}
+    </section>
   )
 }

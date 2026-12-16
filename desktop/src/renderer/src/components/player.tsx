@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRightToLine, ChevronDown, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
-import { ma, playback, selectPlayer, selectedPlayer, selectedQueue, useStore, visiblePlayers } from '../store'
+import { ArrowRightToLine, Check, ChevronDown, Heart, Plus, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { isFav, ma, playback, selectPlayer, selectedPlayer, selectedQueue, toggleFavorite, useStore, visiblePlayers } from '../store'
 import { artistNames, fmtTime, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
 import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, PodcastEpisode, QueueItem, Track } from '../ma/types'
 import { Slider, useTicker } from './common'
@@ -134,6 +134,18 @@ export function Transport({ np, size = 'full' }: { np: NowPlaying; size?: 'full'
   )
 }
 
+/** Heart for the current track (#49). Episodes have their own Starred list in Pocket Casts. */
+export function LikeButton({ item, size = 20 }: { item: MediaItem | null; size?: number }) {
+  const favs = useStore((s) => s.favs)
+  if (!item?.uri || item.media_type === 'podcast_episode') return null
+  const on = isFav(item, favs)
+  return (
+    <button className={`icon-btn like${on ? ' on' : ''}`} aria-pressed={on} title={on ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void toggleFavorite(item)}>
+      <Heart size={size} fill={on ? 'currentColor' : 'none'} />
+    </button>
+  )
+}
+
 export function SeekBar({ np }: { np: NowPlaying }) {
   const [preview, setPreview] = useState<number | null>(null)
   const shown = preview ?? np.elapsed
@@ -210,8 +222,8 @@ export function PlayerPicker() {
   const [confirm, setConfirm] = useState<string | null>(null)
   const sourceQueue = selectedQueue()
   const canMoveFrom = !!sourceQueue && sourceQueue.items > 0 && sourceQueue.current_item != null
-  // only players MA says can sync with this one, and that are reachable
-  const groupable = list.filter((p) => p.player_id !== selectedId && p.available && !!current?.can_group_with?.includes(p.player_id))
+  // only players MA says can sync with this one, and that are reachable (same rule as MA's own UI)
+  const canJoin = (p: Player) => p.player_id !== selectedId && p.available && !!current?.can_group_with?.includes(p.player_id)
   useEffect(() => {
     if (!open) setConfirm(null)
   }, [open])
@@ -245,7 +257,8 @@ export function PlayerPicker() {
           {list.length === 0 && <div style={{ padding: 14, color: 'var(--text-3)' }}>No players found.</div>}
           {list.map((p) => {
             const busy = p.playback_state === 'playing' || p.playback_state === 'paused'
-            const canMove = canMoveFrom && p.player_id !== selectedId && p.available && !current?.group_members?.includes(p.player_id)
+            const joined = !!current?.group_members?.includes(p.player_id)
+            const canMove = canMoveFrom && p.player_id !== selectedId && p.available && !joined
             return (
               <div key={p.player_id} className="picker-row">
                 <button
@@ -264,6 +277,7 @@ export function PlayerPicker() {
                   </div>
                   {p.group_members?.length > 1 && <span className="badge">Group</span>}
                 </button>
+                <div className="picker-actions">
                 {canMove && (
                   <button
                     className={`move-btn${confirm === p.player_id ? ' confirm' : ''}`}
@@ -279,24 +293,21 @@ export function PlayerPicker() {
                     {confirm === p.player_id ? 'Replace?' : busy ? 'Replace' : 'Move here'}
                   </button>
                 )}
+                {canJoin(p) && (
+                  <button
+                    className={`join-btn${joined ? ' on' : ''}`}
+                    aria-pressed={joined}
+                    title={joined ? `Stop playing on ${p.name}` : `Also play on ${p.name}, in sync. Mixed speaker types can drift.`}
+                    onClick={() => playback.setMember(p.player_id, !joined)}
+                  >
+                    {joined ? <Check size={14} /> : <Plus size={14} />}
+                    {joined ? 'Joined' : 'Join'}
+                  </button>
+                )}
+                </div>
               </div>
             )
           })}
-          {groupable.length > 0 && (
-            <div className="also-play">
-              <div className="popover-title">Also play on</div>
-              {groupable.map((p) => {
-                const on = !!current?.group_members?.includes(p.player_id)
-                return (
-                  <label key={p.player_id} className="also-row">
-                    <input type="checkbox" checked={on} onChange={(e) => playback.setMember(p.player_id, e.target.checked)} />
-                    <span>{p.name}</span>
-                  </label>
-                )
-              })}
-              <div className="also-hint">Sync between different speaker types can drift; that's down to the speakers.</div>
-            </div>
-          )}
         </div>
       )}
     </div>

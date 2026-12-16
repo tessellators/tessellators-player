@@ -80,12 +80,47 @@ await step('play/pause toggles', async () => {
   const after = await page.locator('.t-play').first().innerHTML()
   if (before === after) throw new Error('icon did not change')
 })
-await step('next track', async () => {
+await step('buttons flip at once, before MA answers', async () => {
+  // the demo server answers player commands after ~0.5 s
+  const shuffle = page.locator('.now .t-btn[aria-pressed]').first()
+  const before = await shuffle.getAttribute('aria-pressed')
+  await shuffle.click()
+  await page.waitForTimeout(120)
+  if ((await shuffle.getAttribute('aria-pressed')) === before) throw new Error('shuffle waited for the server')
+  await page.waitForTimeout(900)
+  if ((await shuffle.getAttribute('aria-pressed')) === before) throw new Error('shuffle fell back after the server answered')
+  await shuffle.click()
+  await page.waitForTimeout(900)
+})
+await step('next track, without falling back to the old one', async () => {
   const t1 = await page.textContent('.now-title')
   await page.click('button[title^="Next"]')
-  await page.waitForTimeout(800)
-  const t2 = await page.textContent('.now-title')
-  if (t1 === t2) throw new Error('title did not change')
+  // the demo server reports new -> old -> new, like a buffering speaker
+  let changed = false
+  for (let i = 0; i < 30; i++) {
+    await page.waitForTimeout(50)
+    const t = await page.textContent('.now-title')
+    if (t !== t1) changed = true
+    else if (changed) throw new Error('title fell back to the previous track')
+  }
+  if (!changed) throw new Error('title did not change')
+})
+await step('like the current track', async () => {
+  const like = page.locator('.now-title-row .like')
+  await like.click()
+  await page.waitForSelector('.now-title-row .like[aria-pressed="true"]', { timeout: 1000 })
+  await page.waitForSelector('.toast:has-text("Added to favourites")', { timeout: 4000 })
+  await shot('30-liked')
+  await like.click()
+  await page.waitForSelector('.now-title-row .like[aria-pressed="false"]', { timeout: 4000 })
+})
+await step('? lists the keyboard shortcuts', async () => {
+  await page.locator('body').click({ position: { x: 5, y: 300 } }).catch(() => undefined)
+  await page.keyboard.press('Shift+Slash')
+  await page.waitForSelector('.shortcuts [role=dialog]', { timeout: 2000 })
+  await shot('31-shortcuts')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.shortcuts', { state: 'detached', timeout: 2000 })
 })
 await step('player picker', async () => {
   await page.click('.picker-pill')
@@ -104,11 +139,52 @@ await step('search filter tracks', async () => {
   await page.waitForSelector('.view:not(.hidden) .row', { timeout: 6000 })
 })
 await shot('06-search-tracks')
-await step('library', async () => {
+await step('search ranks what you mean', async () => {
+  // a partial title, and words from the middle: the original first, karaoke and look-alikes after
+  for (const q of ['waiting for the ra', 'for the rain']) {
+    await page.fill('.search-box input', q)
+    await page.waitForTimeout(900)
+    const first = (await page.locator('.view:not(.hidden) .row .row-title').first().getAttribute('title')) ?? ''
+    if (first !== 'Waiting For The Rain') throw new Error(`"${q}" ranked first: ${first}`)
+  }
+  await page.fill('.search-box input', 'rain')
+  await page.waitForTimeout(900)
+  const first = (await page.locator('.view:not(.hidden) .row .row-title').first().getAttribute('title')) ?? ''
+  if (first !== 'Rain') throw new Error('exact title not first: ' + first)
+  await page.fill('.search-box input', 'neon')
+  await page.click('.chip:has-text("All")')
+  await page.waitForSelector('.top-card', { timeout: 6000 })
+})
+await step('recent searches: kept on Enter, removable, clear all', async () => {
+  await page.fill('.search-box input', 'neon')
+  await page.press('.search-box input', 'Enter')
+  await page.fill('.search-box input', 'velvet')
+  await page.press('.search-box input', 'Enter')
+  await page.fill('.search-box input', '')
+  await page.waitForSelector('.recent-q', { timeout: 3000 })
+  const list = await page.locator('.recent-q > button:first-of-type').allTextContents()
+  if (list.join('|') !== 'velvet|neon') throw new Error('recent ' + list.join('|'))
+  await shot('32-recent-searches')
+  await page.click('.recent-q:has-text("velvet") button[title^="Remove"]')
+  await page.click('.recent-q:has-text("neon") > button:first-of-type')
+  if ((await page.inputValue('.search-box input')) !== 'neon') throw new Error('tapping a recent search did not fill the field')
+  await page.waitForSelector('.top-card', { timeout: 6000 })
+  await page.fill('.search-box input', '')
+  await page.click('.recent-searches button:has-text("Clear all")')
+  await page.waitForSelector('.recent-searches', { state: 'detached', timeout: 2000 })
+  await page.fill('.search-box input', 'neon')
+  await page.waitForSelector('.top-card', { timeout: 6000 })
+})
+await step('library (search stays until the app closes)', async () => {
   await page.click('.rail-btn[aria-label="Library"]')
   await page.waitForSelector('.view:not(.hidden) .card', { timeout: 6000 })
   await page.click('.tab:has-text("Albums")')
   await page.waitForTimeout(800)
+})
+await step('recently played row', async () => {
+  await page.waitForSelector('.recent-item', { timeout: 4000 })
+  const first = await page.locator('.recent-item').first().getAttribute('title')
+  if (!first) throw new Error('no recent items')
 })
 await shot('07-library-albums')
 await step('album detail + play track', async () => {
@@ -117,6 +193,18 @@ await step('album detail + play track', async () => {
   await page.waitForSelector('.view:not(.hidden) .row')
   await page.locator('.view:not(.hidden) .row').nth(3).dblclick()
   await page.waitForSelector('.toast', { timeout: 4000 })
+})
+await step('recently played starts with what was just played', async () => {
+  const album = (await page.locator('.view:not(.hidden) .detail-title').textContent())?.trim()
+  await page.click('.view:not(.hidden) .detail-actions .btn.primary')
+  await page.waitForTimeout(500)
+  await page.click('.rail-btn[aria-label="Library"]')
+  await page.click('.rail-btn[aria-label="Library"]')
+  await page.click('.rail-btn[aria-label="Now playing"]')
+  await page.click('.rail-btn[aria-label="Library"]')
+  await page.waitForFunction((a) => document.querySelector('.view:not(.hidden) .recent-item')?.getAttribute('title') === a, album, { timeout: 4000 })
+  await page.locator('.view:not(.hidden) .card').nth(2).click()
+  await page.waitForSelector('.view:not(.hidden) .detail-title')
 })
 await shot('08-album-detail')
 await step('context menu', async () => {
@@ -201,6 +289,18 @@ await step('queue', async () => {
   await page.click('.rail-btn[aria-label="Queue"]')
   await page.waitForSelector('.view:not(.hidden) .row.current')
 })
+await step('keep the music going', async () => {
+  const chip = page.locator('.view:not(.hidden) button:has-text("Keep the music going")')
+  await chip.click()
+  await page.waitForTimeout(120)
+  if ((await chip.getAttribute('aria-pressed')) !== 'true') throw new Error('toggle waited for the server')
+  await page.waitForTimeout(900)
+  if ((await chip.getAttribute('aria-pressed')) !== 'true') throw new Error('toggle fell back')
+  await shot('33-keep-going')
+  await chip.click()
+  await page.waitForTimeout(900)
+  if ((await chip.getAttribute('aria-pressed')) !== 'false') throw new Error('toggle did not switch off')
+})
 await shot('10-queue')
 await step('queue move down', async () => {
   const rows = page.locator('.view:not(.hidden) .row')
@@ -234,24 +334,27 @@ await step('light theme', async () => {
   await page.click('.rail-btn[aria-label="Now playing"]')
 })
 await shot('22-dark-now-playing')
-await step('mini player hides to tray and comes back as mini', async () => {
+await step('mini player minimises like any window', async () => {
   const state = () => app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows()[0]
-    return { visible: w.isVisible(), bounds: w.getBounds() }
+    return { minimized: w.isMinimized(), bounds: w.getBounds() }
   })
+  // a search to find again after the mini player round trip (#36)
+  await page.click('.rail-btn[aria-label^="Search"]')
+  await page.fill('.search-box input', 'neon')
+  await page.waitForSelector('.view:not(.hidden) .top-card', { timeout: 6000 })
   await page.evaluate(() => window.desk.setMini(true))
   await page.waitForSelector('.mini', { timeout: 5000 })
   await page.hover('.mini')
-  await shot('17-mini-hide-button')
+  await shot('17-mini-minimise-button')
   const before = await state()
-  await page.click('.mini-win button[title^="Hide to"]')
-  await page.waitForTimeout(400)
-  if ((await state()).visible) throw new Error('mini window still visible')
-  // what the tray icon click does
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].show())
+  await page.click('.mini-win button[title="Minimize"]')
+  await page.waitForTimeout(500)
+  if (!(await state()).minimized) throw new Error('mini window not minimised')
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore())
   await page.waitForTimeout(400)
   const after = await state()
-  if (!after.visible || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
+  if (after.minimized || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
   if (after.bounds.x !== before.bounds.x || after.bounds.y !== before.bounds.y) throw new Error('mini moved: ' + JSON.stringify([before.bounds, after.bounds]))
   await page.hover('.mini')
   await page.click('.mini-win button[title^="Mini player stays on top"]')
@@ -260,6 +363,10 @@ await step('mini player hides to tray and comes back as mini', async () => {
   await shot('18-mini-unpinned')
   await page.click('.mini-win button[title^="Keep mini player on top"]')
   await page.evaluate(() => window.desk.setMini(false))
+  // the search from before survives the mini player round trip (#36)
+  await page.click('.rail-btn[aria-label^="Search"]')
+  if ((await page.inputValue('.search-box input')) !== 'neon') throw new Error('search text lost')
+  await page.waitForSelector('.view:not(.hidden) .top-card', { timeout: 3000 })
 })
 await step('mini mode', async () => {
   await page.click('.rail-btn[aria-label="Now playing"]')
@@ -307,7 +414,7 @@ await step('minimize to mini player', async () => {
   await page.click('button[aria-label="Minimize to mini player"]')
 })
 await shot('11-settings')
-await step('move here and also play on', async () => {
+await step('move here and join', async () => {
   await page.click('.rail-btn[aria-label="Now playing"]')
   const title = (await page.textContent('.now-title'))?.trim()
   const selected = () => page.evaluate(async () => (await window.desk.getConfig()).settings.selectedPlayerId)
@@ -321,17 +428,19 @@ await step('move here and also play on', async () => {
   await page.waitForFunction(() => document.querySelector('.picker-pill .name')?.textContent === 'Living Room', null, { timeout: 5000 })
   if ((await page.textContent('.now-title'))?.trim() !== title) throw new Error('track did not move along')
   if ((await selected()) !== 'kitchen') throw new Error('target not selected')
-  // Living Room (Sonos) can sync with Office (Sonos), not with Studio
+  // Living Room (Sonos) can sync with Office (Sonos), not with Studio: a Join toggle on Office's own row (#31)
   await page.click('.picker-pill')
-  await page.waitForSelector('.also-row:has-text("Office")')
-  if (await page.isVisible('.also-row:has-text("Studio")')) throw new Error('offered a player that cannot be grouped')
-  await page.click('.also-row:has-text("Office") input')
-  await page.waitForTimeout(400)
-  if (!(await page.isChecked('.also-row:has-text("Office") input'))) throw new Error('Office did not join')
-  await shot('24-also-play-on')
-  await page.click('.also-row:has-text("Office") input')
-  await page.waitForTimeout(400)
-  if (await page.isChecked('.also-row:has-text("Office") input')) throw new Error('Office did not leave')
+  await page.waitForSelector('.picker-row:has-text("Office") .join-btn', { state: 'attached' })
+  if (await page.locator('.picker-row:has-text("Studio") .join-btn').count()) throw new Error('offered a player that cannot be grouped')
+  await page.click('.picker-row:has-text("Office") .join-btn')
+  await page.waitForTimeout(150)
+  if ((await page.getAttribute('.picker-row:has-text("Office") .join-btn', 'aria-pressed')) !== 'true') throw new Error('Office did not join at once')
+  await page.waitForTimeout(900)
+  if ((await page.getAttribute('.picker-row:has-text("Office") .join-btn', 'aria-pressed')) !== 'true') throw new Error('Office did not stay joined')
+  await shot('24-join-speaker')
+  await page.click('.picker-row:has-text("Office") .join-btn')
+  await page.waitForTimeout(900)
+  if ((await page.getAttribute('.picker-row:has-text("Office") .join-btn', 'aria-pressed')) !== 'false') throw new Error('Office did not leave')
   await page.keyboard.press('Escape')
 })
 await step('check now finds an update; skip hides it', async () => {

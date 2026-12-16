@@ -5,9 +5,9 @@
 **A light, intentional player and remote for [Music Assistant](https://music-assistant.io).**
 Browse music and podcasts fluidly, pick a speaker, and keep a small player on top of your work.
 
-Windows, macOS and Android · Free and open source (Apache-2.0)
+**Beta** · Windows, macOS and Android · Free and open source (Apache-2.0)
 
-[**Download**](../../releases/latest) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
+[**Download**](../../releases/latest) · [Give feedback](../../issues/new?template=beta_feedback.yml) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
 
 <img src="docs/screenshots/desktop-now-playing.webp" alt="Desktop app: now playing" width="780">
 
@@ -18,6 +18,9 @@ Windows, macOS and Android · Free and open source (Apache-2.0)
 <sub>Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.</sub>
 
 </div>
+
+> [!NOTE]
+> **Beta.** The app works day to day, but it is new and has only been used on a few setups so far. Expect rough edges, and please tell us what you notice: [give feedback](../../issues/new?template=beta_feedback.yml), even if it is just a first impression.
 
 > [!IMPORTANT]
 > **Built with agentic coding assistance.** Most of this code was written with an AI coding assistant, directed and reviewed by a human. It has been tested, but it may still contain errors, rough edges and security issues that nobody has noticed yet. Please read the code before you trust it with your network, report what you find, and use it at your own risk. The software is provided **as is, without warranty of any kind**, and the authors accept **no liability** for any damage or loss arising from its use. See [Disclaimer](#disclaimer).
@@ -60,22 +63,23 @@ The two work side by side against the same server, so you can use both.
 - A format line with codec, bit depth and sample rate; hi-res is shown in gold.
 - Choose the speaker and set its volume, or see that it is fixed for bit-perfect playback.
 - Move what is playing to another speaker in one click, at the same track and position, or tick more speakers to play along in sync.
-- Queue: play now, play next, move, remove, clear.
+- Like the current track with the heart, or any album, playlist, artist or track from its menu.
+- Queue: play now, play next, move, remove, clear, and Keep the music going: when the queue ends, Music Assistant adds similar tracks.
 - Light, dark or follow the system, on desktop and Android.
 - Optional daily check for new versions; nothing is downloaded or installed ([details](#update-check-opt-in)).
 
 **Browsing**
-- Search across all your Music Assistant sources at once.
-- Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites.
+- Search across all your Music Assistant sources at once, with your recent searches under the empty field (kept only on your device; Clear all removes them).
+- Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites and a Recently played row at the top.
 - Album, playlist, artist and show pages that link into each other.
 - Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
 
 **Desktop**
-- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it, or hide it to the tray (menu bar on macOS) and bring it back with one click on the icon.
+- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
 - Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
 - macOS: media keys, headphone buttons and Control Center's Now Playing control the selected speaker, with no extra permission.
-- Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
+- Keyboard: Space to play or pause, ← and → to seek 10 seconds, ↑ and ↓ for volume, N and P for next and previous, M to mute, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K or F to search, Ctrl/Cmd + M for the mini player; ? shows the list.
 - Server discovery on the local network (mDNS).
 
 ## Screenshots
@@ -168,8 +172,9 @@ Security comes first in this project. In short:
 
 - **The token never leaves the device in readable form.** Desktop: encrypted with the operating system's keystore through Electron `safeStorage` (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore (hardware-backed where available), and app data is excluded from cloud backup and device transfer.
 - **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
-- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
+- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art always comes through your server's image proxy, never straight from a streaming service's image host).
 - The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
+- Android: only the app itself, the system (notification, lock screen, Quick Settings, Bluetooth) and apps you gave notification access can see what plays or control the speaker; other installed apps are turned away.
 
 ### Update check (opt-in)
 
@@ -211,6 +216,7 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 
 This is a young project and your feedback shapes it. Please open an issue when something breaks, feels wrong or is missing:
 
+- [Give beta feedback](../../issues/new?template=beta_feedback.yml): first impressions, what you like, what confused you. No bug needed.
 - [Report a bug](../../issues/new?template=bug_report.yml): what you did, what you expected, your OS and Music Assistant version.
 - [Suggest a feature](../../issues/new?template=feature_request.yml): describe the moment where you missed it. Ideas that keep the app light are the most likely to land.
 - Security problems: please report them privately, see [SECURITY.md](SECURITY.md).

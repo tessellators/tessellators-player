@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Prism Play, single colour for themed icons. 108dp canvas, 72dp safe zone. Source: desktop/build/icon.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
-        android:pathData="M54,22a32,32 0,1 1,0 64a32,32 0,1 1,0 -64z M48,41.5 L48,66.5 L68,54 Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M34.84,29.76 L34.84,50.64 L52.92,40.20 Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M34.84,57.36 L34.84,78.24 L52.92,67.80 Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M58.74,43.56 L58.74,64.44 L76.82,54.00 Z" />
+    <path android:fillColor="#FFFFFFFF" android:strokeColor="#FFFFFFFF" android:strokeWidth="2.40" android:strokeLineJoin="round"
+        android:pathData="M36.78,54.00 L54.86,64.44 L54.86,43.56 Z" />
 </vector>

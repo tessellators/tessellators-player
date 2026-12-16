@@ -1,6 +1,7 @@
-﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, shell, Tray } from 'electron'
+﻿import { app, BrowserWindow, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, session, shell, Tray } from 'electron'
 import { join } from 'node:path'
 import { connect } from 'node:net'
+import { lookup } from 'node:dns/promises'
 import { existsSync } from 'node:fs'
 import { THEMES } from '../shared/ipc'
 import type { AppConfig, AppSettings, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
@@ -48,6 +49,45 @@ function probe(serverUrl: string): Promise<string | null> {
     sock.once('timeout', () => done('ETIMEDOUT'))
     sock.once('error', (err: NodeJS.ErrnoException) => done(err.code ?? 'ERROR'))
   })
+}
+
+/**
+ * A `.local` name (homeassistant.local) can resolve to several addresses, some of which never
+ * answer (IPv6 link-local, a container network). A browser races them; a WebSocket takes the
+ * first. So main resolves the name once per connect and hands back the first IPv4 address that
+ * accepts a TCP connection. Anything else, or no answer, keeps the address as typed (#42).
+ */
+async function resolveServer(serverUrl: string): Promise<string> {
+  let u: URL
+  try {
+    u = new URL(serverUrl)
+  } catch {
+    return serverUrl
+  }
+  if (!u.hostname.toLowerCase().endsWith('.local')) return serverUrl
+  let addrs: Array<{ address: string; family: number }> = []
+  try {
+    addrs = await lookup(u.hostname, { all: true })
+  } catch {
+    return serverUrl
+  }
+  const v4 = [...new Set(addrs.filter((a) => a.family === 4).map((a) => a.address))]
+  for (const ip of v4) {
+    const candidate = new URL(serverUrl)
+    candidate.hostname = ip
+    const url = candidate.toString().replace(/\/+$/, '')
+    if (checkServerUrl(url)) continue // plain http only to a private address
+    if ((await probe(url)) === null) return url
+  }
+  return serverUrl
+}
+
+/** IPC only from the app's own page (file:// build, or the dev server in development). */
+function trusted(e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean {
+  const url = e.senderFrame?.url ?? ''
+  if (url.startsWith('file://')) return true
+  const dev = !app.isPackaged ? process.env['ELECTRON_RENDERER_URL'] : undefined
+  return !!dev && url.startsWith(dev)
 }
 
 function config(): AppConfig {
@@ -147,8 +187,10 @@ function createWindow(): void {
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (e) => e.preventDefault())
+  win.webContents.on('will-attach-webview', (e) => e.preventDefault())
 
-  if (process.env['ELECTRON_RENDERER_URL']) {
+  // the dev server URL is a development hook only: a packaged app always loads its own files
+  if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
     void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
     void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
@@ -281,9 +323,20 @@ function applyLoginItem(enabled: boolean): void {
 }
 
 function registerIpc(): void {
-  ipcMain.handle('config:get', () => config())
-  ipcMain.handle('config:token', () => readToken())
-  ipcMain.handle('config:setConnection', (_e, serverUrl: unknown, token: unknown) => {
+  // every channel checks that the message comes from the app's own page
+  const handle = (ch: string, fn: (e: Electron.IpcMainInvokeEvent, ...a: any[]) => unknown): void =>
+    ipcMain.handle(ch, (e, ...a) => {
+      if (!trusted(e)) throw new Error('not allowed')
+      return fn(e, ...a)
+    })
+  const on = (ch: string, fn: (e: Electron.IpcMainEvent, ...a: any[]) => void): void => {
+    ipcMain.on(ch, (e, ...a) => {
+      if (trusted(e)) fn(e, ...a)
+    })
+  }
+  handle('config:get', () => config())
+  handle('config:token', () => readToken())
+  handle('config:setConnection', (_e, serverUrl: unknown, token: unknown) => {
     if (typeof serverUrl !== 'string' || typeof token !== 'string') throw new Error('bad arguments')
     const url = serverUrl.trim().replace(/\/+$/, '')
     const problem = checkServerUrl(url)
@@ -292,23 +345,29 @@ function registerIpc(): void {
     saveSettings({ serverUrl: url })
     return config()
   })
-  // PLAYER_FAKE_DISCOVERY: UI tests and screenshots list the mock server, never a real one
-  ipcMain.handle('discover:servers', () =>
-    process.env['PLAYER_FAKE_DISCOVERY']
+  // PLAYER_FAKE_DISCOVERY: UI tests and screenshots list the mock server, never a real one (dev builds only)
+  handle('discover:servers', () =>
+    !app.isPackaged && process.env['PLAYER_FAKE_DISCOVERY']
       ? [{ id: 'mock', name: 'Music Assistant (demo)', url: process.env['PLAYER_FAKE_DISCOVERY'] }]
       : discoverServers()
   )
   // macOS: a WebSocket that cannot reach a LAN server reports no reason. A plain TCP connect from
   // the app itself does, and EHOSTUNREACH there means Local Network privacy is blocking the app.
-  ipcMain.handle('net:probe', (_e, serverUrl: string) => probe(serverUrl))
-  ipcMain.handle('os:openLocalNetworkSettings', () =>
+  handle('net:probe', (_e, serverUrl: unknown) =>
+    typeof serverUrl === 'string' && /^https?:\/\//.test(serverUrl) && !checkServerUrl(serverUrl) ? probe(serverUrl) : 'EINVAL'
+  )
+  handle('net:resolve', (_e, serverUrl: unknown) => {
+    if (typeof serverUrl !== 'string' || checkServerUrl(serverUrl)) throw new Error('bad arguments')
+    return resolveServer(serverUrl)
+  })
+  handle('os:openLocalNetworkSettings', () =>
     shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork')
   )
-  ipcMain.handle('config:clearToken', () => {
+  handle('config:clearToken', () => {
     clearToken()
     return config()
   })
-  ipcMain.handle('settings:update', (_e, patch: unknown) => {
+  handle('settings:update', (_e, patch: unknown) => {
     if (!patch || typeof patch !== 'object') throw new Error('bad arguments')
     const p = patch as Record<string, unknown>
     const clean: Record<string, unknown> = {}
@@ -330,37 +389,35 @@ function registerIpc(): void {
     }
     return config()
   })
-  ipcMain.handle('media:keyStatus', () => mediaKeys)
-  ipcMain.handle('update:status', () => updateStatus())
-  ipcMain.handle('update:check', () => checkNow())
-  ipcMain.handle('update:skip', (_e, version: unknown) => {
+  handle('media:keyStatus', () => mediaKeys)
+  handle('update:status', () => updateStatus())
+  handle('update:check', () => checkNow())
+  handle('update:skip', (_e, version: unknown) => {
     // only the version the last check offered can be skipped
     if (typeof version !== 'string' || version !== updateStatus().latest?.version) throw new Error('bad arguments')
     saveSettings({ updateSkipped: version })
     return config()
   })
 
-  ipcMain.on('win:minimize', () => {
+  on('win:minimize', () => {
     if (loadSettings().minimizeToMini && !mini) setMini(true)
     else win?.minimize()
   })
-  ipcMain.on('win:toggleMaximize', () => {
+  on('win:toggleMaximize', () => {
     if (!win || mini) return
     if (win.isMaximized()) win.unmaximize()
     else win.maximize()
   })
-  ipcMain.on('win:close', () => win?.close())
-  // mini player: out of the way, the tray icon brings it back as the mini player
-  ipcMain.on('win:hideToTray', () => win?.hide())
-  ipcMain.on('win:setMini', (_e, v: unknown) => setMini(!!v))
+  on('win:close', () => win?.close())
+  on('win:setMini', (_e, v: unknown) => setMini(!!v))
   // the pin button pins the mode it is shown in
-  ipcMain.on('win:setPinned', (_e, v: unknown) => {
+  on('win:setPinned', (_e, v: unknown) => {
     saveSettings(mini ? { pinMini: !!v } : { pinFull: !!v })
     applyPin()
     pushWindowState()
   })
-  ipcMain.handle('win:state', () => windowState())
-  ipcMain.on('nowplaying', (_e, info: unknown) => {
+  handle('win:state', () => windowState())
+  on('nowplaying', (_e, info: unknown) => {
     if (!info || typeof info !== 'object') return
     const i = info as NowPlayingInfo
     const next: NowPlayingInfo = {
@@ -379,7 +436,8 @@ function registerIpc(): void {
 }
 
 // Test hook: a separate profile (settings + token) for automated UI tests against the mock server.
-if (process.env['PLAYER_USER_DATA']) app.setPath('userData', process.env['PLAYER_USER_DATA'])
+// Development builds only, so a packaged app can never be pointed at another profile.
+if (!app.isPackaged && process.env['PLAYER_USER_DATA']) app.setPath('userData', process.env['PLAYER_USER_DATA'])
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -395,6 +453,9 @@ if (!app.requestSingleInstanceLock()) {
         ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }])
         : null
     )
+    // the app needs no camera, microphone, notifications or other web permissions
+    session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
+    session.defaultSession.setPermissionCheckHandler(() => false)
     registerIpc()
     createWindow()
     createTray()

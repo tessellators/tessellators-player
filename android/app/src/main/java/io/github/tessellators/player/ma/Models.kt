@@ -152,7 +152,12 @@ data class PlayerQueue(
     val state: String = "idle",
     @SerialName("current_item") val currentItem: QueueItem? = null,
     @SerialName("next_item") val nextItem: QueueItem? = null,
-)
+    /** MA autoplay ("don't stop the music"); older servers only send the second name */
+    @SerialName("autoplay_enabled") val autoplayEnabled: Boolean? = null,
+    @SerialName("dont_stop_the_music_enabled") val dontStopTheMusicEnabled: Boolean? = null,
+) {
+    val keepGoing get() = autoplayEnabled ?: dontStopTheMusicEnabled ?: false
+}
 
 @Serializable
 data class SearchResults(

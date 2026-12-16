@@ -174,13 +174,14 @@ class Updates(private val context: Context) {
         private const val DAY = 24 * 60 * 60 * 1000L
         private const val FIRST_DELAY = 3 * 60 * 1000L
         private const val MAX_BYTES = 256 * 1024L
-        private val SEMVER = Regex("""^(\d+)\.(\d+)\.(\d+)$""")
+        // X.Y.Z or a beta X.Y.Z-beta (#40); a beta comes before its stable release (SemVer)
+        private val SEMVER = Regex("""^(\d+)\.(\d+)\.(\d+)(-beta)?$""")
 
         fun newer(a: String, b: String): Boolean {
-            val x = SEMVER.find(a)?.destructured?.toList()?.map { it.toInt() } ?: return false
-            val y = SEMVER.find(b)?.destructured?.toList()?.map { it.toInt() } ?: return false
-            for (i in 0..2) if (x[i] != y[i]) return x[i] > y[i]
-            return false
+            val x = SEMVER.find(a)?.groupValues ?: return false
+            val y = SEMVER.find(b)?.groupValues ?: return false
+            for (i in 1..3) if (x[i].toInt() != y[i].toInt()) return x[i].toInt() > y[i].toInt()
+            return x[4].isEmpty() && y[4].isNotEmpty()
         }
 
         /** First bullets of the release notes' "What's new" part, as plain text. */

@@ -12,6 +12,7 @@ import type {
   QueueItem,
   QueueOption,
   RepeatMode,
+  SearchResults,
   ServerInfo
 } from './ma/types'
 
@@ -19,6 +20,17 @@ export type View = 'now' | 'search' | 'library' | 'queue' | 'settings'
 export type DetailKind = 'album' | 'playlist' | 'artist' | 'podcast'
 export type Detail = { kind: DetailKind; item: MediaItem }
 export type BrowseView = 'search' | 'library'
+export type SearchKind = 'all' | 'track' | 'album' | 'artist' | 'playlist' | 'podcast'
+
+/** The search stays as it was until the app closes (also across the mini player round trip). */
+export interface SearchState {
+  q: string
+  kind: SearchKind
+  source: string
+  res: SearchResults | null
+  /** query, kind and source the results belong to */
+  key: string
+}
 
 export interface Toast {
   id: number
@@ -48,6 +60,21 @@ interface State {
   libraryVersion: number
   /** a local rescan we asked for is still running */
   syncing: boolean
+  search: SearchState
+  /** last searches, newest first, kept on this device only (#37) */
+  recent: string[]
+  /** favourite changes seen in this session, by uri: lists loaded earlier still carry the old flag */
+  favs: Record<string, boolean>
+}
+
+const RECENT_KEY = 'recentSearches'
+function loadRecent(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 8) : []
+  } catch {
+    return []
+  }
 }
 
 let client: MAClient | null = null
@@ -69,7 +96,10 @@ export const useStore = create<State>(() => ({
   accent: DEFAULT_ACCENT,
   toasts: [],
   libraryVersion: 0,
-  syncing: false
+  syncing: false,
+  search: { q: '', kind: 'all', source: 'all', res: null, key: '' },
+  recent: loadRecent(),
+  favs: {}
 }))
 
 const set = useStore.setState
@@ -135,7 +165,9 @@ export async function connect(): Promise<void> {
     set({ status: 'auth_failed', statusDetail: 'No token stored.' })
     return
   }
-  const c = new MAClient(config.settings.serverUrl, token, {
+  // a .local name can resolve to an address that never answers (#42): main picks one that does
+  const url = await window.desk.resolveServer(config.settings.serverUrl).catch(() => config.settings.serverUrl)
+  const c = new MAClient(url, token, {
     onStatus: (status, detail) => set({ status, statusDetail: detail ?? null }),
     onServerInfo: (serverInfo) => set({ serverInfo }),
     onAuthenticated: () => void loadInitial(),
@@ -209,7 +241,7 @@ function handleEvent(ev: MAEvent): void {
   switch (ev.event) {
     case 'player_added':
     case 'player_updated': {
-      const p = ev.data as Player
+      const p = withPending(ev.data as Player, (ev.data as Player)?.player_id)
       if (!p?.player_id) return
       const prevQueue = selectedQueue(s)?.queue_id
       set({ players: { ...s.players, [p.player_id]: p } })
@@ -234,9 +266,9 @@ function handleEvent(ev: MAEvent): void {
     }
     case 'queue_added':
     case 'queue_updated': {
-      const q = ev.data as PlayerQueue
+      const prev = s.queues[(ev.data as PlayerQueue)?.queue_id]
+      const q = holdSkip(withPending(ev.data as PlayerQueue, (ev.data as PlayerQueue)?.queue_id), prev)
       if (!q?.queue_id) return
-      const prev = s.queues[q.queue_id]
       set({ queues: { ...s.queues, [q.queue_id]: q } })
       if (q.queue_id === selectedQueue()?.queue_id) {
         if (prev?.current_item?.queue_item_id !== q.current_item?.queue_item_id) void refreshAccent()
@@ -260,6 +292,12 @@ function handleEvent(ev: MAEvent): void {
           [q.queue_id]: { ...q, elapsed_time: secs, elapsed_time_last_updated: client?.serverNow() ?? Date.now() / 1000 }
         }
       })
+      return
+    }
+    case 'media_item_updated': {
+      // a favourite set here or in another Music Assistant app
+      const it = ev.data as MediaItem | undefined
+      if (it?.uri && typeof it.favorite === 'boolean' && s.favs[it.uri] !== it.favorite) set({ favs: { ...s.favs, [it.uri]: it.favorite } })
       return
     }
     case 'media_item_added':
@@ -286,6 +324,96 @@ function handleEvent(ev: MAEvent): void {
     default:
       return
   }
+}
+
+// ---------- instant controls (#44) and steady track changes (#41) ----------
+
+/** Local values shown before MA confirms them: `${id}:${field}` -> value and expiry. */
+const pending = new Map<string, { value: unknown; until: number }>()
+const PENDING_MS = 3000
+
+function same(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && [...a].sort().join('\n') === [...b].sort().join('\n')
+  return a === b
+}
+
+/** Keeps a toggled value until MA reports the same value, or until it expires. */
+function withPending<T extends object>(obj: T, id: string | undefined): T {
+  if (!obj || !id || !pending.size) return obj
+  let out = obj
+  const now = Date.now()
+  for (const [key, p] of pending) {
+    const cut = key.lastIndexOf(':')
+    if (key.slice(0, cut) !== id) continue
+    const field = key.slice(cut + 1) as keyof T
+    if (now > p.until || same(obj[field], p.value)) pending.delete(key)
+    else out = { ...out, [field]: p.value }
+  }
+  return out
+}
+
+type Patch = { player?: string; queue?: string; vals: Record<string, unknown> }
+
+/** Change player or queue fields at once, send the command, and roll back if MA refuses. */
+async function optimistic(patches: Patch[], command: string, args: Record<string, unknown>): Promise<void> {
+  const before = get()
+  const undo: Patch[] = []
+  for (const pt of patches) {
+    const id = (pt.player ?? pt.queue)!
+    const obj = (pt.player ? before.players[id] : before.queues[id]) as unknown as Record<string, unknown> | undefined
+    if (!obj) return
+    const prev: Record<string, unknown> = {}
+    for (const k of Object.keys(pt.vals)) {
+      prev[k] = obj[k]
+      pending.set(`${id}:${k}`, { value: pt.vals[k], until: Date.now() + PENDING_MS })
+    }
+    undo.push({ ...pt, vals: prev })
+  }
+  const apply = (list: Patch[]): void =>
+    set((s) => {
+      const players = { ...s.players }
+      const queues = { ...s.queues }
+      for (const pt of list) {
+        if (pt.player && players[pt.player]) players[pt.player] = { ...players[pt.player], ...pt.vals } as Player
+        if (pt.queue && queues[pt.queue]) queues[pt.queue] = { ...queues[pt.queue], ...pt.vals } as PlayerQueue
+      }
+      return { players, queues }
+    })
+  apply(patches)
+  const res = await run(command, args)
+  if (res === undefined) {
+    for (const pt of patches) for (const k of Object.keys(pt.vals)) pending.delete(`${pt.player ?? pt.queue}:${k}`)
+    apply(undo)
+  }
+}
+
+/**
+ * While a speaker buffers the next track, MA can report the old track once more before the new one
+ * settles (new -> old -> new). After a track change, an update that points back to the track just
+ * replaced is ignored for a few seconds. A skip or jump by the user starts fresh.
+ */
+let skipGuard: { queueId: string; replaced: string; until: number } | null = null
+const SKIP_HOLD_MS = 5000
+
+function holdSkip(q: PlayerQueue, prev: PlayerQueue | undefined): PlayerQueue {
+  if (!q?.queue_id || !prev) return q
+  const was = prev.current_item?.queue_item_id
+  const now = q.current_item?.queue_item_id
+  if (!was || !now || was === now) return q
+  const g = skipGuard
+  if (g && g.queueId === q.queue_id && g.replaced === now && Date.now() < g.until) {
+    // keep the new track and its position; take everything else from the event
+    return {
+      ...q,
+      current_item: prev.current_item,
+      current_index: prev.current_index,
+      next_item: prev.next_item,
+      elapsed_time: prev.elapsed_time,
+      elapsed_time_last_updated: prev.elapsed_time_last_updated
+    }
+  }
+  skipGuard = { queueId: q.queue_id, replaced: was, until: Date.now() + SKIP_HOLD_MS }
+  return q
 }
 
 // ---------- library changes ----------
@@ -403,15 +531,24 @@ function pid(): string | null {
 
 export const playback = {
   playPause: () => {
-    const id = pid()
-    if (id) void run('players/cmd/play_pause', { player_id: id })
+    const p = selectedPlayer()
+    if (!p) return
+    const q = selectedQueue()
+    const playing = (q?.active ? q.state : p.playback_state) === 'playing'
+    const state = playing ? 'paused' : 'playing'
+    // flip the button at once; the queue (when active) is what Now Playing reads
+    const patches: Patch[] = [{ player: p.player_id, vals: { playback_state: state } }]
+    if (q?.active) patches.push({ queue: q.queue_id, vals: { state } })
+    void optimistic(patches, 'players/cmd/play_pause', { player_id: p.player_id })
   },
   next: () => {
     const id = pid()
+    skipGuard = null
     if (id) void run('players/cmd/next', { player_id: id })
   },
   previous: () => {
     const id = pid()
+    skipGuard = null
     if (id) void run('players/cmd/previous', { player_id: id })
   },
   seek: (position: number) => {
@@ -430,27 +567,50 @@ export const playback = {
       void run('player_queues/seek', { queue_id: q.queue_id, position: pos })
     } else if (id) void run('players/cmd/seek', { player_id: id, position: pos })
   },
+  /** Keyboard: jump forward or back within the current track. */
+  seekBy: (delta: number) => {
+    const q = selectedQueue()
+    if (!q?.active || !q.current_item) return
+    const now = client?.serverNow() ?? Date.now() / 1000
+    const at = q.elapsed_time + (q.state === 'playing' ? Math.max(0, now - q.elapsed_time_last_updated) : 0)
+    const max = q.current_item.duration ?? 0
+    playback.seek(max > 0 ? Math.min(max - 1, at + delta) : at + delta)
+  },
+  volumeBy: (delta: number) => {
+    const p = selectedPlayer()
+    if (!p) return
+    const level = (p.group_members?.length > 1 ? p.group_volume : p.volume_level) ?? 0
+    playback.setVolume(level + delta)
+  },
   setVolume: (level: number) => {
     const p = selectedPlayer()
     if (!p) return
     const v = Math.max(0, Math.min(100, Math.round(level)))
-    if (p.group_members?.length > 1) void run('players/cmd/group_volume', { player_id: p.player_id, volume_level: v })
-    else void run('players/cmd/volume_set', { player_id: p.player_id, volume_level: v })
+    if (p.group_members?.length > 1)
+      void optimistic([{ player: p.player_id, vals: { group_volume: v } }], 'players/cmd/group_volume', { player_id: p.player_id, volume_level: v })
+    else void optimistic([{ player: p.player_id, vals: { volume_level: v } }], 'players/cmd/volume_set', { player_id: p.player_id, volume_level: v })
   },
   toggleMute: () => {
     const p = selectedPlayer()
-    if (p) void run('players/cmd/volume_mute', { player_id: p.player_id, muted: !p.volume_muted })
+    if (p) void optimistic([{ player: p.player_id, vals: { volume_muted: !p.volume_muted } }], 'players/cmd/volume_mute', { player_id: p.player_id, muted: !p.volume_muted })
   },
   toggleShuffle: () => {
     const q = selectedQueue()
-    if (q) void run('player_queues/shuffle', { queue_id: q.queue_id, shuffle_enabled: !q.shuffle_enabled })
+    if (q) void optimistic([{ queue: q.queue_id, vals: { shuffle_enabled: !q.shuffle_enabled } }], 'player_queues/shuffle', { queue_id: q.queue_id, shuffle_enabled: !q.shuffle_enabled })
+  },
+  /** MA's autoplay ("don't stop the music"): adds similar tracks when the queue runs out. */
+  toggleKeepGoing: () => {
+    const q = selectedQueue()
+    if (!q) return
+    const on = !keepGoing(q)
+    void optimistic([{ queue: q.queue_id, vals: { autoplay_enabled: on, dont_stop_the_music_enabled: on } }], 'player_queues/autoplay', { queue_id: q.queue_id, autoplay_enabled: on })
   },
   cycleRepeat: () => {
     const q = selectedQueue()
     if (!q) return
     const order: RepeatMode[] = ['off', 'all', 'one']
     const next = order[(order.indexOf(q.repeat_mode) + 1) % order.length]
-    void run('player_queues/repeat', { queue_id: q.queue_id, repeat_mode: next })
+    void optimistic([{ queue: q.queue_id, vals: { repeat_mode: next } }], 'player_queues/repeat', { queue_id: q.queue_id, repeat_mode: next })
   },
   power: (on: boolean) => {
     const p = selectedPlayer()
@@ -471,10 +631,21 @@ export const playback = {
   },
   /** Let another player join the selected one (sync group), or leave it. */
   setMember: (playerId: string, join: boolean) => {
-    const id = pid()
-    if (!id) return
-    void run('players/cmd/set_members', { target_player: id, player_ids_to_add: join ? [playerId] : [], player_ids_to_remove: join ? [] : [playerId] })
+    const p = selectedPlayer()
+    if (!p) return
+    const members = (p.group_members?.length ? p.group_members : [p.player_id]).filter((m) => m !== playerId)
+    if (join) members.push(playerId)
+    void optimistic([{ player: p.player_id, vals: { group_members: members.length > 1 ? members : [] } }], 'players/cmd/set_members', {
+      target_player: p.player_id,
+      player_ids_to_add: join ? [playerId] : [],
+      player_ids_to_remove: join ? [] : [playerId]
+    })
   }
+}
+
+/** Newer servers send autoplay_enabled, older ones dont_stop_the_music_enabled (MA mirrors both). */
+export function keepGoing(q: PlayerQueue | null | undefined): boolean {
+  return !!(q?.autoplay_enabled ?? q?.dont_stop_the_music_enabled)
 }
 
 const OPTION_TEXT: Record<QueueOption, string> = {
@@ -496,6 +667,7 @@ export async function playMedia(
     return
   }
   const queueId = selectedQueue()?.queue_id ?? p.player_id
+  rememberSearch()
   const res = await run('player_queues/play_media', { queue_id: queueId, media, option, ...extra })
   // run() gives undefined only on failure (and has shown the error); success is null
   if (res !== undefined) toast(`${OPTION_TEXT[option]} on ${p.name}`)
@@ -504,6 +676,7 @@ export async function playMedia(
 export const queueOps = {
   playIndex: (index: number | string) => {
     const q = selectedQueue()
+    skipGuard = null
     if (q) void run('player_queues/play_index', { queue_id: q.queue_id, index })
   },
   remove: (queueItemId: string) => {
@@ -544,6 +717,54 @@ export const queueOps = {
   }
 }
 
+// ---------- search ----------
+
+export function setSearch(patch: Partial<SearchState>): void {
+  set((s) => ({ search: { ...s.search, ...patch } }))
+}
+
+/** Keep the query once the user acts on a result (play, open) or presses Enter; never while typing. */
+export function rememberSearch(): void {
+  const s = get()
+  const q = s.search.q.trim()
+  if (s.view !== 'search' || !q) return
+  saveRecent([q, ...s.recent.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 8))
+}
+
+export function saveRecent(recent: string[]): void {
+  set({ recent })
+  try {
+    if (recent.length) localStorage.setItem(RECENT_KEY, JSON.stringify(recent))
+    else localStorage.removeItem(RECENT_KEY)
+  } catch {
+    /* storage full or blocked: recents stay for this session */
+  }
+}
+
+// ---------- favourites (#49) ----------
+
+export function isFav(item: MediaItem | null | undefined, favs: Record<string, boolean> = get().favs): boolean {
+  return !!item && (favs[item.uri] ?? !!item.favorite)
+}
+
+/** Heart on or off. MA removes favourites by library id, so a provider item is looked up first. */
+export async function toggleFavorite(item: MediaItem): Promise<void> {
+  const on = !isFav(item)
+  const mark = (v: boolean) => set((s) => ({ favs: { ...s.favs, [item.uri]: v } }))
+  mark(on)
+  let ok: unknown
+  if (on) ok = await run('music/favorites/add_item', { item: item.uri })
+  else {
+    const lib =
+      item.provider === 'library'
+        ? item
+        : await run<MediaItem | null>('music/get_library_item', { media_type: item.media_type, item_id: item.item_id, provider_instance_id_or_domain: item.provider })
+    if (lib?.item_id) ok = await run('music/favorites/remove_item', { media_type: item.media_type, library_item_id: lib.item_id })
+  }
+  if (ok === undefined) mark(!on)
+  else toast(on ? 'Added to favourites' : 'Removed from favourites')
+}
+
 // ---------- navigation ----------
 
 /** Switch view; picking the view you are already on goes back to its top level. */
@@ -558,6 +779,7 @@ export function go(view: View): void {
 
 /** Open an album, playlist or artist page in the given browse view (default: the current one). */
 export function openDetail(d: Detail, where?: BrowseView): void {
+  rememberSearch()
   const s = get()
   const v: BrowseView = where ?? (s.view === 'search' ? 'search' : 'library')
   const stack = s.details[v]
