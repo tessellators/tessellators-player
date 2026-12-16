@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, RefreshCw, Search as SearchIcon, X } from 'lucide-react'
-import { localProviderIds, ma, openDetail, playMedia, rescanLocal, selectedQueue, useStore, type DetailKind } from '../store'
+import { localProviderIds, ma, playMedia, rescanLocal, selectedQueue, useStore } from '../store'
 import type { MediaItem, PodcastEpisode, Track } from '../ma/types'
-import { pickImage } from '../ma/media'
-import { Art, Segmented, Spinner, useDebounced, useMenu } from '../components/common'
+import { Segmented, Spinner, useDebounced, useMenu } from '../components/common'
 import { MediaCard, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
 import { EpisodeRow, episodeMenu } from '../components/episodes'
 import { DetailPage } from './DetailView'
+import { ForYou, RecentlyPlayed } from '../components/shelf'
 
-type Tab = 'playlists' | 'albums' | 'artists' | 'tracks' | 'podcasts'
+type Tab = 'foryou' | 'playlists' | 'albums' | 'artists' | 'tracks' | 'podcasts'
 const TABS: Array<[Tab, string]> = [
+  ['foryou', 'For you'],
   ['playlists', 'Playlists'],
   ['albums', 'Albums'],
   ['artists', 'Artists'],
@@ -63,6 +64,8 @@ export function LibraryView({ active }: { active: boolean }) {
   )
   const pocketCasts = useMemo(() => Object.values(providers).find((p) => p.domain === 'pocketcasts' && p.available !== false) ?? null, [providers])
 
+  // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …), #62
+  const hasForYou = useMemo(() => Object.values(providers).some((p) => p.type === 'music' && p.domain !== 'builtin' && !!p.supported_features?.includes('recommendations')), [providers])
   const [tab, setTab] = useState<Tab>('playlists')
   const [scope, setScope] = useState<Scope>('all')
   const [podList, setPodList] = useState<PodList>('shows')
@@ -79,8 +82,9 @@ export function LibraryView({ active }: { active: boolean }) {
   const sentinel = useRef<HTMLDivElement>(null)
   const menu = useMenu()
 
+  const forYou = tab === 'foryou'
   const smartList = tab === 'podcasts' && podList !== 'shows'
-  const showScope = tab !== 'podcasts' && localIds.length > 0 && onlineIds.length > 0
+  const showScope = tab !== 'podcasts' && !forYou && localIds.length > 0 && onlineIds.length > 0
   const currentUri = selectedQueue()?.current_item?.media_item?.uri
 
   // load lazily: only once the Library view is first opened
@@ -91,7 +95,7 @@ export function LibraryView({ active }: { active: boolean }) {
   /** reset: reload from the top; keep: reload as many items as are shown now (library changed) */
   const load = async (mode: 'reset' | 'more' | 'keep') => {
     const c = ma()
-    if (!c || status !== 'connected') return
+    if (!c || status !== 'connected' || forYou) return
     const my = mode === 'more' ? seq.current : ++seq.current
     setLoading(true)
     setError(null)
@@ -169,117 +173,81 @@ export function LibraryView({ active }: { active: boolean }) {
         )}
       </div>
       <RecentlyPlayed active={active} />
+      {/* one line (#61): what you look at, then how: filter, where it lives, favourites, order */}
       <div className="lib-bar">
         <div className="tabs" role="tablist">
-          {TABS.map(([t, label]) => (
+          {TABS.filter(([t]) => t !== 'foryou' || hasForYou).map(([t, label]) => (
             <button key={t} role="tab" aria-selected={tab === t} className={`tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
               {label}
             </button>
           ))}
         </div>
         {tab === 'podcasts' && pocketCasts && <Segmented label="Podcast list" value={podList} options={POD_LISTS} onChange={setPodList} />}
-      </div>
-      {!smartList && (
-        <div className="lib-bar">
-          <div className="mini-search">
-            <SearchIcon size={16} style={{ opacity: 0.5 }} />
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={`Filter ${tab}`} spellCheck={false} />
-            {filter && (
-              <button className="icon-btn" style={{ width: 24, height: 24 }} onClick={() => setFilter('')} title="Clear filter">
-                <X size={14} />
-              </button>
-            )}
+        {!smartList && !forYou && (
+          <div className="lib-tools">
+            <div className="mini-search">
+              <SearchIcon size={16} style={{ opacity: 0.5 }} />
+              <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={`Filter ${tab}`} spellCheck={false} />
+              {filter && (
+                <button className="icon-btn" style={{ width: 24, height: 24 }} onClick={() => setFilter('')} title="Clear filter">
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+            {showScope && <Segmented label="Where the music lives" value={scope} options={SCOPES} onChange={setScope} />}
+            <button className={`chip toggle${fav ? ' on' : ''}`} aria-pressed={fav} title="Favourites only" onClick={() => setFav((f) => !f)}>
+              <Heart size={14} fill={fav ? 'currentColor' : 'none'} /> Favourites
+            </button>
+            <select className="select" value={order} onChange={(e) => setOrder(e.target.value)} aria-label="Sort">
+              {ORDERS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+            {loading && <Spinner />}
           </div>
-          <select className="select" value={order} onChange={(e) => setOrder(e.target.value)} aria-label="Sort">
-            {ORDERS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-          {showScope && <Segmented label="Where the music lives" value={scope} options={SCOPES} onChange={setScope} />}
-          <button className={`chip toggle${fav ? ' on' : ''}`} aria-pressed={fav} onClick={() => setFav((f) => !f)}>
-            <Heart size={14} fill={fav ? 'currentColor' : 'none'} /> Favourites
-          </button>
-          {loading && <Spinner />}
-        </div>
-      )}
+        )}
+      </div>
+      {forYou && <ForYou active={active} />}
 
-      {error && <div className="error-box">{smartList ? error : `Could not load the library: ${error}`}</div>}
+      {!forYou && (
+        <>
+          {error && <div className="error-box">{smartList ? error : `Could not load the library: ${error}`}</div>}
 
-      {!items.length && loading && (tab === 'tracks' || smartList ? <SkeletonRows n={12} /> : <SkeletonGrid n={18} />)}
-      {!items.length && !loading && !error && started && (
-        <div className="empty">
-          {smartList ? 'This list is empty in Pocket Casts.' : `Nothing here${filtersActive ? ' with these filters' : ''}.`}
-          {tab === 'podcasts' && !pocketCasts && <div style={{ fontSize: 13 }}>Add the Pocket Casts provider in Music Assistant to see your shows here.</div>}
-          {scope === 'local' && showScope && !filtersActive && (
-            <div style={{ fontSize: 13 }}>New files show up after Music Assistant rescans. Use “Rescan local music” above.</div>
+          {!items.length && loading && (tab === 'tracks' || smartList ? <SkeletonRows n={12} /> : <SkeletonGrid n={18} />)}
+          {!items.length && !loading && !error && started && (
+            <div className="empty">
+              {smartList ? 'This list is empty in Pocket Casts.' : `Nothing here${filtersActive ? ' with these filters' : ''}.`}
+              {tab === 'podcasts' && !pocketCasts && <div style={{ fontSize: 13 }}>Add the Pocket Casts provider in Music Assistant to see your shows here.</div>}
+              {scope === 'local' && showScope && !filtersActive && <div style={{ fontSize: 13 }}>New files show up after Music Assistant rescans. Use “Rescan local music” above.</div>}
+            </div>
           )}
-        </div>
-      )}
 
-      {smartList ? (
-        <div className="rows">
-          {(items as PodcastEpisode[]).map((e) => (
-            <EpisodeRow key={e.uri} e={e} showShow current={e.uri === currentUri} onMenu={(ev) => menu.open(ev, episodeMenu(e))} />
-          ))}
-        </div>
-      ) : tab === 'tracks' ? (
-        <div className="rows">
-          {(items as Track[]).map((t, i) => (
-            <TrackRow key={t.uri} t={t} index={i} onPlay={() => void playMedia(t.uri, 'play')} onMenu={(e) => menu.open(e, trackMenu(t))} />
-          ))}
-        </div>
-      ) : (
-        <div className="grid">
-          {items.map((it) => (
-            // the source badge says nothing once Local or Online is chosen, and podcasts are all Pocket Casts
-            <MediaCard key={it.uri} item={it} showSource={tab !== 'podcasts' && (!showScope || scope === 'all')} onMenu={(e) => menu.open(e, containerMenu(it))} />
-          ))}
-        </div>
+          {smartList ? (
+            <div className="rows">
+              {(items as PodcastEpisode[]).map((e) => (
+                <EpisodeRow key={e.uri} e={e} showShow current={e.uri === currentUri} onMenu={(ev) => menu.open(ev, episodeMenu(e))} />
+              ))}
+            </div>
+          ) : tab === 'tracks' ? (
+            <div className="rows">
+              {(items as Track[]).map((t, i) => (
+                <TrackRow key={t.uri} t={t} index={i} onPlay={() => void playMedia(t.uri, 'play')} onMenu={(e) => menu.open(e, trackMenu(t))} />
+              ))}
+            </div>
+          ) : (
+            <div className="grid">
+              {items.map((it) => (
+                // the source badge says nothing once Local or Online is chosen, and podcasts are all Pocket Casts
+                <MediaCard key={it.uri} item={it} showSource={tab !== 'podcasts' && (!showScope || scope === 'all')} onMenu={(e) => menu.open(e, containerMenu(it))} />
+              ))}
+            </div>
+          )}
+        </>
       )}
       <div ref={sentinel} style={{ height: 1 }} />
       {menu.node}
     </div>
-  )
-}
-
-const OPENS: string[] = ['album', 'playlist', 'artist', 'podcast']
-
-/** What you started lately, newest first: the fast way back (#49). Reloads each time Library opens. */
-function RecentlyPlayed({ active }: { active: boolean }) {
-  const status = useStore((s) => s.status)
-  const [items, setItems] = useState<MediaItem[]>([])
-  useEffect(() => {
-    const c = ma()
-    if (!active || !c || status !== 'connected') return
-    c.call<MediaItem[]>('music/recently_played_items', {
-      limit: 16,
-      media_types: ['album', 'playlist', 'artist', 'track', 'radio', 'podcast'],
-      // what the user started (an album, not each of its tracks), finished or not
-      user_initiated_only: true,
-      fully_played_only: false
-    })
-      .then((l) => setItems((l ?? []).filter((x, i, a) => x.uri && a.findIndex((y) => y.uri === x.uri) === i).slice(0, 12)))
-      .catch(() => setItems([]))
-  }, [active, status])
-  if (!items.length) return null
-  return (
-    <section className="recent" aria-label="Recently played">
-      <h2 className="section">Recently played</h2>
-      <div className="recent-row">
-        {items.map((it) => (
-          <button
-            key={it.uri}
-            className={`recent-item${it.media_type === 'artist' ? ' round' : ''}`}
-            title={it.name}
-            onClick={() => (OPENS.includes(it.media_type) ? openDetail({ kind: it.media_type as DetailKind, item: it }, 'library') : void playMedia(it.uri, 'play'))}
-          >
-            <Art image={pickImage(it)} size={160} kind={it.media_type} />
-            <span>{it.name}</span>
-          </button>
-        ))}
-      </div>
-    </section>
   )
 }

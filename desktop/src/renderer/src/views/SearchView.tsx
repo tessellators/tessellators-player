@@ -166,20 +166,22 @@ export function SearchView({ active }: { active: boolean }) {
 
       {res && total > 0 && kind === 'all' && (
         <>
-          <div className="top-result" style={{ marginTop: 12 }}>
-            <div>
-              <h2 className="section" style={{ marginTop: 0 }}>Top result</h2>
-              {top && <TopCard item={top} onMenu={(e) => menu.open(e, top.media_type === 'track' ? trackMenu(top as Track) : containerMenu(top))} />}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <h2 className="section" style={{ marginTop: 0 }}>Tracks</h2>
+          <h2 className="section">Top results</h2>
+          <div className="top-results">
+            {top.map((it) => (
+              <TopCard key={it.uri} item={it} onMenu={(e) => menu.open(e, it.media_type === 'track' ? trackMenu(it as Track) : containerMenu(it))} />
+            ))}
+          </div>
+          {tracks.length > 0 && (
+            <>
+              <h2 className="section">Tracks</h2>
               <div className="rows">
                 {tracks.slice(0, 5).map((t) => (
                   <TrackRow key={t.uri} t={t} showAlbum={false} onPlay={() => void playMedia(t.uri, 'play')} onMenu={(e) => menu.open(e, trackMenu(t))} />
                 ))}
               </div>
-            </div>
-          </div>
+            </>
+          )}
           <Section title="Artists" items={artists.slice(0, 12)} onMenu={(e, it) => menu.open(e, containerMenu(it))} />
           <Section title="Albums" items={albums.slice(0, 12)} onMenu={(e, it) => menu.open(e, containerMenu(it))} />
           <Section title="Playlists" items={playlists.slice(0, 12)} onMenu={(e, it) => menu.open(e, containerMenu(it))} />
@@ -219,7 +221,14 @@ function Section({ title, items, onMenu }: { title: string; items: MediaItem[]; 
 
 function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEvent) => void }) {
   const isTrack = item.media_type === 'track'
-  const kindLabel = { artist: 'Artist', album: 'Album', playlist: 'Playlist', track: 'Track', podcast: 'Podcast' }[item.media_type] ?? ''
+  const kindLabel =
+    {
+      artist: 'Artist',
+      album: 'Album',
+      playlist: 'Playlist',
+      track: 'Track',
+      podcast: 'Podcast'
+    }[item.media_type] ?? ''
   const sub = isTrack || item.media_type === 'album' ? artistNames(item as Track) : ''
   const open = () => {
     if (isTrack) void playMedia(item.uri, 'play')
@@ -247,7 +256,7 @@ function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEve
       </div>
       <button
         className="card-play"
-        style={{ right: 22, bottom: 22 }}
+        style={{ right: 16, bottom: 16 }}
         title="Play"
         onClick={(e) => {
           e.stopPropagation()

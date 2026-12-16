@@ -252,7 +252,7 @@ export function PlayerPicker() {
         <ChevronDown size={15} style={{ opacity: 0.6 }} />
       </button>
       {open && (
-        <div className="popover" style={{ top: 38, left: '50%', transform: 'translateX(-50%)' }} role="listbox">
+        <div className="popover play-on" style={{ top: 38, left: '50%', transform: 'translateX(-50%)' }} role="listbox">
           <div className="popover-title">Play on</div>
           {list.length === 0 && <div style={{ padding: 14, color: 'var(--text-3)' }}>No players found.</div>}
           {list.map((p) => {
@@ -278,32 +278,33 @@ export function PlayerPicker() {
                   {p.group_members?.length > 1 && <span className="badge">Group</span>}
                 </button>
                 <div className="picker-actions">
-                {canMove && (
-                  <button
-                    className={`move-btn${confirm === p.player_id ? ' confirm' : ''}`}
-                    title={busy ? `Replace what ${p.name} plays with this` : `Move playback to ${p.name}`}
-                    onClick={() => {
-                      // a player with its own music asks once before it is replaced
-                      if (busy && confirm !== p.player_id) return setConfirm(p.player_id)
-                      setOpen(false)
-                      void playback.transfer(p.player_id)
-                    }}
-                  >
-                    <ArrowRightToLine size={14} />
-                    {confirm === p.player_id ? 'Replace?' : busy ? 'Replace' : 'Move here'}
-                  </button>
-                )}
-                {canJoin(p) && (
-                  <button
-                    className={`join-btn${joined ? ' on' : ''}`}
-                    aria-pressed={joined}
-                    title={joined ? `Stop playing on ${p.name}` : `Also play on ${p.name}, in sync. Mixed speaker types can drift.`}
-                    onClick={() => playback.setMember(p.player_id, !joined)}
-                  >
-                    {joined ? <Check size={14} /> : <Plus size={14} />}
-                    {joined ? 'Joined' : 'Join'}
-                  </button>
-                )}
+                  {/* Group left, Move here / Replace always at the right edge, as on Android (#56, #57) */}
+                  {canJoin(p) && (
+                    <button
+                      className={`pill-btn group-btn${joined ? ' on' : ''}`}
+                      aria-pressed={joined}
+                      title={joined ? `Stop playing on ${p.name}` : `Also play on ${p.name}, in sync. Mixed player types can drift.`}
+                      onClick={() => playback.setMember(p.player_id, !joined)}
+                    >
+                      {joined ? <Check size={14} /> : <Plus size={14} />}
+                      {joined ? 'Grouped' : 'Group'}
+                    </button>
+                  )}
+                  {canMove && (
+                    <button
+                      className={`pill-btn move-btn${confirm === p.player_id ? ' confirm' : ''}`}
+                      title={busy ? `Replace what ${p.name} plays with this` : `Move playback to ${p.name}`}
+                      onClick={() => {
+                        // a player with its own music asks once before it is replaced
+                        if (busy && confirm !== p.player_id) return setConfirm(p.player_id)
+                        setOpen(false)
+                        void playback.transfer(p.player_id)
+                      }}
+                    >
+                      <ArrowRightToLine size={14} />
+                      {confirm === p.player_id ? 'Replace?' : busy ? 'Replace' : 'Move here'}
+                    </button>
+                  )}
                 </div>
               </div>
             )

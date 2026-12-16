@@ -59,6 +59,20 @@ const playlists = Array.from({ length: 5 }, (_, i) => ({
   _tracks: tracks.filter((_, k) => (k + i) % (3 + i) === 0)
 }))
 
+// For you (#62): Deezer-like rows of virtual playlists (Flow, mood and genre Flows), served like MA 2.10:
+// the list without items, then each row's items on request
+const flow = (id, name, i) => ({
+  item_id: id, provider: 'deezer--d', name, uri: `deezer--d://playlist/${id}`, media_type: 'playlist', owner: 'Deezer', is_playable: true,
+  provider_mappings: [{ item_id: id, provider_domain: 'deezer', provider_instance: 'deezer--d', available: true }],
+  metadata: { images: [img(`flow-${id}`, i)] }, _tracks: tracks.filter((_, k) => (k + i) % 5 === 0).slice(0, 20)
+})
+const forYou = {
+  made_for_you: ['Made for you', [flow('flow', 'Flow', 0), flow('daily_1', 'Daily mix 1', 1), flow('daily_2', 'Daily mix 2', 2)]],
+  mood_flows: ['Deezer Mood Flows', ['Chill', 'Focus', 'Party', 'Melancholy', 'Motivation', 'You & me', 'Workout', 'Sleep', 'Happy', 'Rainy day'].map((m, i) => flow(`flow_config_${m.toLowerCase().replace(/\W+/g, '')}`, m, i + 3))],
+  genre_flows: ['Deezer Genre Flows', ['Rock', 'Jazz', 'Electro', 'Hip hop'].map((g, i) => flow(`flow_config_${g.toLowerCase().replace(/\W+/g, '')}`, g, i + 5))]
+}
+const flows = Object.values(forYou).flatMap(([, l]) => l)
+
 // streaming-only tracks for the search ranking test (#35), in the provider's order: decoys first
 const searchOnly = [
   ['Rain', 'Cloud Office', ''],
@@ -173,7 +187,7 @@ setInterval(() => {
 }, 5000)
 
 const allEpisodes = () => Object.values(episodes).flat()
-const byUri = (uri) => [...artists, ...albums, ...tracks, ...playlists, ...podcasts, ...allEpisodes()].find((x) => x.uri === uri)
+const byUri = (uri) => [...artists, ...albums, ...tracks, ...playlists, ...flows, ...podcasts, ...allEpisodes()].find((x) => x.uri === uri)
 const strip = (p) => { const { _tracks, ...rest } = p; return rest }
 function resolveTracks(media) {
   const list = Array.isArray(media) ? media : [media]
@@ -231,6 +245,14 @@ function setFavorite(it, on) {
 }
 
 const handlers = {
+  // MA lists only the user's providers; a library row and a hidden account's row test the app's own filter
+  'music/recommendations': () => [
+    ...Object.entries(forYou).map(([id, [name]]) => ({ item_id: id, provider: 'deezer--d', name, media_type: 'folder', items: [], enabled_by_default: true })),
+    { item_id: 'recently_played', provider: 'deezer--d', name: 'Recently played', media_type: 'folder', items: [] },
+    { item_id: 'random_albums', provider: 'library', name: 'Random albums', media_type: 'folder', items: [], enabled_by_default: false },
+    { item_id: 'made_for_you', provider: 'deezer--b', name: 'Made for you (other account)', media_type: 'folder', items: [] }
+  ],
+  'music/recommendations/items': (a) => (a.provider === 'deezer--d' ? (forYou[a.item_id]?.[1] ?? []).map(strip) : []),
   'music/recently_played_items': (a) => played.filter((x) => (a.media_types ?? [x.media_type]).includes(x.media_type)).slice(0, a.limit ?? 10).map(mapping),
   // a provider item becomes a library item when it is favourited (like MA)
   'music/favorites/add_item': (a) => {
@@ -274,6 +296,9 @@ const handlers = {
     { instance_id: 'qobuz--x', domain: 'qobuz', name: 'Qobuz', type: 'music', available: true, supported_features: ['search'] },
     { instance_id: 'filesystem_smb--y', domain: 'filesystem_smb', name: 'Music share', type: 'music', available: true, supported_features: ['library_tracks'] },
     { instance_id: 'pocketcasts--p', domain: 'pocketcasts', name: 'Pocket Casts', type: 'music', available: true, supported_features: ['search', 'library_podcasts'] },
+    { instance_id: 'deezer--d', domain: 'deezer', name: 'Deezer', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
+    // another household member's account: MA's user settings hide it from this user (#59)
+    { instance_id: 'deezer--b', domain: 'deezer', name: 'Deezer B', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
     { instance_id: 'squeezelite', domain: 'squeezelite', name: 'Squeezelite', type: 'player', available: true }
   ],
   'player_queues/items': (a) => queueData[a.queue_id]?.slice(a.offset ?? 0, (a.offset ?? 0) + (a.limit ?? 500)) ?? [],
@@ -310,8 +335,8 @@ const handlers = {
   'music/podcasts/podcast_episodes': (a) => ({ __partial: episodes[a.item_id] ?? [] }),
   'music/albums/get': (a) => albums.find((x) => x.item_id === a.item_id),
   'music/albums/album_tracks': (a) => tracks.filter((t) => t.album.item_id === a.item_id),
-  'music/playlists/get': (a) => strip(playlists.find((x) => x.item_id === a.item_id)),
-  'music/playlists/playlist_tracks': (a) => ({ __partial: playlists.find((x) => x.item_id === a.item_id)?._tracks ?? [] }),
+  'music/playlists/get': (a) => strip([...playlists, ...flows].find((x) => x.item_id === a.item_id)),
+  'music/playlists/playlist_tracks': (a) => ({ __partial: [...playlists, ...flows].find((x) => x.item_id === a.item_id)?._tracks ?? [] }),
   'music/artists/get': (a) => artists.find((x) => x.item_id === a.item_id),
   'music/artists/top_tracks': (a) => tracks.filter((t) => t.artists[0].item_id === a.item_id).slice(0, 10),
   'music/artists/artist_albums': (a) => albums.filter((x) => x.artists[0].item_id === a.item_id),
@@ -419,7 +444,7 @@ wss.on('connection', (ws) => {
     try { m = JSON.parse(String(raw)) } catch { return }
     const reply = (o) => ws.send(JSON.stringify({ message_id: m.message_id, ...o }))
     if (m.command === 'auth') {
-      if (m.args?.token === TOKEN) { ws.authed = true; return reply({ result: { authenticated: true, user: { username: 'mock' } } }) }
+      if (m.args?.token === TOKEN) { ws.authed = true; return reply({ result: { authenticated: true, user: { username: 'mock', provider_filter: ['qobuz--x', 'filesystem_smb--y', 'pocketcasts--p', 'deezer--d'] } } }) }
       return reply({ error_code: 23, details: 'Invalid or expired token' })
     }
     if (!ws.authed) return reply({ error_code: 20, details: 'Authentication required' })
