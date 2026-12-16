@@ -25,7 +25,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -55,6 +58,9 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
@@ -68,6 +74,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -78,12 +85,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tessellators.player.ma.MaClient
+import io.github.tessellators.player.ui.Tab as AppTab
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.SearchRank
@@ -122,6 +131,11 @@ fun episodeProgress(e: MediaItem): Float? {
     return if (pos > 0 && e.fullyPlayed != true && d > 0) (pos / d).toFloat().coerceIn(0f, 1f) else null
 }
 
+fun favAction(repo: MaRepository, item: MediaItem): Action {
+    val on = repo.state.value.isFav(item)
+    return Action(if (on) "Remove from favourites" else "Add to favourites", if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder) { repo.toggleFavorite(item) }
+}
+
 fun trackActions(repo: MaRepository, app: AppState, t: MediaItem): ActionSheet {
     val actions = mutableListOf(
         Action("Play now", Icons.Rounded.PlayArrow) { repo.playMedia(t.uri, "play") },
@@ -130,6 +144,7 @@ fun trackActions(repo: MaRepository, app: AppState, t: MediaItem): ActionSheet {
     )
     if (t.mediaType == "track") {
         actions += Action("Start radio", Icons.Rounded.Radio) { repo.playMedia(t.uri, "replace", radio = true) }
+        actions += favAction(repo, t)
         t.album?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to album", Icons.Rounded.Album) { app.open(DetailRef("album", a)) } }
         t.artists.firstOrNull()?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to artist", Icons.Rounded.Person) { app.open(DetailRef("artist", a)) } }
     }
@@ -140,12 +155,14 @@ fun containerActions(repo: MaRepository, app: AppState, item: MediaItem): Action
     val actions = if (item.mediaType == "podcast") listOf(
         Action("Continue listening", Icons.Rounded.PlayArrow) { repo.playMedia(item.uri, "play") },
         Action("Open episodes", Icons.Rounded.PlaylistPlay) { app.open(DetailRef("podcast", item)) },
+        favAction(repo, item),
     ) else listOf(
         Action("Play", Icons.Rounded.PlayArrow) { repo.playMedia(item.uri, "replace") },
         Action("Shuffle", Icons.Rounded.Shuffle) { repo.playMedia(item.uri, "replace", shuffle = true) },
         Action("Play next", Icons.Rounded.PlaylistPlay) { repo.playMedia(item.uri, "next") },
         Action("Add to queue", Icons.AutoMirrored.Rounded.PlaylistAdd) { repo.playMedia(item.uri, "add") },
         Action("Start radio", Icons.Rounded.Radio) { repo.playMedia(item.uri, "replace", radio = true) },
+        favAction(repo, item),
     )
     return ActionSheet(item.name, cardSupporting(item).ifBlank { null }, img(repo.ma, item.bestImage(), 160), actions)
 }
@@ -218,6 +235,14 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.distinctUntilChanged().collect { repo.setSearch(query = it) }
     }
+    // playing a result keeps the query; so does opening one, which swaps this screen for its page (#37)
+    DisposableEffect(Unit) {
+        repo.searchShown = true
+        onDispose {
+            repo.searchShown = false
+            if (app.tab == AppTab.Search && app.stacks.getValue(AppTab.Search).isNotEmpty()) repo.rememberSearch()
+        }
+    }
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString().trim() }.distinctUntilChanged().debounce(250).collect { query = it }
@@ -242,7 +267,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         // a docked Material search field
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
             SearchBarDefaults.InputField(
-                state = field, onSearch = {}, expanded = false, onExpandedChange = {},
+                state = field, onSearch = { repo.rememberSearch() }, expanded = false, onExpandedChange = {},
                 placeholder = { Text("Search music and podcasts") },
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
                 trailingIcon = if (field.text.isNotEmpty()) { { IconButton(onClick = { field.clearText() }) { Icon(Icons.Rounded.Close, "Clear") } } } else null,
@@ -259,6 +284,25 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp), modifier = Modifier.fillMaxSize()) {
             when {
                 error != null -> full { EmptyState("Search failed", error) }
+                query.isBlank() && field.text.isBlank() && st.recentSearches.isNotEmpty() -> {
+                    full {
+                        Row(Modifier.padding(start = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Recent searches", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { repo.saveRecent(emptyList()) }) { Text("Clear all") }
+                        }
+                    }
+                    items(st.recentSearches, span = { GridItemSpan(maxLineSpan) }) { q ->
+                        ListItem(
+                            headlineContent = { Text(q, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            leadingContent = { Icon(Icons.Rounded.History, null) },
+                            trailingContent = {
+                                IconButton(onClick = { repo.saveRecent(st.recentSearches - q) }) { Icon(Icons.Rounded.Close, "Remove $q") }
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { field.setTextAndPlaceCursorAtEnd(q) },
+                        )
+                    }
+                }
                 query.isBlank() -> full { EmptyState("Find something to play", "Every source in your Music Assistant, in one search.") }
                 r == null -> {}
                 listOf(r.tracks, r.albums, r.artists, r.playlists, r.podcasts).all { it.isEmpty() } && !loading -> full { EmptyState("Nothing found", "Try another spelling or fewer words.") }
@@ -297,6 +341,7 @@ private val LIB_TABS = listOf("albums" to "Albums", "playlists" to "Playlists", 
 private val SCOPES = listOf("all" to "All", "local" to "Local", "online" to "Online")
 private val POD_LISTS = listOf("shows" to "Shows", "up_next" to "Up Next", "new_releases" to "New", "in_progress" to "In progress", "starred" to "Starred", "history" to "History")
 private const val PAGE = 60
+private val OPENS = setOf("album", "playlist", "artist", "podcast")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -315,6 +360,9 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
 
     val showScope = tab != "podcasts" && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
     val smart = tab == "podcasts" && podList != "shows"
+    // the fast way back to what you just had on (#49); read each time Library opens
+    var recent by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    LaunchedEffect(s.status) { if (s.status == MaClient.Status.Connected) recent = repo.recentlyPlayed() }
 
     suspend fun load(more: Boolean) {
         loading = true
@@ -392,6 +440,20 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
         }
 
         LazyVerticalGrid(GridCells.Adaptive(160.dp), state = grid, contentPadding = PaddingValues(horizontal = 10.dp), modifier = Modifier.fillMaxSize()) {
+            if (recent.isNotEmpty() && !smart) {
+                full { SectionTitle("Recently played") }
+                full {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
+                        items(recent, key = { it.uri }) { m ->
+                            MediaCard(
+                                title = m.name, supporting = "", artUrl = img(repo.ma, m.bestImage(), 256), kind = m.mediaType, badge = null, width = 120.dp,
+                                onClick = { if (m.mediaType in OPENS) app.open(DetailRef(m.mediaType, m), AppTab.Library) else repo.playMedia(m.uri, "play") },
+                                onLongClick = { app.sheet = if (m.mediaType == "track") trackActions(repo, app, m) else containerActions(repo, app, m) },
+                            )
+                        }
+                    }
+                }
+            }
             if (error != null) full { EmptyState("Could not load", error) }
             else if (items.isEmpty() && !loading) full {
                 EmptyState(

@@ -34,7 +34,7 @@ class PlaybackService : MediaSessionService() {
             this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        session = MediaSession.Builder(this, player).setSessionActivity(open).build()
+        session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(TrustedOnly()).build()
         scope.launch { repo.state.collectLatest { player.update(it) } }
         // keep the extrapolated position honest after pauses and seeks made elsewhere
         scope.launch {
@@ -43,6 +43,17 @@ class PlaybackService : MediaSessionService() {
                 player.update(repo.state.value)
             }
         }
+    }
+
+    /**
+     * Only this app (its notification and screens), the system (lock screen, Quick Settings, Bluetooth) and apps
+     * the user granted notification access may read now playing or control the speaker (#48).
+     * Any other installed app is turned away.
+     */
+    private inner class TrustedOnly : MediaSession.Callback {
+        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult =
+            if (controller.isTrusted) super.onConnect(session, controller)
+            else MediaSession.ConnectionResult.reject()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

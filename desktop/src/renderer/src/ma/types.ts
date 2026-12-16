@@ -175,6 +175,9 @@ export interface PlayerQueue {
   state: PlaybackState
   current_item?: QueueItem | null
   next_item?: QueueItem | null
+  /** MA autoplay, "don't stop the music"; older servers only send the second name */
+  autoplay_enabled?: boolean
+  dont_stop_the_music_enabled?: boolean
 }
 
 export interface SearchResults {
