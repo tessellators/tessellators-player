@@ -273,6 +273,10 @@ await step('mini player minimises like any window', async () => {
     const w = BrowserWindow.getAllWindows()[0]
     return { minimized: w.isMinimized(), bounds: w.getBounds() }
   })
+  // a search to find again after the mini player round trip (#36)
+  await page.click('.rail-btn[aria-label^="Search"]')
+  await page.fill('.search-box input', 'neon')
+  await page.waitForSelector('.view:not(.hidden) .top-card', { timeout: 6000 })
   await page.evaluate(() => window.desk.setMini(true))
   await page.waitForSelector('.mini', { timeout: 5000 })
   await page.hover('.mini')
