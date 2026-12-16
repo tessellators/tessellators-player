@@ -4,6 +4,7 @@ import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
 import { Art, useColorScheme } from './components/common'
 import { UpdateNotices, useOfferedUpdate } from './components/update'
+import { BrandMark } from './components/BrandMark'
 import { useMacNowPlaying } from './macNowPlaying'
 import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
 import { NowPlayingView } from './views/NowPlayingView'
@@ -281,7 +282,7 @@ function TitleBar({ win }: { win: WindowState }) {
   return (
     <header className="titlebar" onDoubleClick={(e) => e.target === e.currentTarget && window.desk.toggleMaximize()}>
       <div className="brand">
-        <span className="brand-mark" />
+        <BrandMark />
         Tessellators
       </div>
       <div className="title-center">

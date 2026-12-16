@@ -127,13 +127,7 @@ img { -webkit-user-drag: none; }
 }
 .titlebar .no-drag, .titlebar button { -webkit-app-region: no-drag; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: 0.01em; font-size: 13px; color: var(--text-2); }
-.brand-mark {
-  width: 22px; height: 22px; border-radius: 7px;
-  background: conic-gradient(from 210deg, var(--accent), #ff7ab6, #ffd36b, var(--accent));
-  box-shadow: 0 0 18px var(--accent-glow);
-  display: grid; place-items: center;
-}
-.brand-mark::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--bg); }
+.brand-mark { flex: none; display: block; }
 .title-center { flex: 1; display: flex; justify-content: center; }
 .win-controls { display: flex; align-items: stretch; height: 100%; }
 .win-btn {

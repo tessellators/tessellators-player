@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:type="linear" android:angle="315"
-        android:startColor="#FF8B6CFF" android:centerColor="#FFFF6FB1" android:endColor="#FFFFC36B" />
-</shape>
+<!-- Light ground with a soft pink glow. Dark theme in drawable-night. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient android:type="linear" android:angle="315"
+                android:startColor="#FFFFFFFF" android:endColor="#FFF1ECFA" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient android:type="radial" android:gradientRadius="50%p"
+                android:startColor="#38FF5FA2" android:endColor="#00FF5FA2" />
+        </shape>
+    </item>
+</layer-list>
