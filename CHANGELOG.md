@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Android: the About row in Settings now reads "Open source · Free for everyone".
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
