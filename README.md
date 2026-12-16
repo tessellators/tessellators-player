@@ -5,9 +5,9 @@
 **A light, intentional player and remote for [Music Assistant](https://music-assistant.io).**
 Browse music and podcasts fluidly, pick a speaker, and keep a small player on top of your work.
 
-Windows, macOS and Android · Free and open source (Apache-2.0)
+**Beta** · Windows, macOS and Android · Free and open source (Apache-2.0)
 
-[**Download**](../../releases/latest) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
+[**Download**](../../releases/latest) · [Give feedback](../../issues/new?template=beta_feedback.yml) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
 
 <img src="docs/screenshots/desktop-now-playing.webp" alt="Desktop app: now playing" width="780">
 
@@ -18,6 +18,9 @@ Windows, macOS and Android · Free and open source (Apache-2.0)
 <sub>Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation.</sub>
 
 </div>
+
+> [!NOTE]
+> **Beta.** The app works day to day, but it is new and has only been used on a few setups so far. Expect rough edges, and please tell us what you notice: [give feedback](../../issues/new?template=beta_feedback.yml), even if it is just a first impression.
 
 > [!IMPORTANT]
 > **Built with agentic coding assistance.** Most of this code was written with an AI coding assistant (Claude Code), directed and reviewed by a human. It has been tested, but it may still contain errors, rough edges and security issues that nobody has noticed yet. Please read the code before you trust it with your network, report what you find, and use it at your own risk. The software is provided **as is, without warranty of any kind**, and the authors accept **no liability** for any damage or loss arising from its use. See [Disclaimer](#disclaimer).
@@ -211,6 +214,7 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 
 This is a young project and your feedback shapes it. Please open an issue when something breaks, feels wrong or is missing:
 
+- [Give beta feedback](../../issues/new?template=beta_feedback.yml): first impressions, what you like, what confused you. No bug needed.
 - [Report a bug](../../issues/new?template=bug_report.yml): what you did, what you expected, your OS and Music Assistant version.
 - [Suggest a feature](../../issues/new?template=feature_request.yml): describe the moment where you missed it. Ideas that keep the app light are the most likely to land.
 - Security problems: please report them privately, see [SECURITY.md](SECURITY.md).

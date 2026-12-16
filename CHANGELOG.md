@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- The app is labelled Beta in the README, with a Give feedback issue form for first impressions.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added
