@@ -70,7 +70,18 @@ export function discoverServers(timeoutMs = 3500): Promise<FoundServer[]> {
       const txt = (svc.txt ?? {}) as Record<string, string>
       const id = txt.server_id || svc.name
       const addr = svc.addresses?.find((a) => !a.includes(':')) ?? svc.referer?.address ?? svc.host
-      const base = txt.base_url && /^https?:\/\//.test(txt.base_url) ? txt.base_url : `http://${addr}:${svc.port}`
+      // a base_url on a .local name can resolve to an address that never answers (#42): use the IPv4 address
+      let base = txt.base_url && /^https?:\/\//.test(txt.base_url) ? txt.base_url : `http://${addr}:${svc.port}`
+      try {
+        const u = new URL(base)
+        const v4 = svc.addresses?.find((a) => !a.includes(':'))
+        if (v4 && u.hostname.toLowerCase().endsWith('.local')) {
+          u.hostname = v4
+          base = u.toString()
+        }
+      } catch {
+        base = `http://${addr}:${svc.port}`
+      }
       found.set(id, { id, name: txt.name || svc.name, url: base.replace(/\/+$/, '') })
     }
     for (const iface of lanAddresses()) {

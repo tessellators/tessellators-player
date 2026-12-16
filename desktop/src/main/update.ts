@@ -17,12 +17,13 @@ let status: UpdateStatus = { state: 'idle' }
 let timer: ReturnType<typeof setTimeout> | null = null
 let onStatus: (s: UpdateStatus) => void = () => undefined
 
-const SEMVER = /^(\d+)\.(\d+)\.(\d+)$/
+// X.Y.Z or a beta X.Y.Z-beta (#40); a beta comes before its stable release (SemVer)
+const SEMVER = /^(\d+)\.(\d+)\.(\d+)(-beta)?$/
 function newer(a: string, b: string): boolean {
   const x = SEMVER.exec(a), y = SEMVER.exec(b)
   if (!x || !y) return false
   for (let i = 1; i <= 3; i++) if (Number(x[i]) !== Number(y[i])) return Number(x[i]) > Number(y[i])
-  return false
+  return !x[4] && !!y[4]
 }
 
 /** First bullets of the release notes' "What's new" part, as plain text. */

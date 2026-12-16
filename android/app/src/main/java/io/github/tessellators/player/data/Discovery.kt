@@ -39,8 +39,15 @@ fun discoverServers(context: Context): Flow<List<FoundServer>> = callbackFlow {
                 val txt = info.attributes.mapValues { (_, v) -> v?.toString(Charsets.UTF_8).orEmpty() }
                 val id = txt["server_id"]?.takeIf { it.isNotBlank() } ?: info.serviceName
                 val host = info.host?.hostAddress
-                val url = txt["base_url"]?.takeIf { it.startsWith("http") }
-                    ?: host?.let { h -> "http://${if (h.contains(':')) "[$h]" else h}:${info.port}" }
+                val base = txt["base_url"]?.takeIf { it.startsWith("http") }
+                // a base_url on a .local name may not resolve or answer on the phone (#42): use the IPv4 address
+                val v4 = info.host?.takeIf { it is java.net.Inet4Address }?.hostAddress
+                val url = when {
+                    base != null && v4 != null && Regex("^https?://[^/:]+\\.local(:|/|$)", RegexOption.IGNORE_CASE).containsMatchIn(base) ->
+                        base.replaceFirst(Regex("(?i)(^https?://)[^/:]+"), "$1$v4")
+                    base != null -> base
+                    else -> host?.let { h -> "http://${if (h.contains(':')) "[$h]" else h}:${info.port}" }
+                }
                 if (url != null) {
                     found[id] = FoundServer(id, txt["name"]?.takeIf { it.isNotBlank() } ?: info.serviceName, url.trimEnd('/'))
                     publish()

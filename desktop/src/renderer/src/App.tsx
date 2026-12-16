@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy, EyeOff } from 'lucide-react'
+import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy } from 'lucide-react'
 import type { WindowState } from '../../shared/ipc'
 import { boot, go, ma, playback, useStore, type View } from './store'
 import { Art, useColorScheme } from './components/common'
@@ -47,11 +47,22 @@ function useProbe(status: string): Probe {
 
 const NO_ROUTE = new Set(['EHOSTUNREACH', 'ENETUNREACH', 'EPERM', 'EACCES'])
 
+function isLocalName(): boolean {
+  try {
+    return new URL(useStore.getState().config?.settings.serverUrl ?? '').hostname.toLowerCase().endsWith('.local')
+  } catch {
+    return false
+  }
+}
+
 function lostText(probe: Probe, detail: string | null): string {
   if (!probe) return 'Connection lost, reconnecting…'
   if (probe.code === null) return `Server reachable, but it closed the connection${detail ? ` (${detail})` : ''}. Retrying…`
   if (probe.code === 'ECONNREFUSED') return 'Music Assistant is not answering on that port (refused). Retrying…'
-  if (probe.code === 'ETIMEDOUT') return 'No answer from the server address (timed out). Retrying…'
+  if (probe.code === 'ETIMEDOUT')
+    return isLocalName()
+      ? 'No answer from the .local address (timed out). Enter the server\'s IP address in Settings, e.g. http://192.168.1.20:8095. Retrying…'
+      : 'No answer from the server address (timed out). Retrying…'
   return `Can't reach the server (${probe.code}). Retrying…`
 }
 
@@ -154,6 +165,20 @@ export function App() {
         playback.playPause()
       } else if (['1', '2', '3', '4'].includes(e.key) && !win.mini) {
         go(NAV[Number(e.key) - 1][0])
+      } else if ((e.target as HTMLElement)?.getAttribute?.('role') === 'slider') {
+        // a focused slider handles its own arrow keys
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault()
+        playback.seekBy(e.key === 'ArrowRight' ? 10 : -10)
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault()
+        playback.volumeBy(e.key === 'ArrowUp' ? 5 : -5)
+      } else if (e.key === 'n' || e.key === 'N') {
+        playback.next()
+      } else if (e.key === 'p' || e.key === 'P') {
+        playback.previous()
+      } else if (e.key === 'm' || e.key === 'M') {
+        playback.toggleMute()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -395,8 +420,8 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
           <button title="Full player (Ctrl+M)" onClick={() => window.desk.setMini(false)}>
             <Maximize2 size={12} />
           </button>
-          <button title={IS_MAC ? 'Hide to menu bar' : 'Hide to tray'} onClick={() => window.desk.hideToTray()}>
-            <EyeOff size={12} />
+          <button title="Minimize" onClick={() => window.desk.minimize()}>
+            <Minus size={12} />
           </button>
           <button title="Close" onClick={() => window.desk.close()}>
             <X size={13} />

@@ -30,12 +30,11 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # no dependency cache in the release build: a clean npm ci from the lockfile
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - name: Check that the tag matches package.json
         if: startsWith(github.ref, 'refs/tags/v')
@@ -50,7 +49,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Size budgets
         run: npm run size -- renderer && npm run size -- installers dist
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: desktop-${{ matrix.name }}
           path: |
@@ -67,12 +66,12 @@ jobs:
       run:
         working-directory: android
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v6
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
           cache-read-only: true
       - name: Android SDK platform 37.1 and build-tools 37
@@ -125,7 +124,7 @@ jobs:
           fi
       - name: Size budget
         run: node ../desktop/scripts/check-size.mjs installers dist
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: android
           path: android/dist/*.apk
@@ -138,8 +137,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: assets
           merge-multiple: true
@@ -184,10 +183,14 @@ jobs:
       - name: Create a draft release, or add the files to one made on GitHub
         env:
           GH_TOKEN: ${{ github.token }}
+        # The title is the tag (v0.3.0-beta, v1.0.0). From v1.0.0 on, a -beta tag is a pre-release;
+        # 0.x betas stay Latest so download links and the update check reach them (#40).
         run: |
+          pre=()
+          case "$GITHUB_REF_NAME" in v0.*) ;; *-beta) pre=(--prerelease) ;; esac
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" assets/* --clobber
-            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md "${pre[@]}"
           else
-            gh release create "$GITHUB_REF_NAME" assets/* --draft --title "Tessellators Player $GITHUB_REF_NAME" --notes-file notes.md
+            gh release create "$GITHUB_REF_NAME" assets/* --draft --title "$GITHUB_REF_NAME" --notes-file notes.md "${pre[@]}"
           fi

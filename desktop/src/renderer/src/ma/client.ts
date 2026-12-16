@@ -246,17 +246,22 @@ export class MAClient {
   }
 
   /** Image URL for an MA image, via the server's image proxy when possible. */
-  imageUrl(img: { proxy_id?: string | null; path: string; remotely_accessible: boolean } | null | undefined, size = 256): string | null {
-    if (!img) return null
-    if (img.proxy_id) return `${this.baseUrl}/imageproxy/${img.proxy_id}?size=${size}`
-    if (img.remotely_accessible && /^https?:\/\//.test(img.path)) return img.path
-    return null
+  /** Cover art always through MA's image proxy, never straight from a third-party CDN (#48). */
+  imageUrl(img: { proxy_id?: string | null } | null | undefined, size = 256): string | null {
+    if (!img?.proxy_id) return null
+    // MA serves only these sizes (0 = original); anything else is a 400
+    const fit = [80, 160, 256, 512, 1024].find((s) => s >= size) ?? 1024
+    return `${this.baseUrl}/imageproxy/${encodeURIComponent(img.proxy_id)}?size=${fit}`
   }
 
+  /** Only addresses on the MA server itself. */
   absolute(url: string | null | undefined): string | null {
     if (!url) return null
-    if (/^https?:\/\//.test(url)) return url
     if (url.startsWith('/')) return this.baseUrl + url
-    return null
+    try {
+      return new URL(url).origin === new URL(this.baseUrl).origin ? url : null
+    } catch {
+      return null
+    }
   }
 }

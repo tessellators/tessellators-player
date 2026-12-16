@@ -14,6 +14,15 @@ extraResources:
     to: resources
     filter: ["**/*"]
 asar: true
+# Electron fuses (#46): the packaged app is not a general Node runtime, ignores NODE_OPTIONS and
+# --inspect, and loads only its own integrity-checked app.asar.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 # Chromium UI strings (menus, dialogs) only in English and German; the app itself is English.
 electronLanguages: [en-US, de]
 win:

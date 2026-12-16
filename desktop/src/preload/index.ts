@@ -10,12 +10,12 @@ const api: DeskApi = {
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   mediaKeyStatus: () => ipcRenderer.invoke('media:keyStatus'),
   probeServer: (serverUrl) => ipcRenderer.invoke('net:probe', serverUrl),
+  resolveServer: (serverUrl) => ipcRenderer.invoke('net:resolve', serverUrl),
   openLocalNetworkSettings: () => ipcRenderer.invoke('os:openLocalNetworkSettings'),
 
   minimize: () => ipcRenderer.send('win:minimize'),
   toggleMaximize: () => ipcRenderer.send('win:toggleMaximize'),
   close: () => ipcRenderer.send('win:close'),
-  hideToTray: () => ipcRenderer.send('win:hideToTray'),
   setMini: (mini) => ipcRenderer.send('win:setMini', mini),
   setPinned: (pinned) => ipcRenderer.send('win:setPinned', pinned),
   getWindowState: () => ipcRenderer.invoke('win:state'),

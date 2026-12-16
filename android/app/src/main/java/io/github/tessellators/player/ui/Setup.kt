@@ -272,7 +272,7 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
             colors = tc,
             leadingContent = { Icon(Icons.Rounded.Info, null) },
             headlineContent = { Text(BuildConfigInfo.APP_NAME) },
-            supportingContent = { Text("Open source · no warranty") },
+            supportingContent = { Text("Open source · Free for everyone") },
         )
     }
 }

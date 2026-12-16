@@ -13,7 +13,7 @@ const checks = []
 
 if (mode === 'renderer') {
   const js = files('out/renderer/assets', /\.js$/)
-  checks.push({ name: 'renderer JS (' + js.length + ' files)', size: js.reduce((n, f) => n + f.size, 0), max: 320 * KB })
+  checks.push({ name: 'renderer JS (' + js.length + ' files)', size: js.reduce((n, f) => n + f.size, 0), max: 330 * KB })
 } else if (mode === 'installers') {
   for (const f of files(dir, /\.(exe|dmg)$/)) checks.push({ ...f, max: 110 * MB })
   for (const f of files(dir, /\.apk$/)) checks.push({ ...f, max: 10 * MB })

@@ -254,18 +254,21 @@ class MaClient(
         return send(command, args, timeoutMs)
     }
 
-    /** Artwork through MA's image proxy (no auth needed); remote images as they are. */
+    /** Artwork through MA's image proxy (no auth needed). */
     fun imageUrl(img: MediaItemImage?, size: Int = 256): String? {
         if (img == null) return null
-        img.proxyId?.let { return "${baseUrl.trimEnd('/')}/imageproxy/$it?size=$size" }
-        if (img.remotelyAccessible && img.path.startsWith("http")) return img.path
-        return null
+        // always through MA's image proxy, never straight from a third-party CDN (#48);
+        // MA serves only these sizes (0 = original), anything else is a 400
+        val id = img.proxyId ?: return null
+        val fit = listOf(80, 160, 256, 512, 1024).firstOrNull { it >= size } ?: 1024
+        return "${baseUrl.trimEnd('/')}/imageproxy/${java.net.URLEncoder.encode(id, "UTF-8")}?size=$fit"
     }
 
     fun absolute(url: String?): String? = when {
         url.isNullOrBlank() -> null
-        url.startsWith("http") -> url
         url.startsWith("/") -> baseUrl.trimEnd('/') + url
+        // only addresses on the MA server itself
+        runCatching { java.net.URI(url).let { "${it.scheme}://${it.authority}" } == java.net.URI(baseUrl).let { "${it.scheme}://${it.authority}" } }.getOrDefault(false) -> url
         else -> null
     }
 }
