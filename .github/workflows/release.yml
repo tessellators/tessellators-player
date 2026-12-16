@@ -60,6 +60,9 @@ jobs:
   android:
     name: Build (Android)
     runs-on: ubuntu-latest
+    # The signing secrets live in the protected `release` environment, which only v* tags may use
+    # (#47). A manual run on a branch uses no environment, gets no secrets and builds unsigned.
+    environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
     outputs:
       cert: ${{ steps.verify.outputs.cert }}
     defaults:

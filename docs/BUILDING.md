@@ -73,7 +73,7 @@ keyPassword=...
 
 `storeFile` is relative to the `android/` folder.
 
-The release workflow signs from four repository secrets instead: `ANDROID_KEYSTORE_BASE64` (the `.jks` file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. It writes the keystore and a `keystore.properties` to the runner's temp folder (`KEYSTORE_PROPERTIES` points Gradle there), deletes both after the build, checks the signature with `apksigner` and prints the certificate SHA-256 into the log and the release notes. Without the secrets (forks, manual runs elsewhere) it builds `Tessellators-Player-X.Y.Z-unsigned.apk`, and a tagged release fails.
+The release workflow signs from four secrets in the protected `release` environment (Settings > Environments; deployment limited to `v*` tags) instead: `ANDROID_KEYSTORE_BASE64` (the `.jks` file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. It writes the keystore and a `keystore.properties` to the runner's temp folder (`KEYSTORE_PROPERTIES` points Gradle there), deletes both after the build, checks the signature with `apksigner` and prints the certificate SHA-256 into the log and the release notes. Without the secrets (forks, manual runs elsewhere) it builds `Tessellators-Player-X.Y.Z-unsigned.apk`, and a tagged release fails.
 
 The app version comes from `desktop/package.json` for all three apps: Android's `versionName` is the same `X.Y.Z` and `versionCode` is `X*10000 + Y*100 + Z`.
 
