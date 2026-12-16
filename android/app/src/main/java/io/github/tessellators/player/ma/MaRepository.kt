@@ -49,7 +49,13 @@ data class MaState(
     val theme: AppThemeMode = AppThemeMode.System,
     /** the search stays until the app closes (#36) */
     val search: SearchState = SearchState(),
+    /** last searches, newest first, stored on this phone only (#37) */
+    val recentSearches: List<String> = emptyList(),
+    /** favourite changes seen in this session, by uri: lists loaded earlier still carry the old flag */
+    val favs: Map<String, Boolean> = emptyMap(),
 ) {
+    fun isFav(item: MediaItem?) = item != null && (favs[item.uri] ?: item.favorite)
+
     val selectedPlayer get() = selectedPlayerId?.let { players[it] }
     val selectedQueue: PlayerQueue?
         get() {
@@ -111,7 +117,7 @@ class MaRepository(private val context: Context) {
     val ma: MaClient? get() = client
 
     fun boot() = scope.launch {
-        _state.update { it.copy(hasToken = tokens.has(), serverUrl = settings.serverUrl(), selectedPlayerId = settings.selectedPlayer(), theme = settings.theme()) }
+        _state.update { it.copy(hasToken = tokens.has(), serverUrl = settings.serverUrl(), selectedPlayerId = settings.selectedPlayer(), theme = settings.theme(), recentSearches = settings.recentSearches()) }
         if (_state.value.hasToken) connect()
     }
 
@@ -260,6 +266,12 @@ class MaRepository(private val context: Context) {
                     s.copy(queues = s.queues + (id to q.copy(elapsedTime = secs, elapsedTimeLastUpdated = now)))
                 }
             }
+            "media_item_updated" -> {
+                // a favourite set here or in another Music Assistant app
+                val item = data?.let { d -> runCatching { MaJson.decodeFromJsonElement<MediaItem>(d) }.getOrNull() } ?: return
+                val fav = (data as? JsonObject)?.get("favorite")
+                if (item.uri.isNotBlank() && fav is JsonPrimitive) _state.update { s -> s.copy(favs = s.favs + (item.uri to item.favorite)) }
+            }
             "media_item_added", "media_item_deleted" -> bumpLibrarySoon()
             "music_sync_completed" -> {
                 if (_state.value.syncing) _messages.tryEmit("Local music rescanned")
@@ -310,6 +322,7 @@ class MaRepository(private val context: Context) {
         state = held(q.queueId, "state", q.state),
         shuffleEnabled = held(q.queueId, "shuffleEnabled", q.shuffleEnabled),
         repeatMode = held(q.queueId, "repeatMode", q.repeatMode),
+        autoplayEnabled = held(q.queueId, "keepGoing", q.keepGoing),
     )
 
     /** Apply a local change, send the command, roll back when MA refuses. */
@@ -334,6 +347,7 @@ class MaRepository(private val context: Context) {
             state = (m["state"] as String?) ?: q.state,
             shuffleEnabled = (m["shuffleEnabled"] as Boolean?) ?: q.shuffleEnabled,
             repeatMode = (m["repeatMode"] as String?) ?: q.repeatMode,
+            autoplayEnabled = (m["keepGoing"] as Boolean?) ?: q.autoplayEnabled,
         )
         if (p0 != null) playerPatch.forEach { (k, v) -> pend(p0.playerId, k, v) }
         if (q0 != null) queuePatch.forEach { (k, v) -> pend(q0.queueId, k, v) }
@@ -357,7 +371,7 @@ class MaRepository(private val context: Context) {
                         players = players + (it.playerId to it.copy(playbackState = p0.playbackState, volumeMuted = p0.volumeMuted, volumeLevel = p0.volumeLevel, groupVolume = p0.groupVolume, groupMembers = p0.groupMembers))
                     }
                     if (q0 != null) s.queues[q0.queueId]?.let {
-                        queues = queues + (it.queueId to it.copy(state = q0.state, shuffleEnabled = q0.shuffleEnabled, repeatMode = q0.repeatMode))
+                        queues = queues + (it.queueId to it.copy(state = q0.state, shuffleEnabled = q0.shuffleEnabled, repeatMode = q0.repeatMode, autoplayEnabled = q0.autoplayEnabled))
                     }
                     s.copy(players = players, queues = queues)
                 }
@@ -397,6 +411,22 @@ class MaRepository(private val context: Context) {
 
     fun setSearchResults(results: SearchResults?, key: String) =
         _state.update { it.copy(search = it.search.copy(results = results, key = key)) }
+
+    /** True while the search screen is shown: playing a result from there keeps the query. */
+    @Volatile var searchShown = false
+
+    /** Keep the query once the user acts on a result or presses search; never while typing (#37). */
+    fun rememberSearch() {
+        val q = _state.value.search.query.trim()
+        if (q.isEmpty()) return
+        saveRecent(listOf(q) + _state.value.recentSearches.filter { !it.equals(q, ignoreCase = true) })
+    }
+
+    fun saveRecent(list: List<String>) {
+        val l = list.take(8)
+        _state.update { it.copy(recentSearches = l) }
+        scope.launch { settings.setRecentSearches(l) }
+    }
 
     // ---------- reading ----------
 
@@ -482,6 +512,16 @@ class MaRepository(private val context: Context) {
         return SearchRank.rankResults(MaJson.decodeFromJsonElement(c.call("music/search", args, 45_000)), query)
     }
 
+    /** What the user started lately (an album, not each of its tracks), newest first (#49). */
+    suspend fun recentlyPlayed(): List<MediaItem> = runCatching {
+        list("music/recently_played_items", buildJsonObject {
+            put("limit", 16)
+            put("media_types", buildJsonArray { listOf("album", "playlist", "artist", "track", "radio", "podcast").forEach { add(JsonPrimitive(it)) } })
+            put("user_initiated_only", true)
+            put("fully_played_only", false)
+        }).filter { it.uri.isNotBlank() }.distinctBy { it.uri }.take(12)
+    }.getOrDefault(emptyList())
+
     suspend fun list(command: String, args: JsonObject): List<MediaItem> {
         val c = client ?: return emptyList()
         val res = c.call(command, args, 120_000)
@@ -560,11 +600,45 @@ class MaRepository(private val context: Context) {
         optimistic(queuePatch = mapOf("repeatMode" to next), command = "player_queues/repeat", args = buildJsonObject { put("queue_id", q.queueId); put("repeat_mode", next) })
     }
 
+    /** MA's autoplay ("don't stop the music"): adds similar tracks when the queue runs out (#49). */
+    fun toggleKeepGoing() {
+        val q = _state.value.selectedQueue ?: return
+        val on = !q.keepGoing
+        optimistic(queuePatch = mapOf("keepGoing" to on), command = "player_queues/autoplay", args = buildJsonObject { put("queue_id", q.queueId); put("autoplay_enabled", on) })
+    }
+
+    /** Heart on or off. MA removes favourites by library id, so a provider item is looked up first. */
+    fun toggleFavorite(item: MediaItem) {
+        val on = !_state.value.isFav(item)
+        fun mark(v: Boolean) = _state.update { it.copy(favs = it.favs + (item.uri to v)) }
+        mark(on)
+        scope.launch {
+            try {
+                val c = client ?: throw IllegalStateException("Not connected")
+                if (on) c.call("music/favorites/add_item", buildJsonObject { put("item", item.uri) })
+                else {
+                    val libId = if (item.provider == "library") item.itemId else {
+                        val r = c.call("music/get_library_item", buildJsonObject {
+                            put("media_type", item.mediaType); put("item_id", item.itemId); put("provider_instance_id_or_domain", item.provider)
+                        })
+                        if (r.isNullish()) null else MaJson.decodeFromJsonElement<MediaItem>(r).itemId
+                    } ?: throw IllegalStateException("Not in your library")
+                    c.call("music/favorites/remove_item", buildJsonObject { put("media_type", item.mediaType); put("library_item_id", libId) })
+                }
+                _messages.tryEmit(if (on) "Added to favourites" else "Removed from favourites")
+            } catch (e: Exception) {
+                mark(!on)
+                notify(e)
+            }
+        }
+    }
+
     /** option: play | replace | next | add */
     fun playMedia(uri: String, option: String = "play", startItem: String? = null, shuffle: Boolean = false, radio: Boolean = false) {
         val s = _state.value
         val p = s.selectedPlayer ?: run { _messages.tryEmit("Pick a player first."); return }
         val queueId = s.selectedQueue?.queueId ?: p.playerId
+        if (searchShown) rememberSearch()
         val args = buildJsonObject {
             put("queue_id", queueId)
             put("media", uri)

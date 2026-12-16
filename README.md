@@ -63,13 +63,14 @@ The two work side by side against the same server, so you can use both.
 - A format line with codec, bit depth and sample rate; hi-res is shown in gold.
 - Choose the speaker and set its volume, or see that it is fixed for bit-perfect playback.
 - Move what is playing to another speaker in one click, at the same track and position, or tick more speakers to play along in sync.
-- Queue: play now, play next, move, remove, clear.
+- Like the current track with the heart, or any album, playlist, artist or track from its menu.
+- Queue: play now, play next, move, remove, clear, and Keep the music going: when the queue ends, Music Assistant adds similar tracks.
 - Light, dark or follow the system, on desktop and Android.
 - Optional daily check for new versions; nothing is downloaded or installed ([details](#update-check-opt-in)).
 
 **Browsing**
-- Search across all your Music Assistant sources at once.
-- Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites.
+- Search across all your Music Assistant sources at once, with your recent searches under the empty field (kept only on your device; Clear all removes them).
+- Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites and a Recently played row at the top.
 - Album, playlist, artist and show pages that link into each other.
 - Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
@@ -78,7 +79,7 @@ The two work side by side against the same server, so you can use both.
 - Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
 - Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
 - macOS: media keys, headphone buttons and Control Center's Now Playing control the selected speaker, with no extra permission.
-- Keyboard: Space to play or pause, ← and → to seek 10 seconds, ↑ and ↓ for volume, N and P for next and previous, M to mute, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K or F to search, Ctrl/Cmd + M for the mini player.
+- Keyboard: Space to play or pause, ← and → to seek 10 seconds, ↑ and ↓ for volume, N and P for next and previous, M to mute, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K or F to search, Ctrl/Cmd + M for the mini player; ? shows the list.
 - Server discovery on the local network (mDNS).
 
 ## Screenshots
@@ -173,6 +174,7 @@ Security comes first in this project. In short:
 - **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
 - **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art always comes through your server's image proxy, never straight from a streaming service's image host).
 - The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
+- Android: only the app itself, the system (notification, lock screen, Quick Settings, Bluetooth) and apps you gave notification access can see what plays or control the speaker; other installed apps are turned away.
 
 ### Update check (opt-in)
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, GripVertical, ListMusic, ListPlus, Play, Trash2, X } from 'lucide-react'
-import { queueOps, selectedPlayer, selectedQueue, useStore } from '../store'
+import { ArrowDown, ArrowUp, GripVertical, Infinity as Endless, ListMusic, ListPlus, Play, Trash2, X } from 'lucide-react'
+import { keepGoing, playback, queueOps, selectedPlayer, selectedQueue, useStore } from '../store'
 import { fmtTime, itemSubtitle, pickImage } from '../ma/media'
 import type { Album } from '../ma/types'
 import { Art, Eq, useMenu } from '../components/common'
@@ -57,6 +57,7 @@ export function QueueView() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, marginBottom: 20 }}>
+          <KeepGoing />
           {confirmClear ? (
             <>
               <button className="btn danger" onClick={() => { queueOps.clear(); setConfirmClear(false) }}>
@@ -166,5 +167,25 @@ export function QueueView() {
       </div>
       {menu.node}
     </div>
+  )
+}
+
+/** Plexamp's radio, Spotify's autoplay: MA adds similar tracks when the queue runs out (#49). */
+function KeepGoing() {
+  useStore((s) => s.queues)
+  const q = selectedQueue()
+  const on = keepGoing(q)
+  // MA refuses autoplay while repeat is on
+  const blocked = !on && !!q && q.repeat_mode !== 'off' && q.repeat_mode !== 'unknown'
+  return (
+    <button
+      className={`chip toggle${on ? ' on' : ''}`}
+      aria-pressed={on}
+      disabled={!q || blocked}
+      onClick={playback.toggleKeepGoing}
+      title={blocked ? 'Turn repeat off to keep the music going' : 'When the queue ends, Music Assistant adds similar tracks'}
+    >
+      <Endless size={15} /> Keep the music going
+    </button>
   )
 }

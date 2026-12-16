@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Play, Search as SearchIcon, X } from 'lucide-react'
-import { ma, openDetail, playMedia, setSearch, useStore, type DetailKind, type SearchKind } from '../store'
+import { History, Play, Search as SearchIcon, X } from 'lucide-react'
+import { ma, openDetail, playMedia, rememberSearch, saveRecent, setSearch, useStore, type DetailKind, type SearchKind } from '../store'
 import { artistNames, pickImage, sourceOptions } from '../ma/media'
 import { pickTop, rankResults } from '../ma/rank'
 import type { MediaItem, SearchResults, Track } from '../ma/types'
@@ -21,6 +21,7 @@ export function SearchView({ active }: { active: boolean }) {
   const details = useStore((s) => s.details.search)
   const status = useStore((s) => s.status)
   const providers = useStore((s) => s.providers)
+  const hasRecent = useStore((s) => s.recent.length > 0)
   // kept in the store so the search survives view changes and the mini player (#36)
   const { q, kind, source, res } = useStore((s) => s.search)
   const setQ = (v: string) => setSearch({ q: v })
@@ -102,6 +103,7 @@ export function SearchView({ active }: { active: boolean }) {
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') setQ('')
+              else if (e.key === 'Enter') rememberSearch()
             }}
             placeholder="Search tracks, albums, artists and playlists"
             spellCheck={false}
@@ -137,7 +139,9 @@ export function SearchView({ active }: { active: boolean }) {
 
       {error && <div className="error-box">Search failed: {error}</div>}
 
-      {!query && (
+      {!query && <RecentSearches onPick={(r) => { setQ(r); input.current?.focus() }} />}
+
+      {!query && !hasRecent && (
         <div className="empty">
           <SearchIcon size={56} />
           <div className="big">Search everything</div>
@@ -253,5 +257,32 @@ function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEve
         <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
       </button>
     </div>
+  )
+}
+
+/** The last searches under the empty field, only on this device (#37). */
+function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
+  const recent = useStore((s) => s.recent)
+  if (!recent.length) return null
+  return (
+    <section className="recent-searches" aria-label="Recent searches">
+      <div className="head">
+        <h2 className="section">Recent searches</h2>
+        <button className="link" onClick={() => saveRecent([])}>
+          Clear all
+        </button>
+      </div>
+      {recent.map((r) => (
+        <div key={r} className="recent-q">
+          <button onClick={() => onPick(r)}>
+            <History size={16} style={{ opacity: 0.6, flex: 'none' }} />
+            {r}
+          </button>
+          <button className="icon-btn" title={`Remove “${r}”`} onClick={() => saveRecent(recent.filter((x) => x !== r))}>
+            <X size={16} />
+          </button>
+        </div>
+      ))}
+    </section>
   )
 }

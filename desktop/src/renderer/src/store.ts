@@ -61,6 +61,20 @@ interface State {
   /** a local rescan we asked for is still running */
   syncing: boolean
   search: SearchState
+  /** last searches, newest first, kept on this device only (#37) */
+  recent: string[]
+  /** favourite changes seen in this session, by uri: lists loaded earlier still carry the old flag */
+  favs: Record<string, boolean>
+}
+
+const RECENT_KEY = 'recentSearches'
+function loadRecent(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]')
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 8) : []
+  } catch {
+    return []
+  }
 }
 
 let client: MAClient | null = null
@@ -83,7 +97,9 @@ export const useStore = create<State>(() => ({
   toasts: [],
   libraryVersion: 0,
   syncing: false,
-  search: { q: '', kind: 'all', source: 'all', res: null, key: '' }
+  search: { q: '', kind: 'all', source: 'all', res: null, key: '' },
+  recent: loadRecent(),
+  favs: {}
 }))
 
 const set = useStore.setState
@@ -276,6 +292,12 @@ function handleEvent(ev: MAEvent): void {
           [q.queue_id]: { ...q, elapsed_time: secs, elapsed_time_last_updated: client?.serverNow() ?? Date.now() / 1000 }
         }
       })
+      return
+    }
+    case 'media_item_updated': {
+      // a favourite set here or in another Music Assistant app
+      const it = ev.data as MediaItem | undefined
+      if (it?.uri && typeof it.favorite === 'boolean' && s.favs[it.uri] !== it.favorite) set({ favs: { ...s.favs, [it.uri]: it.favorite } })
       return
     }
     case 'media_item_added':
@@ -576,6 +598,13 @@ export const playback = {
     const q = selectedQueue()
     if (q) void optimistic([{ queue: q.queue_id, vals: { shuffle_enabled: !q.shuffle_enabled } }], 'player_queues/shuffle', { queue_id: q.queue_id, shuffle_enabled: !q.shuffle_enabled })
   },
+  /** MA's autoplay ("don't stop the music"): adds similar tracks when the queue runs out. */
+  toggleKeepGoing: () => {
+    const q = selectedQueue()
+    if (!q) return
+    const on = !keepGoing(q)
+    void optimistic([{ queue: q.queue_id, vals: { autoplay_enabled: on, dont_stop_the_music_enabled: on } }], 'player_queues/autoplay', { queue_id: q.queue_id, autoplay_enabled: on })
+  },
   cycleRepeat: () => {
     const q = selectedQueue()
     if (!q) return
@@ -614,6 +643,11 @@ export const playback = {
   }
 }
 
+/** Newer servers send autoplay_enabled, older ones dont_stop_the_music_enabled (MA mirrors both). */
+export function keepGoing(q: PlayerQueue | null | undefined): boolean {
+  return !!(q?.autoplay_enabled ?? q?.dont_stop_the_music_enabled)
+}
+
 const OPTION_TEXT: Record<QueueOption, string> = {
   play: 'Playing now',
   replace: 'Playing now',
@@ -633,6 +667,7 @@ export async function playMedia(
     return
   }
   const queueId = selectedQueue()?.queue_id ?? p.player_id
+  rememberSearch()
   const res = await run('player_queues/play_media', { queue_id: queueId, media, option, ...extra })
   // run() gives undefined only on failure (and has shown the error); success is null
   if (res !== undefined) toast(`${OPTION_TEXT[option]} on ${p.name}`)
@@ -688,6 +723,48 @@ export function setSearch(patch: Partial<SearchState>): void {
   set((s) => ({ search: { ...s.search, ...patch } }))
 }
 
+/** Keep the query once the user acts on a result (play, open) or presses Enter; never while typing. */
+export function rememberSearch(): void {
+  const s = get()
+  const q = s.search.q.trim()
+  if (s.view !== 'search' || !q) return
+  saveRecent([q, ...s.recent.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 8))
+}
+
+export function saveRecent(recent: string[]): void {
+  set({ recent })
+  try {
+    if (recent.length) localStorage.setItem(RECENT_KEY, JSON.stringify(recent))
+    else localStorage.removeItem(RECENT_KEY)
+  } catch {
+    /* storage full or blocked: recents stay for this session */
+  }
+}
+
+// ---------- favourites (#49) ----------
+
+export function isFav(item: MediaItem | null | undefined, favs: Record<string, boolean> = get().favs): boolean {
+  return !!item && (favs[item.uri] ?? !!item.favorite)
+}
+
+/** Heart on or off. MA removes favourites by library id, so a provider item is looked up first. */
+export async function toggleFavorite(item: MediaItem): Promise<void> {
+  const on = !isFav(item)
+  const mark = (v: boolean) => set((s) => ({ favs: { ...s.favs, [item.uri]: v } }))
+  mark(on)
+  let ok: unknown
+  if (on) ok = await run('music/favorites/add_item', { item: item.uri })
+  else {
+    const lib =
+      item.provider === 'library'
+        ? item
+        : await run<MediaItem | null>('music/get_library_item', { media_type: item.media_type, item_id: item.item_id, provider_instance_id_or_domain: item.provider })
+    if (lib?.item_id) ok = await run('music/favorites/remove_item', { media_type: item.media_type, library_item_id: lib.item_id })
+  }
+  if (ok === undefined) mark(!on)
+  else toast(on ? 'Added to favourites' : 'Removed from favourites')
+}
+
 // ---------- navigation ----------
 
 /** Switch view; picking the view you are already on goes back to its top level. */
@@ -702,6 +779,7 @@ export function go(view: View): void {
 
 /** Open an album, playlist or artist page in the given browse view (default: the current one). */
 export function openDetail(d: Detail, where?: BrowseView): void {
+  rememberSearch()
   const s = get()
   const v: BrowseView = where ?? (s.view === 'search' ? 'search' : 'library')
   const stack = s.details[v]

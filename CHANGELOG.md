@@ -6,7 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - Search ranks what you mean while you type: every word counts as the start of a word in the title, artist or album, in any order. Exact titles still come first; karaoke, tribute and cover versions drop below the original unless you ask for them. Desktop and Android, with a Top result on Android too.
-- Desktop: keyboard shortcuts. ← and → seek 10 seconds, ↑ and ↓ change the volume, N and P skip, M mutes.
+- Desktop: keyboard shortcuts. ← and → seek 10 seconds, ↑ and ↓ change the volume, N and P skip, M mutes, and ? lists them all.
+- Like what is playing: a heart next to the title on Now Playing, and Add to favourites / Remove from favourites in the menu of tracks, albums, playlists, artists and podcasts. Desktop and Android.
+- Keep the music going in the queue (Music Assistant's autoplay): when the queue runs out, Music Assistant adds similar tracks. Off while repeat is on. Desktop and Android.
+- Recently played at the top of Library: what you started lately, one tap away. Desktop and Android.
+- Recent searches under the empty search field, with Clear all and a remove button for each. A search is kept when you press Enter or play or open a result, never while typing, and stays on your device. Desktop and Android.
 - The app is labelled Beta in the README, with a Give feedback issue form for first impressions.
 
 ### Changed
@@ -29,6 +33,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Security
 - Desktop: Electron fuses on (no Node mode, no NODE_OPTIONS or --inspect, only the integrity-checked app archive). Test hooks only work in development builds, every IPC message must come from the app's own page, the server probe only accepts allowed server addresses, and web permission requests are denied.
 - Android: release builds write nothing to the system log.
+- Android: only trusted controllers (the app, the system and apps with notification access) may read what plays or control the speaker through the media session.
 - CI and release: GitHub Actions pinned to commit SHAs, Dependabot for Actions, npm and Gradle, and the release build installs dependencies without a cache.
 
 ## [0.2.0] - 2026-12-15

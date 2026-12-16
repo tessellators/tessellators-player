@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRightToLine, Check, ChevronDown, Plus, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
-import { ma, playback, selectPlayer, selectedPlayer, selectedQueue, useStore, visiblePlayers } from '../store'
+import { ArrowRightToLine, Check, ChevronDown, Heart, Plus, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { isFav, ma, playback, selectPlayer, selectedPlayer, selectedQueue, toggleFavorite, useStore, visiblePlayers } from '../store'
 import { artistNames, fmtTime, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
 import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, PodcastEpisode, QueueItem, Track } from '../ma/types'
 import { Slider, useTicker } from './common'
@@ -131,6 +131,18 @@ export function Transport({ np, size = 'full' }: { np: NowPlaying; size?: 'full'
         </button>
       )}
     </div>
+  )
+}
+
+/** Heart for the current track (#49). Episodes have their own Starred list in Pocket Casts. */
+export function LikeButton({ item, size = 20 }: { item: MediaItem | null; size?: number }) {
+  const favs = useStore((s) => s.favs)
+  if (!item?.uri || item.media_type === 'podcast_episode') return null
+  const on = isFav(item, favs)
+  return (
+    <button className={`icon-btn like${on ? ' on' : ''}`} aria-pressed={on} title={on ? 'Remove from favourites' : 'Add to favourites'} onClick={() => void toggleFavorite(item)}>
+      <Heart size={size} fill={on ? 'currentColor' : 'none'} />
+    </button>
   )
 }
 

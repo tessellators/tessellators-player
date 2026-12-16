@@ -28,7 +28,10 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Pause
@@ -52,6 +55,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
@@ -69,6 +73,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +103,7 @@ import io.github.tessellators.player.ui.theme.HiResGold
 fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
     val c = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
+    val st by repo.state.collectAsStateWithLifecycle()
     Box(Modifier.fillMaxSize()) {
         Backdrop(np.imageUrl)
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
@@ -128,7 +134,17 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 Artwork(np.imageUrl, Modifier.fillMaxWidth().aspectRatio(1f).scale(scale), RoundedCornerShape(28.dp))
                 Spacer(Modifier.weight(0.5f))
 
-                Text(np.title ?: "Nothing playing", style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(np.title ?: "Nothing playing", style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    // like the current track (#49); podcast episodes are starred in Pocket Casts instead
+                    val track = np.track
+                    if (track != null && track.uri.isNotBlank() && !np.isEpisode) {
+                        val liked = st.isFav(track)
+                        IconToggleButton(checked = liked, onCheckedChange = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.toggleFavorite(track) }) {
+                            Icon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from favourites" else "Add to favourites")
+                        }
+                    }
+                }
                 val artistRef = if (np.isEpisode) null else np.track?.artists?.firstOrNull()?.takeIf { it.uri.isNotBlank() }
                 Text(
                     np.subtitle.orEmpty(), style = MaterialTheme.typography.titleMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -313,6 +329,17 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
                 TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
                 TextButton(onClick = { repo.clearQueue(); confirmClear = false }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Clear all") }
             } else IconButton(onClick = { confirmClear = true }, enabled = (queue?.items ?: 0) > 0) { Icon(Icons.Rounded.DeleteSweep, "Clear queue") }
+        }
+        if (queue != null) {
+            // MA refuses autoplay while repeat is on
+            val blocked = !queue.keepGoing && queue.repeatMode != "off"
+            ListItem(
+                headlineContent = { Text("Keep the music going") },
+                supportingContent = { Text(if (blocked) "Turn repeat off first" else "When the queue ends, Music Assistant adds similar tracks") },
+                leadingContent = { Icon(Icons.Rounded.AllInclusive, null) },
+                trailingContent = { Switch(checked = queue.keepGoing, onCheckedChange = { repo.toggleKeepGoing() }, enabled = !blocked) },
+                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            )
         }
         LazyColumn(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             items(items, key = { it.queueItemId }) { qi ->

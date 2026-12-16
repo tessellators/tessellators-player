@@ -87,6 +87,7 @@ export function App() {
   const accent = useStore((s) => s.accent)
   const [win, setWin] = useState<WindowState>({ maximized: false, mini: false, pinned: false, focused: true })
   const np = useNowPlaying()
+  const [help, setHelp] = useState(false)
   useMacNowPlaying(np)
 
   useEffect(() => {
@@ -160,7 +161,11 @@ export function App() {
         return
       }
       if (typing || e.altKey || e.metaKey || e.ctrlKey) return
-      if (e.key === ' ' && !(e.target instanceof HTMLButtonElement) && !(e.target as HTMLElement)?.getAttribute?.('role')) {
+      if (e.key === '?' && !win.mini) {
+        setHelp((h) => !h)
+      } else if (e.key === 'Escape') {
+        setHelp(false)
+      } else if (e.key === ' ' && !(e.target instanceof HTMLButtonElement) && !(e.target as HTMLElement)?.getAttribute?.('role')) {
         e.preventDefault()
         playback.playPause()
       } else if (['1', '2', '3', '4'].includes(e.key) && !win.mini) {
@@ -203,6 +208,41 @@ export function App() {
       )}
       <Toasts />
       <UpdateNotices />
+      {help && <Shortcuts close={() => setHelp(false)} />}
+    </div>
+  )
+}
+
+const MOD = IS_MAC ? '⌘' : 'Ctrl'
+const KEYS: Array<[string, string]> = [
+  ['Space', 'Play or pause'],
+  ['← →', 'Back or forward 10 s'],
+  ['↑ ↓', 'Volume'],
+  ['N  P', 'Next or previous track'],
+  ['M', 'Mute'],
+  [`${MOD} K`, 'Search'],
+  ['1–4', 'Now playing, Search, Library, Queue'],
+  [`${MOD} M`, 'Mini player'],
+  ['?', 'This list']
+]
+
+/** `?` lists the keyboard shortcuts (#49). */
+function Shortcuts({ close }: { close: () => void }) {
+  return (
+    <div className="shortcuts" onClick={close}>
+      <div className="popover" role="dialog" aria-label="Keyboard shortcuts" onClick={(e) => e.stopPropagation()}>
+        <div className="popover-title">Keyboard shortcuts</div>
+        <dl>
+          {KEYS.map(([k, v]) => (
+            <div key={k} style={{ display: 'contents' }}>
+              <dt>
+                <span className="kbd">{k}</span>
+              </dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   )
 }

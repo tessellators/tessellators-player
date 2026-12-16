@@ -107,12 +107,12 @@ const players = {
 const queueData = {}
 function makeQueue(id, list, idx, state) {
   queueData[id] = list.map((t, i) => qitem(id, t, i))
-  return { queue_id: id, active: true, display_name: players[id].name, available: true, items: list.length, shuffle_enabled: false, repeat_mode: 'off', current_index: idx, elapsed_time: 42, elapsed_time_last_updated: now(), state, current_item: queueData[id][idx], next_item: queueData[id][idx + 1] ?? null }
+  return { queue_id: id, active: true, display_name: players[id].name, available: true, items: list.length, shuffle_enabled: false, repeat_mode: 'off', current_index: idx, elapsed_time: 42, elapsed_time_last_updated: now(), state, current_item: queueData[id][idx], next_item: queueData[id][idx + 1] ?? null, autoplay_enabled: false, dont_stop_the_music_enabled: false }
 }
 const queues = {
   pcp: makeQueue('pcp', tracks.slice(0, 14), 2, 'playing'),
   kitchen: makeQueue('kitchen', tracks.slice(40, 52), 0, 'paused'),
-  garden: { queue_id: 'garden', active: false, display_name: 'Garden', available: false, items: 0, shuffle_enabled: false, repeat_mode: 'off', current_index: null, elapsed_time: 0, elapsed_time_last_updated: now(), state: 'idle', current_item: null, next_item: null }
+  garden: { queue_id: 'garden', active: false, display_name: 'Garden', available: false, items: 0, shuffle_enabled: false, repeat_mode: 'off', current_index: null, elapsed_time: 0, elapsed_time_last_updated: now(), state: 'idle', current_item: null, next_item: null, autoplay_enabled: false, dont_stop_the_music_enabled: false }
 }
 queueData.garden = []
 queues.office = { ...queues.garden, queue_id: 'office', display_name: 'Office', available: true }
@@ -194,6 +194,7 @@ function resolveTracks(media) {
 function page(list, a) {
   let l = list
   if (a.provider) { const want = [].concat(a.provider); l = l.filter((x) => x.provider_mappings?.some((m) => want.includes(m.provider_instance))) }
+  if (a.favorite) l = l.filter((x) => x.favorite)
   if (a.search) l = l.filter((x) => x.name.toLowerCase().includes(String(a.search).toLowerCase()))
   if (a.order_by === 'sort_name_desc') l = [...l].sort((x, y) => y.name.localeCompare(x.name))
   else if (a.order_by === 'sort_name') l = [...l].sort((x, y) => x.name.localeCompare(y.name))
@@ -220,7 +221,38 @@ const smartLists = {
   history: () => Object.values(episodes).flatMap((l) => l.filter((e) => e.fully_played)).slice(0, 8)
 }
 
+// what was started lately (MA's play log, user-initiated entries), newest first
+let played = [albums[2], playlists[1], artists[3], tracks[30]]
+const mapping = (x) => ({ item_id: x.item_id, provider: x.provider, media_type: x.media_type, name: x.name, uri: x.uri, image: x.image ?? x.metadata?.images?.[0] ?? x.album?.image ?? null, available: true })
+const libraryItem = (type, id) => [...artists, ...albums, ...tracks, ...playlists, ...podcasts].find((x) => x.media_type === type && x.item_id === String(id) && x.provider === 'library')
+function setFavorite(it, on) {
+  it.favorite = on
+  emit('media_item_updated', it.uri, strip(it))
+}
+
 const handlers = {
+  'music/recently_played_items': (a) => played.filter((x) => (a.media_types ?? [x.media_type]).includes(x.media_type)).slice(0, a.limit ?? 10).map(mapping),
+  // a provider item becomes a library item when it is favourited (like MA)
+  'music/favorites/add_item': (a) => {
+    const it = byUri(typeof a.item === 'string' ? a.item : a.item?.uri) ?? searchOnly.find((x) => x.uri === a.item)
+    if (!it) throw new Error('Mock: item not found')
+    setFavorite(it, true)
+    return null
+  },
+  'music/favorites/remove_item': (a) => {
+    const it = libraryItem(a.media_type, a.library_item_id) ?? searchOnly.find((x) => x.media_type === a.media_type && x.item_id === String(a.library_item_id))
+    if (!it) throw new Error('Mock: library item not found')
+    setFavorite(it, false)
+    return null
+  },
+  'music/get_library_item': (a) => searchOnly.find((x) => x.item_id === a.item_id && x.favorite) ?? libraryItem(a.media_type, a.item_id) ?? null,
+  'player_queues/autoplay': (a) => {
+    const q = queues[a.queue_id]
+    if (a.autoplay_enabled && q.repeat_mode !== 'off') throw new Error('Cannot enable autoplay while repeat is on')
+    q.autoplay_enabled = q.dont_stop_the_music_enabled = !!a.autoplay_enabled
+    syncQueue(q)
+    return null
+  },
   'music/browse': (a) => {
     const [inst, folder] = String(a.path ?? '').split('://')
     if (inst !== 'pocketcasts--p' || !smartLists[folder]) throw new Error('Mock: unknown browse path')
@@ -332,6 +364,8 @@ const handlers = {
     if (a.shuffle) add = [...add].sort(() => Math.random() - 0.5)
     const mk = (list, base) => list.map((t, k) => qitem(a.queue_id, t, base + k + Math.floor(Math.random() * 1e6)))
     const opt = a.option ?? 'play'
+    const started = byUri(Array.isArray(a.media) ? a.media[0] : a.media)
+    if (started && (opt === 'play' || opt === 'replace')) played = [started, ...played.filter((x) => x !== started)]
     if (opt === 'replace') {
       queueData[a.queue_id] = mk(add, 0)
       let start = 0
@@ -403,7 +437,7 @@ wss.on('connection', (ws) => {
       } catch (e) {
         reply({ error_code: e.code ?? 999, details: e.message })
       }
-    }, (/^players\/cmd\/|^player_queues\/(shuffle|repeat)$/.test(m.command) ? 500 : 40) + Math.random() * 120)
+    }, (/^players\/cmd\/|^player_queues\/(shuffle|repeat|autoplay)$/.test(m.command) ? 500 : 40) + Math.random() * 120)
   })
 })
 server.listen(PORT, '127.0.0.1', () => console.log(`mock MA on ${BASE} (token: ${TOKEN})`))
