@@ -176,7 +176,13 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
                     shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.inverseSurface, tonalElevation = 3.dp,
                 ) {
                     Text(
-                        if (s.status == MaClient.Status.Disconnected) "Reconnecting to Music Assistant…" else "Connecting to Music Assistant…",
+                        when {
+                            // a .local name often doesn't resolve or answer on a phone (#42)
+                            s.status == MaClient.Status.Disconnected && Regex("^https?://[^/:]+\\.local(:|/|$)", RegexOption.IGNORE_CASE).containsMatchIn(s.serverUrl) ->
+                                "Can't reach the .local address. Try the server's IP address in Settings."
+                            s.status == MaClient.Status.Disconnected -> "Reconnecting to Music Assistant…"
+                            else -> "Connecting to Music Assistant…"
+                        },
                         style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }

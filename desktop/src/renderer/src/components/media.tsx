@@ -89,7 +89,7 @@ export function TrackRow({
       <div className="row-main">
         <div className="row-title" title={t.name}>
           {t.name}
-          {t.version ? <span style={{ color: 'var(--text-3)' }}> ({t.version})</span> : null}
+          {t.version?.trim() ? <span style={{ color: 'var(--text-3)' }}> ({t.version.trim()})</span> : null}
           {showSource && <SourceChips item={t} />}
         </div>
         <div className="row-sub">{artistNames(t)}</div>

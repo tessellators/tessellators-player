@@ -59,6 +59,20 @@ const playlists = Array.from({ length: 5 }, (_, i) => ({
   _tracks: tracks.filter((_, k) => (k + i) % (3 + i) === 0)
 }))
 
+// streaming-only tracks for the search ranking test (#35), in the provider's order: decoys first
+const searchOnly = [
+  ['Rain', 'Cloud Office', ''],
+  ['Waiting For The Rain (Karaoke Version)', 'Sing Along Stars', 'Karaoke Hits 7'],
+  ['The Rain Is Waiting', 'Velvet Club', ''],
+  ['Waiting Rooms', 'Hollow Signals', ''],
+  ['Waiting For The Rain', 'The Paper Lanterns', 'Weather Songs']
+].map(([name, artist, album], i) => ({
+  item_id: `st${i}`, provider: 'qobuz--x', name, version: '', uri: `qobuz--x://track/st${i}`, media_type: 'track', duration: 200 + i * 10,
+  artists: [{ item_id: `sa${i}`, provider: 'qobuz--x', name: artist, uri: `qobuz--x://artist/sa${i}`, media_type: 'artist' }],
+  album: album ? { item_id: `sb${i}`, provider: 'qobuz--x', name: album, uri: `qobuz--x://album/sb${i}`, media_type: 'album' } : null,
+  is_playable: true, provider_mappings: [{ item_id: `st${i}`, provider_domain: 'qobuz', provider_instance: 'qobuz--x', available: true, audio_format: fmtCd }]
+}))
+
 const podcasts = Array.from({ length: 4 }, (_, i) => ({
   item_id: `pc${i}`, provider: 'library', name: ['Signal and Noise', 'The Long Table', 'Small Machines', 'Field Notes Weekly'][i], uri: `library://podcast/pc${i}`,
   media_type: 'podcast', publisher: ['North Studio', 'Kitchen Radio', 'Workbench Media', 'Outdoor Co'][i], total_episodes: 6, is_playable: true,
@@ -133,6 +147,14 @@ function setIndex(q, i) {
   q.elapsed_time_last_updated = now()
   q.state = 'playing'
   syncQueue(q)
+}
+// like a real speaker that still buffers: MA reports the new track, the old one once more, then the new one (#41)
+function skip(q, i) {
+  const old = q.current_item
+  setIndex(q, i)
+  if (!old || old === q.current_item) return
+  setTimeout(() => emit('queue_updated', q.queue_id, { ...q, current_item: old }), 120)
+  setTimeout(() => syncQueue(q), 400)
 }
 // advance playing queues when a track ends; send time updates every 5 s
 setInterval(() => {
@@ -225,13 +247,25 @@ const handlers = {
   'player_queues/items': (a) => queueData[a.queue_id]?.slice(a.offset ?? 0, (a.offset ?? 0) + (a.limit ?? 500)) ?? [],
   'metadata/get_image_palette': (a) => { const v = images.get(a.image_id); return v ? { primary: v[0], accent: v[1] } : null },
   'music/search': (a) => {
+    // like MA: library items whose words start with the typed words, plus provider results in the
+    // provider's own order, merged round robin (decoys first, so the app's ranking has to work)
     const q = String(a.search_query).toLowerCase()
+    const qw = q.split(/[^a-z0-9]+/).filter(Boolean)
     const types = a.media_types ?? ['artist', 'album', 'track', 'playlist']
     const lim = a.limit ?? 25
-    const f = (l) => l.filter((x) => x.name.toLowerCase().includes(q) || x.artists?.some((r) => r.name.toLowerCase().includes(q))).slice(0, lim)
+    const hay = (x) => `${x.name} ${x.artists?.map((r) => r.name).join(' ') ?? ''} ${x.album?.name ?? ''}`.toLowerCase().split(/[^a-z0-9]+/)
+    const match = (x) => x.name.toLowerCase().includes(q) || (qw.length > 0 && qw.every((w) => hay(x).some((h) => h.startsWith(w))))
+    const f = (l) => l.filter(match).slice(0, lim)
+    const streamTracks = searchOnly.filter((x) => qw.some((w) => hay(x).some((h) => h.startsWith(w))))
+    const merged = []
+    const lib = f(tracks)
+    for (let i = 0; i < Math.max(lib.length, streamTracks.length); i++) {
+      if (streamTracks[i]) merged.push(streamTracks[i])
+      if (lib[i]) merged.push(lib[i])
+    }
     return {
       artists: types.includes('artist') ? f(artists) : [], albums: types.includes('album') ? f(albums) : [],
-      tracks: types.includes('track') ? f(tracks) : [], playlists: types.includes('playlist') ? f(playlists).map(strip) : [],
+      tracks: types.includes('track') ? merged.slice(0, lim) : [], playlists: types.includes('playlist') ? f(playlists).map(strip) : [],
       genres: [], radio: [], audiobooks: [], podcasts: types.includes('podcast') ? f(podcasts) : [], sound_effects: []
     }
   },
@@ -252,8 +286,8 @@ const handlers = {
   'players/cmd/play_pause': (a) => { const q = queues[a.player_id]; q.elapsed_time = elapsedNow(q); q.elapsed_time_last_updated = now(); q.state = q.state === 'playing' ? 'paused' : 'playing'; syncQueue(q); return null },
   'players/cmd/play': (a) => { const q = queues[a.player_id]; if (q.state !== 'playing') { q.elapsed_time = elapsedNow(q); q.elapsed_time_last_updated = now(); q.state = 'playing'; syncQueue(q) } return null },
   'players/cmd/pause': (a) => { const q = queues[a.player_id]; if (q.state === 'playing') { q.elapsed_time = elapsedNow(q); q.elapsed_time_last_updated = now(); q.state = 'paused'; syncQueue(q) } return null },
-  'players/cmd/next': (a) => { const q = queues[a.player_id]; setIndex(q, q.current_index + 1); return null },
-  'players/cmd/previous': (a) => { const q = queues[a.player_id]; if (elapsedNow(q) > 5) setIndex(q, q.current_index); else setIndex(q, q.current_index - 1); return null },
+  'players/cmd/next': (a) => { const q = queues[a.player_id]; skip(q, q.current_index + 1); return null },
+  'players/cmd/previous': (a) => { const q = queues[a.player_id]; if (elapsedNow(q) > 5) setIndex(q, q.current_index); else skip(q, q.current_index - 1); return null },
   'players/cmd/volume_set': (a) => { const p = players[a.player_id]; p.volume_level = a.volume_level; emit('player_updated', p.player_id, p); return null },
   'players/cmd/volume_mute': (a) => { const p = players[a.player_id]; p.volume_muted = a.muted; emit('player_updated', p.player_id, p); return null },
   'players/cmd/power': (a) => { const p = players[a.player_id]; p.powered = a.powered; emit('player_updated', p.player_id, p); return null },
@@ -369,7 +403,7 @@ wss.on('connection', (ws) => {
       } catch (e) {
         reply({ error_code: e.code ?? 999, details: e.message })
       }
-    }, 40 + Math.random() * 120)
+    }, (/^players\/cmd\/|^player_queues\/(shuffle|repeat)$/.test(m.command) ? 500 : 40) + Math.random() * 120)
   })
 })
 server.listen(PORT, '127.0.0.1', () => console.log(`mock MA on ${BASE} (token: ${TOKEN})`))

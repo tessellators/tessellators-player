@@ -14,17 +14,31 @@ extraResources:
     to: resources
     filter: ["**/*"]
 asar: true
+# Electron fuses (#46): the packaged app is not a general Node runtime, ignores NODE_OPTIONS and
+# --inspect, and loads only its own integrity-checked app.asar.
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
 # Chromium UI strings (menus, dialogs) only in English and German; the app itself is English.
 electronLanguages: [en-US, de]
 win:
   target:
     - target: nsis
       arch: [x64]
-  icon: build/icon.png
+  icon: build/icon.ico
   artifactName: Tessellators-Player-Setup-${version}.${ext}
 nsis:
-  oneClick: true
+  # Short assisted setup with welcome and finish pages; per-user by default, no admin rights needed.
+  oneClick: false
   perMachine: false
+  installerSidebar: build/installerSidebar.bmp
+  uninstallerSidebar: build/installerSidebar.bmp
+  # Welcome page, and the uninstaller's opt-in "Also delete my settings"
+  include: build/installer.nsh
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: Tessellators Player
@@ -32,6 +46,14 @@ nsis:
 dmg:
   # bzip2 is smaller than the default zlib (UDZO) and mounts on every supported macOS
   format: UDBZ
+  title: Tessellators Player
+  # background@2x.png next to it is picked up for Retina screens
+  background: build/background.png
+  window: { width: 660, height: 400 }
+  iconSize: 112
+  contents:
+    - { x: 170, y: 190, type: file }
+    - { x: 490, y: 190, type: link, path: /Applications }
 mac:
   target: [dmg]
   category: public.app-category.music

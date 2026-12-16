@@ -11,7 +11,7 @@ Both apps use Music Assistant's WebSocket API (`ws(s)://<server>/ws`), the same 
 5. Moving playback uses `player_queues/transfer` (`source_queue_id`, `target_queue_id`; MA keeps position, shuffle, repeat and the play state, and clears the source). Extra speakers join with `players/cmd/set_members` (`target_player`, `player_ids_to_add`, `player_ids_to_remove`), offered only for ids in the player's `can_group_with`. The apps never create or edit group players.
 6. Error codes 20, 21 and 23 (authentication required, failed, invalid token) stop reconnecting and send the user back to the setup screen. Other disconnects reconnect with exponential backoff.
 
-Artwork comes from `/imageproxy/<proxy_id>?size=…`, which needs no token, or straight from a source's image host when Music Assistant marks an image as remotely accessible.
+Artwork always comes from `/imageproxy/<proxy_id>?size=…` (sizes 80, 160, 256, 512, 1024), which needs no token; the apps never load images from a source's own image host, and `absolute()` only accepts addresses on the MA server.
 
 The full command list of a server is at `http://<server>/api-docs/commands`.
 

@@ -86,7 +86,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
-import io.github.tessellators.player.ma.SearchResults
+import io.github.tessellators.player.ma.SearchRank
 import io.github.tessellators.player.ma.refArgs
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.ui.components.EmptyState
@@ -162,7 +162,8 @@ private fun cardSupporting(item: MediaItem) = when (item.mediaType) {
 private fun TrackItem(repo: MaRepository, app: AppState, t: MediaItem, number: Int? = null, current: Boolean = false, onPlay: (() -> Unit)? = null) {
     val episode = t.mediaType == "podcast_episode"
     TrackListItem(
-        title = t.name + (t.version?.let { " ($it)" } ?: ""),
+        // MA sends an empty version for most tracks: no "()" then (#34)
+        title = t.name + (t.version?.trim()?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""),
         supporting = if (episode) listOfNotNull(t.podcast?.name, t.releaseDate()).joinToString(" · ") else t.artistLine(),
         trailing = t.duration?.let { d ->
             val left = if (episode) episodeProgress(t)?.let { p -> d * (1 - p) } else null
@@ -204,23 +205,32 @@ private val SEARCH_TYPES = listOf("all" to "All", "track" to "Tracks", "album" t
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(repo: MaRepository, app: AppState) {
-    val field = rememberTextFieldState()
-    var kind by rememberSaveable { mutableStateOf("all") }
-    var query by remember { mutableStateOf("") }
-    var res by remember { mutableStateOf<SearchResults?>(null) }
+    // text, filter and results live in the repository, so they survive tab changes until the app closes (#36)
+    val st by repo.state.collectAsStateWithLifecycle()
+    val search = st.search
+    val field = rememberTextFieldState(initialText = search.query)
+    val kind = search.type
+    var query by remember { mutableStateOf(search.query.trim()) }
+    val res = search.results
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(field) {
+        snapshotFlow { field.text.toString() }.distinctUntilChanged().collect { repo.setSearch(query = it) }
+    }
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     LaunchedEffect(field) {
-        snapshotFlow { field.text.toString().trim() }.distinctUntilChanged().debounce(350).collect { query = it }
+        snapshotFlow { field.text.toString().trim() }.distinctUntilChanged().debounce(250).collect { query = it }
     }
     LaunchedEffect(query, kind) {
-        if (query.isEmpty()) { res = null; error = null; return@LaunchedEffect }
+        val key = "$kind|$query"
+        if (query.isEmpty()) { repo.setSearchResults(null, ""); error = null; return@LaunchedEffect }
+        if (key == repo.state.value.search.key) return@LaunchedEffect
         loading = true
         error = null
         try {
-            res = repo.search(query, if (kind == "all") listOf("artist", "album", "track", "playlist", "podcast") else listOf(kind))
+            // the last results stay on screen until these replace them
+            repo.setSearchResults(repo.search(query, if (kind == "all") listOf("artist", "album", "track", "playlist", "podcast") else listOf(kind)), key)
         } catch (e: Exception) {
             error = e.message
         } finally {
@@ -240,7 +250,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SEARCH_TYPES.forEach { (k, label) ->
-                FilterChip(selected = kind == k, onClick = { kind = k }, label = { Text(label) })
+                FilterChip(selected = kind == k, onClick = { repo.setSearch(type = k) }, label = { Text(label) })
             }
         }
         if (loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) else Spacer(Modifier.height(12.dp))
@@ -255,6 +265,11 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                 kind == "track" -> items(r.tracks, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
                 kind != "all" -> items(r.artists + r.albums + r.playlists + r.podcasts) { m -> CardItem(repo, app, m, badge = m.mediaType != "podcast") }
                 else -> {
+                    SearchRank.top(r, query)?.let { top ->
+                        full { SectionTitle("Top result") }
+                        if (top.mediaType == "track") item(span = { GridItemSpan(maxLineSpan) }) { TrackItem(repo, app, top) }
+                        else full { Row(Modifier.padding(horizontal = 6.dp)) { CardItem(repo, app, top, width = 176, badge = true) } }
+                    }
                     if (r.tracks.isNotEmpty()) {
                         full { SectionTitle("Tracks") }
                         items(r.tracks.take(4), span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }

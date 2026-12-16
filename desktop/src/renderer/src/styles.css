@@ -127,13 +127,7 @@ img { -webkit-user-drag: none; }
 }
 .titlebar .no-drag, .titlebar button { -webkit-app-region: no-drag; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: 0.01em; font-size: 13px; color: var(--text-2); }
-.brand-mark {
-  width: 22px; height: 22px; border-radius: 7px;
-  background: conic-gradient(from 210deg, var(--accent), #ff7ab6, #ffd36b, var(--accent));
-  box-shadow: 0 0 18px var(--accent-glow);
-  display: grid; place-items: center;
-}
-.brand-mark::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--bg); }
+.brand-mark { flex: none; display: block; }
 .title-center { flex: 1; display: flex; justify-content: center; }
 .win-controls { display: flex; align-items: stretch; height: 100%; }
 .win-btn {
@@ -183,18 +177,16 @@ img { -webkit-user-drag: none; }
 .player-option .psub { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .player-option.unavailable { opacity: 0.45; }
 .picker-row { position: relative; display: flex; align-items: center; }
-.move-btn {
-  position: absolute; right: 8px; display: flex; align-items: center; gap: 6px;
+.picker-actions { position: absolute; right: 8px; display: flex; gap: 6px; }
+.move-btn, .join-btn {
+  display: flex; align-items: center; gap: 6px;
   padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
   background: var(--menu-bg); border: 1px solid var(--line-2); color: var(--text); opacity: 0; transition: opacity 0.12s;
 }
-.picker-row:hover .move-btn, .move-btn:focus-visible, .move-btn.confirm { opacity: 1; }
-.move-btn:hover, .move-btn.confirm { background: var(--accent); color: var(--on-accent); }
-.also-play { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 2px; }
-.also-row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--r-md); cursor: pointer; }
-.also-row:hover { background: var(--glass-3); }
-.also-row input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
-.also-hint { padding: 6px 12px 8px; font-size: 11.5px; color: var(--text-3); }
+.picker-row:hover :is(.move-btn, .join-btn), :is(.move-btn, .join-btn):focus-visible, .move-btn.confirm, .join-btn.on { opacity: 1; }
+.move-btn:hover, .move-btn.confirm, .join-btn:hover { background: var(--accent); color: var(--on-accent); }
+.join-btn.on { color: var(--accent); border-color: rgb(var(--accent-rgb) / 0.5); }
+.join-btn.on:hover { color: var(--on-accent); }
 
 /* ============ nav rail ============ */
 .rail {
@@ -257,7 +249,8 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .badges { display: flex; gap: 6px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .badge {
   font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-  padding: 3px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--text-2);
+  /* capitals have no descenders: trim the line box to cap height so the text sits in the middle */
+  line-height: 1; text-box: trim-both cap alphabetic; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--text-2);
 }
 .badge.hires { color: #ffd36b; border-color: rgb(255 211 107 / 0.4); background: rgb(255 211 107 / 0.08); }
 :root[data-theme='light'] .badge.hires { color: #8a5a00; border-color: rgb(160 110 0 / 0.4); background: rgb(255 211 107 / 0.25); }
@@ -595,7 +588,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .mini-win button.on { color: var(--accent); }
 /* keep-on-top: a tilted outline pin when off, an upright filled pin on an accent chip when on */
 .pin-btn svg { transform: rotate(45deg); transition: transform 0.15s; }
-.pin-btn.on, .pin-btn.active { background: var(--accent-soft); color: var(--accent); }
+.pin-btn.on, .pin-btn.active { color: var(--accent); }
 .pin-btn.on svg, .pin-btn.active svg { transform: none; fill: currentColor; }
 .mini-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgb(var(--fg-rgb) / 0.08); transition: height 0.15s; }
 .mini-progress.seekable { cursor: pointer; }
@@ -610,3 +603,11 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* pressed state shows at once (#44); the hover fade stays for pointer-out */
+:is(.t-btn, .icon-btn, .mini-win button, .rail-btn, .tab, .chip, .move-btn, .join-btn):active:not(:disabled) {
+  transition-duration: 0s; transform: scale(0.92);
+}
+:is(.t-btn, .icon-btn, .mini-win button):active:not(:disabled) { background: var(--glass-3); }
+:is(.win-btn, .btn):active:not(:disabled) { transition-duration: 0s; filter: brightness(1.15); }
+.t-play:active:not(:disabled) { transition-duration: 0s; transform: scale(0.94); }

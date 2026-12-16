@@ -37,6 +37,7 @@ export function SettingsView() {
 
   if (!config) return null
   const s = config.settings
+  const loginLabel = config.platform === 'darwin' ? 'Open at login' : 'Start with Windows'
   const update = async (patch: Partial<AppSettings>) => {
     const next = await window.desk.updateSettings(patch)
     useStore.setState({ config: next })
@@ -126,10 +127,10 @@ export function SettingsView() {
         </div>
         <div className="set-row">
           <div>
-            <div className="label">Start with Windows</div>
+            <div className="label">{loginLabel}</div>
             <div className="desc">Only takes effect in the installed app.</div>
           </div>
-          <Switch label={config.platform === 'darwin' ? 'Open at login' : 'Start with Windows'} on={s.startWithWindows} onChange={(v) => void update({ startWithWindows: v })} />
+          <Switch label={loginLabel} on={s.startWithWindows} onChange={(v) => void update({ startWithWindows: v })} />
         </div>
         <div className="set-row">
           <div>

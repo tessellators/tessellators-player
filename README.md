@@ -75,10 +75,10 @@ The two work side by side against the same server, so you can use both.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
 
 **Desktop**
-- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it, or hide it to the tray (menu bar on macOS) and bring it back with one click on the icon.
+- Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
 - Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
 - macOS: media keys, headphone buttons and Control Center's Now Playing control the selected speaker, with no extra permission.
-- Keyboard: Space to play or pause, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K to search, Ctrl/Cmd + M for the mini player.
+- Keyboard: Space to play or pause, ← and → to seek 10 seconds, ↑ and ↓ for volume, N and P for next and previous, M to mute, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K or F to search, Ctrl/Cmd + M for the mini player.
 - Server discovery on the local network (mDNS).
 
 ## Screenshots
@@ -171,7 +171,7 @@ Security comes first in this project. In short:
 
 - **The token never leaves the device in readable form.** Desktop: encrypted with the operating system's keystore through Electron `safeStorage` (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore (hardware-backed where available), and app data is excluded from cloud backup and device transfer.
 - **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
-- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art comes through your server's image proxy, or from the source's own image host if your server points there).
+- **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art always comes through your server's image proxy, never straight from a streaming service's image host).
 - The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
 
 ### Update check (opt-in)
