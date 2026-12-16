@@ -14,6 +14,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - The app is labelled Beta in the README, with a Give feedback issue form for first impressions.
 
 ### Changed
+- New app icon, Prism Play: the play button cut into four tiles in the app's violet, pink and gold. Used for the desktop app, tray, title bar and setup screen, and on Android as an adaptive icon that is light in light mode, dark in dark mode and supports themed icons.
+- Desktop installers: the macOS disk image opens a designed drag-to-Applications window, and Windows gets a short setup with welcome and finish pages instead of the silent one-click install. The Windows uninstaller can also delete your settings and saved sign-in if you tick the box (off by default; your Music Assistant server is never touched).
 - Join a speaker right on its row in Play on (Join / Joined), next to Move here, instead of in an Also play on list at the end that a long speaker list pushed out of sight. Desktop and Android.
 - Buttons react at once: play/pause, shuffle, repeat, mute, volume and Join change immediately and roll back with a message if Music Assistant refuses. Desktop buttons show a pressed state without delay.
 - Search keeps its text, filter and results until the app closes, also across tabs and the desktop mini player.
