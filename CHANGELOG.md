@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 - Search ranks what you mean while you type: every word counts as the start of a word in the title, artist or album, in any order. Exact titles still come first; karaoke, tribute and cover versions drop below the original unless you ask for them. Desktop and Android, with a Top result on Android too.
 - Desktop: keyboard shortcuts. ← and → seek 10 seconds, ↑ and ↓ change the volume, N and P skip, M mutes.
+- The app is labelled Beta in the README, with a Give feedback issue form for first impressions.
 
 ### Changed
 - Join a speaker right on its row in Play on (Join / Joined), next to Move here, instead of in an Also play on list at the end that a long speaker list pushed out of sight. Desktop and Android.

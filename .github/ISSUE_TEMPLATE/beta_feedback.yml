@@ -1,0 +1,31 @@
+name: Beta feedback
+description: First impressions, what you like, what confused you
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying the beta. Short notes are welcome. Please **do not** include tokens, server addresses or screenshots of your personal library.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app did you use?
+      multiple: true
+      options: [Desktop (Windows), Desktop (macOS), Android]
+    validations:
+      required: true
+  - type: textarea
+    id: good
+    attributes:
+      label: What works well for you?
+  - type: textarea
+    id: rough
+    attributes:
+      label: What felt wrong, confusing or missing?
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup (optional)
+      placeholder: "MA 2.10.x, 3 speakers, Spotify + local files"
