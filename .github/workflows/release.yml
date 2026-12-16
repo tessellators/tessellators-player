@@ -134,7 +134,10 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Runs even when a desktop build was cancelled (GitHub's macOS runners are often full): the
+    # release then ships what was built, and re-running the failed job later adds the rest.
+    # Windows and Android are required (checked below).
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' }}
     needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
@@ -162,8 +165,12 @@ jobs:
             echo "| App | System | Download |"
             echo "|---|---|---|"
             echo "| Desktop | Windows 10 and 11 (64-bit) | $(link "Tessellators-Player-Setup-$v.exe") |"
-            echo "| Desktop | macOS 12+, Apple silicon (M1 and newer) | $(link "Tessellators-Player-$v-arm64.dmg") |"
-            echo "| Desktop | macOS 12+, Intel | $(link "Tessellators-Player-$v-x64.dmg") |"
+            if [ -f "assets/Tessellators-Player-$v-arm64.dmg" ]; then
+              echo "| Desktop | macOS 12+, Apple silicon (M1 and newer) | $(link "Tessellators-Player-$v-arm64.dmg") |"
+              echo "| Desktop | macOS 12+, Intel | $(link "Tessellators-Player-$v-x64.dmg") |"
+            else
+              echo "| Desktop | macOS 12+ | follows shortly |"
+            fi
             echo "| Android | Android 13+ | $(link "Tessellators-Player-$v.apk") |"
             echo
             echo "Checksums: $(link SHA256SUMS.txt)."
@@ -179,7 +186,7 @@ jobs:
             echo "${changes:-See CHANGELOG.md.}"
           } > notes.md
           # fail early if a file in the table was not built
-          for f in "Tessellators-Player-Setup-$v.exe" "Tessellators-Player-$v-arm64.dmg" "Tessellators-Player-$v-x64.dmg" "Tessellators-Player-$v.apk"; do
+          for f in "Tessellators-Player-Setup-$v.exe" "Tessellators-Player-$v.apk"; do
             [ -f "assets/$f" ] || { echo "missing assets/$f"; ls assets; exit 1; }
           done
           cat notes.md
