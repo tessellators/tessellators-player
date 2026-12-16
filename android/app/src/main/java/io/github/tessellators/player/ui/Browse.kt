@@ -99,7 +99,6 @@ import io.github.tessellators.player.ui.components.img
 import io.github.tessellators.player.ui.components.releaseDate
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -207,10 +206,11 @@ private val SEARCH_TYPES = listOf("all" to "All", "track" to "Tracks", "album" t
 @Composable
 fun SearchScreen(repo: MaRepository, app: AppState) {
     // text, filter and results live in the repository, so they survive tab changes until the app closes (#36)
-    val search by remember { repo.state.map { it.search }.distinctUntilChanged() }.collectAsStateWithLifecycle(repo.state.value.search)
-    val field = rememberTextFieldState(initialText = repo.state.value.search.query)
+    val st by repo.state.collectAsStateWithLifecycle()
+    val search = st.search
+    val field = rememberTextFieldState(initialText = search.query)
     val kind = search.type
-    var query by remember { mutableStateOf(repo.state.value.search.query.trim()) }
+    var query by remember { mutableStateOf(search.query.trim()) }
     val res = search.results
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
