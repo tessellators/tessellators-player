@@ -24,7 +24,7 @@ npm run icon         # re-render the icons from SVG (uses Electron)
 
 The token is stored with Electron `safeStorage` in the app's user-data folder. For tests, `PLAYER_USER_DATA` points the app at a separate profile and `PLAYER_FAKE_DISCOVERY` makes server discovery return the given URL instead of scanning the network.
 
-Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` (or a beta `vX.Y.Z-beta`, see the release steps in `CLAUDE.md`) runs `.github/workflows/release.yml`, which builds the Windows installer, the macOS disk images (Apple silicon and Intel) and the signed Android APK, and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
+Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` (or a beta `vX.Y.Z-beta`, see the release steps in `CLAUDE.md`) runs `.github/workflows/release.yml`, which builds the Windows installer, the macOS disk images (Apple silicon and Intel) and the signed Android APK, and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. Both macOS disk images are built on GitHub's Intel Mac runner, because the Apple silicon runners are often out of capacity; if the macOS job of a tag run is cancelled anyway, the release ships Windows and Android, and *Run workflow* with that tag builds the macOS apps and adds them to the release. The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
 
 ### Size budgets
 

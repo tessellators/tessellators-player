@@ -1,13 +1,20 @@
 name: Release
 
 # Push a tag like v0.1.0 to build the Windows, macOS and Android apps and open a draft release.
-# Run it by hand (Actions > Release > Run workflow) to build test artifacts without a release.
+# Run it by hand (Actions > Release > Run workflow) to build test artifacts without a release, or
+# with a tag to build only that tag's macOS apps and add them to its release (when the macOS job
+# of the tag run was cancelled).
 # The Android APK is signed from repository secrets; without them (forks) it is built unsigned
 # and a tagged release fails.
 on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Add the macOS apps to an existing release (tag such as v0.3.0-beta). Empty: build test artifacts.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -15,6 +22,7 @@ permissions:
 jobs:
   build:
     name: Build (${{ matrix.name }})
+    if: ${{ !inputs.tag }}
     strategy:
       fail-fast: false
       matrix:
@@ -22,8 +30,10 @@ jobs:
           - name: Windows
             os: windows-latest
             args: --win
+          # GitHub's Intel Mac: the Apple silicon runners are often out of capacity. electron-builder
+          # builds the Apple silicon app there too (same arm64 Electron, not Rosetta).
           - name: macOS
-            os: macos-latest
+            os: macos-15-intel
             args: --mac --arm64 --x64
     runs-on: ${{ matrix.os }}
     defaults:
@@ -59,6 +69,7 @@ jobs:
 
   android:
     name: Build (Android)
+    if: ${{ !inputs.tag }}
     runs-on: ubuntu-latest
     # The signing secrets live in the protected `release` environment, which only v* tags may use
     # (#47). A manual run on a branch uses no environment, gets no secrets and builds unsigned.
@@ -132,6 +143,76 @@ jobs:
           name: android
           path: android/dist/*.apk
           if-no-files-found: error
+
+  mac-for-tag:
+    name: Build (macOS) for ${{ inputs.tag }}
+    if: ${{ inputs.tag }}
+    runs-on: macos-15-intel
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        working-directory: .
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta)?$ ]] || { echo "Not a release tag: $TAG"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Check that the tag matches package.json
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          [ "v$v" = "$TAG" ] || { echo "Tag $TAG does not match package.json version $v"; exit 1; }
+      - run: npm run build
+      - run: npx electron-builder --mac --arm64 --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Size budgets
+        run: npm run size -- renderer && npm run size -- installers dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-macOS
+          path: desktop/dist/*.dmg
+          if-no-files-found: error
+
+  add-mac:
+    # Adds the macOS apps to the tag's release (draft or published), refreshes SHA256SUMS.txt and
+    # swaps the "follows shortly" row in the notes for the two download links.
+    needs: mac-for-tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Add the files and update checksums and notes
+        run: |
+          v="${TAG#v}"
+          for f in "Tessellators-Player-$v-arm64.dmg" "Tessellators-Player-$v-x64.dmg"; do
+            [ -f "assets/$f" ] || { echo "missing assets/$f"; ls assets; exit 1; }
+          done
+          gh release download "$TAG" -D assets -p "*.exe" -p "*.apk"
+          (cd assets && sha256sum *.exe *.dmg *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          url="https://github.com/$GH_REPO/releases/download/$TAG"
+          arm="| Desktop | macOS 12+, Apple silicon (M1 and newer) | [Tessellators-Player-$v-arm64.dmg]($url/Tessellators-Player-$v-arm64.dmg) |"
+          x64="| Desktop | macOS 12+, Intel | [Tessellators-Player-$v-x64.dmg]($url/Tessellators-Player-$v-x64.dmg) |"
+          gh release view "$TAG" --json body --jq .body > notes.md
+          awk -v a="$arm" -v b="$x64" '$0 == "| Desktop | macOS 12+ | follows shortly |" {print a; print b; next} {print}' notes.md > notes.new
+          gh release upload "$TAG" assets/*.dmg assets/SHA256SUMS.txt --clobber
+          gh release edit "$TAG" --notes-file notes.new
 
   release:
     # Runs even when a desktop build was cancelled (GitHub's macOS runners are often full): the

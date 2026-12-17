@@ -15,7 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    # The check keeps its name "Desktop (macos-latest)" (required on main), but runs on GitHub's
+    # Intel Mac: the Apple silicon runners are often out of capacity and cancel the job.
+    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-15-intel' || matrix.os }}
     defaults:
       run:
         working-directory: desktop
