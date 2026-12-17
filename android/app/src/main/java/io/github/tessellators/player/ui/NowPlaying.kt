@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -45,7 +48,8 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -96,7 +100,7 @@ import io.github.tessellators.player.ui.theme.HiResGold
 /**
  * The player, top to bottom: where the music comes from (tap to open it), the cover, what plays
  * and in which format, the position, the transport, and at the bottom, within thumb reach, the
- * speaker it plays on and the queue. Volume belongs to the speaker, so it lives in the speaker
+ * player it plays on and the queue. Volume belongs to the player, so it lives in the player
  * sheet (and on the phone's volume buttons), not here.
  */
 @Composable
@@ -126,7 +130,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
 
             if (np.player == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    EmptyState("No speaker chosen", "Pick where to play below.")
+                    EmptyState("No player chosen", "Pick where to play below.")
                 }
             } else {
                 Spacer(Modifier.weight(0.4f))
@@ -206,7 +210,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 Spacer(Modifier.weight(0.3f))
             }
 
-            // the speaker and the queue: the two things one reaches for with the thumb
+            // the player and the queue: the two things one reaches for with the thumb
             Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     onClick = { app.playOn = true }, shape = RoundedCornerShape(50), color = c.surfaceContainerHigh,
@@ -215,7 +219,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                     Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Speaker, null, tint = c.primary)
                         Spacer(Modifier.width(12.dp))
-                        Text(np.player?.name ?: "Choose a speaker", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(np.player?.name ?: "Choose a player", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         Icon(Icons.Rounded.ExpandMore, null, tint = c.onSurfaceVariant)
                     }
                 }
@@ -230,7 +234,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
 
 // ---------- sheets ----------
 
-/** Where to play, and the volume of the chosen speaker (or why it has none). */
+/** Where to play, and the volume of the chosen player (or why it has none). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
@@ -263,29 +267,45 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
                     supportingContent = { Text(state, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     trailingContent = if (selected) { { Icon(Icons.Rounded.Check, "Selected") } } else { {
                         val joined = current?.groupMembers?.contains(p.playerId) == true
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        // Group on the left, Move here / Replace always at the right edge, one button style (#56)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            if (canJoin(p)) PlayOnButton(
+                                label = if (joined) "Grouped" else "Group", icon = if (joined) Icons.Rounded.Check else Icons.Rounded.Add, on = joined,
+                                onClick = { repo.setMember(p.playerId, !joined) },
+                            )
                             if (canMoveFrom && p.available && !joined) {
                                 // a player with its own music asks once before it is replaced
                                 val busy = p.playbackState == "playing" || p.playbackState == "paused"
-                                TextButton(onClick = {
-                                    if (busy && confirm != p.playerId) confirm = p.playerId
-                                    else { repo.transfer(p.playerId); dismiss() }
-                                }) { Text(if (confirm == p.playerId) "Replace?" else if (busy) "Replace" else "Move here") }
+                                PlayOnButton(
+                                    label = if (confirm == p.playerId) "Replace?" else if (busy) "Replace" else "Move here",
+                                    icon = Icons.AutoMirrored.Rounded.ArrowForward, on = confirm == p.playerId,
+                                    onClick = {
+                                        if (busy && confirm != p.playerId) confirm = p.playerId
+                                        else { repo.transfer(p.playerId); dismiss() }
+                                    },
+                                )
                             }
-                            // join right on the speaker's row, not in a list below the fold (#31)
-                            if (canJoin(p)) FilterChip(
-                                selected = joined, onClick = { repo.setMember(p.playerId, !joined) },
-                                label = { Text(if (joined) "Joined" else "Join") },
-                                leadingIcon = { Icon(if (joined) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(18.dp)) },
-                            )
                         }
                     } },
                 )
-                // the volume belongs to the chosen speaker, so it sits right under it
+                // the volume belongs to the chosen player, so it sits right under it
                 if (selected) VolumeRow(repo, p)
             }
         }
     }
+}
+
+/** Group and Move here share one compact outlined style; "on" (grouped, or asking to replace) is tonal. */
+@Composable
+private fun PlayOnButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, onClick: () -> Unit) {
+    val pad = PaddingValues(start = 10.dp, end = 12.dp)
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(icon, null, Modifier.size(16.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+    if (on) FilledTonalButton(onClick = onClick, contentPadding = pad, modifier = Modifier.heightIn(min = 36.dp), content = content)
+    else OutlinedButton(onClick = onClick, contentPadding = pad, modifier = Modifier.heightIn(min = 36.dp), content = content)
 }
 
 @Composable

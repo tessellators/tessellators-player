@@ -168,6 +168,16 @@ data class SearchResults(
     val podcasts: List<MediaItem> = emptyList(),
 )
 
+/** One row of `music/recommendations` (#62); items may come later through `music/recommendations/items`. */
+@Serializable
+data class RecommendationRow(
+    @SerialName("item_id") val itemId: String = "",
+    val provider: String = "",
+    val name: String = "",
+    val items: List<MediaItem> = emptyList(),
+    @SerialName("enabled_by_default") val enabledByDefault: Boolean = true,
+)
+
 @Serializable
 data class ProviderInstance(
     @SerialName("instance_id") val instanceId: String = "",

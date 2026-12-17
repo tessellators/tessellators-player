@@ -63,9 +63,10 @@ export function rankResults(res: SearchResults, query: string): SearchResults {
   }
 }
 
-/** One Top result across types, with a slight lean to artist, then track, album, playlist. */
-export function pickTop(res: SearchResults | null, query: string): MediaItem | null {
-  if (!res) return null
+/** The best few across types (#58), with a slight lean to artist, then track, album, playlist.
+ *  Each type offers its two best, the second a little lower, so one type rarely fills all places. */
+export function pickTop(res: SearchResults | null, query: string, n = 3): MediaItem[] {
+  if (!res) return []
   const lean: Array<[MediaItem[] | undefined, number]> = [
     [res.artists, 4],
     [res.tracks, 3],
@@ -73,16 +74,10 @@ export function pickTop(res: SearchResults | null, query: string): MediaItem | n
     [res.playlists, 1],
     [res.podcasts, 0]
   ]
-  let best: MediaItem | null = null
-  let bestScore = -Infinity
-  for (const [list, bonus] of lean) {
-    const first = list?.[0]
-    if (!first) continue
-    const s = score(first, query) + bonus
-    if (s > bestScore) {
-      best = first
-      bestScore = s
-    }
-  }
-  return best
+  const all: Array<{ item: MediaItem; s: number }> = []
+  for (const [list, bonus] of lean) (list ?? []).slice(0, 2).forEach((item, i) => all.push({ item, s: score(item, query) + bonus - i * 12 }))
+  return all
+    .sort((a, b) => b.s - a.s)
+    .slice(0, n)
+    .map((x) => x.item)
 }

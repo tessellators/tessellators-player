@@ -8,12 +8,12 @@ Both apps use Music Assistant's WebSocket API (`ws(s)://<server>/ws`), the same 
 2. The client sends `{"message_id", "command": "auth", "args": {"token"}}` with a long-lived token.
 3. Requests are `{message_id, command, args}`; responses are `{message_id, result}` or `{message_id, error_code, details}`. Long lists arrive as several `partial: true` chunks, which the client joins.
 4. After `auth`, the server pushes events (`player_updated`, `queue_updated`, `queue_time_updated`, `media_item_added`, `music_sync_completed`, …). The apps keep players and queues in memory and update them from these events.
-5. Moving playback uses `player_queues/transfer` (`source_queue_id`, `target_queue_id`; MA keeps position, shuffle, repeat and the play state, and clears the source). Extra speakers join with `players/cmd/set_members` (`target_player`, `player_ids_to_add`, `player_ids_to_remove`), offered only for ids in the player's `can_group_with`. The apps never create or edit group players.
+5. Moving playback uses `player_queues/transfer` (`source_queue_id`, `target_queue_id`; MA keeps position, shuffle, repeat and the play state, and clears the source). Extra players are grouped with `players/cmd/set_members` (`target_player`, `player_ids_to_add`, `player_ids_to_remove`), offered only for ids in the player's `can_group_with`. The apps never create or edit group players.
 6. Error codes 20, 21 and 23 (authentication required, failed, invalid token) stop reconnecting and send the user back to the setup screen. Other disconnects reconnect with exponential backoff.
 
 Artwork always comes from `/imageproxy/<proxy_id>?size=…` (sizes 80, 160, 256, 512, 1024), which needs no token; the apps never load images from a source's own image host, and `absolute()` only accepts addresses on the MA server.
 
-Library commands beyond browsing (#37, #49): `music/favorites/add_item` (`item`: the uri; MA adds a provider item to the library first) and `music/favorites/remove_item` (`media_type`, `library_item_id`; a provider item is looked up with `music/get_library_item` first). Favourite changes arrive as `media_item_updated`; the apps keep them per uri for the session, since lists loaded earlier carry the old flag. Keep the music going is `player_queues/autoplay` (`queue_id`, `autoplay_enabled`; MA refuses it while repeat is on); the queue reports `autoplay_enabled`, and older 2.10 servers also `dont_stop_the_music_enabled`. Recently played is `music/recently_played_items` with `user_initiated_only` (an album, not each of its tracks) and `fully_played_only: false`. Recent searches never reach the server: desktop keeps up to eight in the renderer's `localStorage`, Android in its settings DataStore.
+Library commands beyond browsing (#37, #49): `music/favorites/add_item` (`item`: the uri; MA adds a provider item to the library first) and `music/favorites/remove_item` (`media_type`, `library_item_id`; a provider item is looked up with `music/get_library_item` first). Favourite changes arrive as `media_item_updated`; the apps keep them per uri for the session, since lists loaded earlier carry the old flag. Keep the music going is `player_queues/autoplay` (`queue_id`, `autoplay_enabled`; MA refuses it while repeat is on); the queue reports `autoplay_enabled`, and older 2.10 servers also `dont_stop_the_music_enabled`. Recently played is `music/recently_played_items` with `user_initiated_only` (an album, not each of its tracks) and `fully_played_only: false`. For you (#62) is `music/recommendations` (rows; MA lists only the user's providers) and, from MA 2.10, `music/recommendations/items` (`provider`, `item_id`) per row; older servers send the items with the rows. The apps show rows of music providers only (not MA's library rows) and skip the providers' own Recently played. The user's allowed music providers come with the `auth` reply as `user.provider_filter` (empty: all); both apps drop the others from the provider list (#59). Desktop rows are `components/shelf.tsx`. Recent searches never reach the server: desktop keeps up to eight in the renderer's `localStorage`, Android in its settings DataStore.
 
 The full command list of a server is at `http://<server>/api-docs/commands`.
 
@@ -35,7 +35,7 @@ src/main/        Electron main process: window, tray, mini player, media keys, s
                  encrypted token store, server discovery, IPC
 src/preload/     contextBridge API (the renderer has no Node access; sandboxed)
 src/shared/      types and the network policy shared by main and renderer
-src/renderer/    React UI
+src/renderer/    UI (React components, rendered by Preact via preact/compat)
   ma/client.ts   WebSocket client
   store.ts       zustand store: players, queues, providers, playback commands, events
   macNowPlaying.ts  macOS media keys: media session (Now Playing) kept alive by a silent loop
@@ -60,9 +60,9 @@ app/src/main/java/io/github/tessellators/player/
                  (state as StateFlow, commands, events), network policy
   data/          Keystore-encrypted token store, settings (DataStore), server discovery
   playback/      MaRemotePlayer: a Media3 SimpleBasePlayer that mirrors the selected
-                 Music Assistant speaker; PlaybackService hosts the MediaSession, which
+                 Music Assistant player; PlaybackService hosts the MediaSession, which
                  drives the notification, lock screen and Quick Settings player and maps
-                 the volume buttons to the speaker's volume (remote playback)
+                 the volume buttons to the player's volume (remote playback)
   ui/            Compose screens (Material 3 expressive), theme from the current cover
 sendspin-kmp/    vendored Sendspin client (Apache-2.0) for the upcoming phone player
 ```

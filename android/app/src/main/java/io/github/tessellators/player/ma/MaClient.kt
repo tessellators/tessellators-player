@@ -198,12 +198,21 @@ class MaClient(
         }
     }
 
+    /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all (#59). */
+    @Volatile var providerFilter: List<String>? = null
+        private set
+
     private suspend fun authenticate() {
         setStatus(Status.Authenticating, null)
         try {
             val res = send("auth", buildJsonObject { put("token", kotlinx.serialization.json.JsonPrimitive(token)) }, 15_000)
             val ok = (res as? JsonObject)?.get("authenticated")?.jsonPrimitive?.contentOrNull
             if (ok == "false") throw MaException(23, "Token rejected")
+            // music providers this MA user may use; empty = all (#59)
+            providerFilter = ((res as? JsonObject)?.get("user") as? JsonObject)?.get("provider_filter")
+                ?.let { it as? kotlinx.serialization.json.JsonArray }
+                ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
+                ?.takeIf { it.isNotEmpty() }
             authed = true
             retry = 0
             try {
