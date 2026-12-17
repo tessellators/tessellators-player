@@ -121,15 +121,17 @@ img { -webkit-user-drag: none; }
 .titlebar {
   grid-area: title;
   display: flex; align-items: center; gap: 12px;
-  padding: 0 0 0 18px;
   -webkit-app-region: drag;
   position: relative; z-index: 20;
 }
 .titlebar .no-drag, .titlebar button { -webkit-app-region: no-drag; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: 0.01em; font-size: 13px; color: var(--text-2); }
+.brand { padding-left: 18px; display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: 0.01em; font-size: 13px; color: var(--text-2); }
 .brand-mark { flex: none; display: block; }
-.title-center { flex: 1; display: flex; justify-content: center; }
-.win-controls { display: flex; align-items: stretch; height: 100%; }
+/* brand and window buttons take equal room, so the player pill sits at the window's centre */
+.brand, .win-controls { flex: 1 1 0; min-width: 0; }
+.win-controls { padding-left: 18px; }
+.title-center { flex: none; display: flex; justify-content: center; }
+.win-controls { display: flex; align-items: stretch; justify-content: flex-end; height: 100%; }
 .win-btn {
   width: 46px; height: 100%; display: grid; place-items: center; color: var(--text-2);
   transition: background 0.15s, color 0.15s;
@@ -414,7 +416,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .top-card .t2 { margin-top: 4px; color: var(--text-3); font-size: 13px; }
 .top-card:hover .card-play { opacity: 1; transform: none; }
 
-.empty { display: grid; place-items: center; text-align: center; padding: 80px 20px; color: var(--text-3); gap: 10px; }
+.empty { display: grid; place-items: center; align-content: center; text-align: center; padding: 80px 20px; color: var(--text-3); gap: 10px; }
 .empty svg { color: rgb(var(--fg-rgb) / 0.18); }
 .empty .big { font-size: 18px; color: var(--text-2); font-weight: 600; }
 
@@ -530,7 +532,8 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 
 /* ============ banner + toasts ============ */
 .conn-banner {
-  position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 30;
+  /* centred on the window, under the player pill, not on the content right of the rail */
+  position: absolute; top: 8px; left: calc(50% - var(--rail) / 2); transform: translateX(-50%); z-index: 30;
   display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px;
   background: var(--menu-bg); border: 1px solid var(--line-2); font-size: 13px; color: var(--text-2);
   backdrop-filter: blur(20px); animation: pop 0.2s var(--ease);
