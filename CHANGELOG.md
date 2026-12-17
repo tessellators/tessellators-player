@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Desktop: the interface runs on Preact instead of React DOM, with the same components. The app's interface code shrinks from 330 kB to 130 kB.
 
 ### Fixed
+- Desktop: the player pill and the connection banner share the window's centre, and the empty Queue view keeps its icon and text together.
 - Search sources and Library no longer list music providers that Music Assistant hides from your user (provider filter in MA's user settings). Desktop and Android.
 - v0.2.0 and older ignored beta releases in the update check and said "up to date". v0.3.0-beta and later find them; older versions need one manual download.
 
