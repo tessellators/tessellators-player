@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.0-beta] - 2026-12-17
+
 ### Added
 - For you in Library: the mixes your music services offer through Music Assistant, one row each, such as Deezer's Flow, mood Flows and genre Flows, or the mixes of Tidal, YouTube Music and Apple Music. Only your own services. Desktop and Android.
 - Search shows the top 3 results across types instead of one. Desktop and Android.
