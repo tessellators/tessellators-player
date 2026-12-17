@@ -49,11 +49,14 @@ object SearchRank {
         podcasts = rank(r.podcasts, query),
     )
 
-    /** One Top result across types, with a slight lean to artist, then track, album, playlist. */
-    fun top(r: SearchResults?, query: String): MediaItem? {
-        if (r == null) return null
+    /** The best few across types (#58), with a slight lean to artist, then track, album, playlist.
+     *  Each type offers its two best, the second a little lower, so one type rarely fills all places. */
+    fun top(r: SearchResults?, query: String, n: Int = 3): List<MediaItem> {
+        if (r == null) return emptyList()
         return listOf(r.artists to 4, r.tracks to 3, r.albums to 2, r.playlists to 1, r.podcasts to 0)
-            .mapNotNull { (list, bonus) -> list.firstOrNull()?.let { it to score(it, query) + bonus } }
-            .maxByOrNull { it.second }?.first
+            .flatMap { (list, bonus) -> list.take(2).mapIndexed { i, it -> it to score(it, query) + bonus - i * 12 } }
+            .sortedByDescending { it.second }
+            .take(n)
+            .map { it.first }
     }
 }

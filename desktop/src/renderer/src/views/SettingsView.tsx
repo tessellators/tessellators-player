@@ -26,6 +26,18 @@ export function SettingsView() {
   const [editing, setEditing] = useState(false)
   const updateStatus = useUpdateStatus()
   const offered = useOfferedUpdate()
+  // a manual check says what it found, even when nothing changed (#54)
+  const [checking, setChecking] = useState(false)
+  const [checked, setChecked] = useState<string | null>(null)
+  const checkNow = async (): Promise<void> => {
+    setChecking(true)
+    setChecked(null)
+    const [r] = await Promise.all([window.desk.checkForUpdate(), new Promise((ok) => setTimeout(ok, 800))])
+    setChecking(false)
+    if (r.state === 'current') setChecked(`You have the latest version (${config?.version})`)
+    else if (r.state === 'error') setChecked(`Couldn't reach GitHub (${r.error ?? 'offline'})`)
+    setTimeout(() => setChecked(null), 8000)
+  }
 
   useEffect(() => {
     void window.desk.mediaKeyStatus().then(setKeys)
@@ -172,7 +184,7 @@ export function SettingsView() {
           <div>
             <div className="label">Version {config.version}</div>
             <div className="desc update-line">
-              {updateLine(updateStatus, s.updateSkipped)}
+              <span role="status">{checking ? 'Checking…' : (checked ?? updateLine(updateStatus, s.updateSkipped))}</span>
               {offered && (
                 <>
                   {' · '}
@@ -187,8 +199,8 @@ export function SettingsView() {
               </a>
             </div>
           </div>
-          <button className="btn" disabled={updateStatus.state === 'checking'} onClick={() => void window.desk.checkForUpdate()}>
-            <RefreshCw size={15} /> Check now
+          <button className="btn" disabled={checking || updateStatus.state === 'checking'} onClick={() => void checkNow()}>
+            <RefreshCw size={15} className={checking ? 'spin' : ''} /> Check now
           </button>
         </div>
       </div>

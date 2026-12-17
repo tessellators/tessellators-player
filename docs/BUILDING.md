@@ -4,7 +4,7 @@ The repository holds two apps that share a design and the same Music Assistant p
 
 | Folder | App | Stack |
 |---|---|---|
-| `desktop/` | Windows, macOS | Electron, React, TypeScript, electron-vite, electron-builder |
+| `desktop/` | Windows, macOS | Electron, Preact (React-compatible), TypeScript, electron-vite, electron-builder |
 | `android/` | Android 13+ | Kotlin, Jetpack Compose, Material 3, Media3 |
 
 ## Desktop
@@ -24,11 +24,11 @@ npm run icon         # re-render the icons from SVG (uses Electron)
 
 The token is stored with Electron `safeStorage` in the app's user-data folder. For tests, `PLAYER_USER_DATA` points the app at a separate profile and `PLAYER_FAKE_DISCOVERY` makes server discovery return the given URL instead of scanning the network.
 
-Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` (or a beta `vX.Y.Z-beta`, see the release steps in `AGENTS.md`) runs `.github/workflows/release.yml`, which builds the Windows installer, the macOS disk images (Apple silicon and Intel) and the signed Android APK, and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
+Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` (or a beta `vX.Y.Z-beta`, see the release steps in `AGENTS.md`) runs `.github/workflows/release.yml`, which builds the Windows installer, the macOS disk images (Apple silicon and Intel) and the signed Android APK, and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. Both macOS disk images are built on GitHub's Intel Mac runner, because the Apple silicon runners are often out of capacity; if the macOS job of a tag run is cancelled anyway, the release ships Windows and Android, and *Run workflow* with that tag builds the macOS apps and adds them to the release. The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
 
 ### Size budgets
 
-`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 110 MB, Android release APK 10 MB. CI checks the renderer on every push; the release workflow checks the installers. React DOM alone is about 190 kB of the renderer, so watch what new code adds. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
+`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 110 MB, Android release APK 10 MB. CI checks the renderer on every push; the release workflow checks the installers. The renderer writes React components and builds them with Preact (`preact/compat`, aliased in `electron.vite.config.ts`), which keeps it near 130 kB instead of 330 kB with React DOM. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
 
 ## Android
 
@@ -79,7 +79,7 @@ The app version comes from `desktop/package.json` for all three apps: Android's 
 
 ## The demo server
 
-`desktop/mock/ma-mock.mjs` is a small fake Music Assistant: invented artists, albums, tracks, playlists and podcasts, three speakers, generated covers. Use it for development, tests and **all screenshots**.
+`desktop/mock/ma-mock.mjs` is a small fake Music Assistant: invented artists, albums, tracks, playlists and podcasts, three players, generated covers. Use it for development, tests and **all screenshots**.
 
 ```powershell
 cd desktop

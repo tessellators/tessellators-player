@@ -183,6 +183,14 @@ export function disconnect(): void {
   set({ status: 'idle', players: {}, queues: {}, queueItems: [], queueItemsFor: null })
 }
 
+/** Providers by id, without the music providers MA hides from this user (#59). */
+function providerMap(list: ProviderInstance[] | null | undefined): Record<string, ProviderInstance> {
+  const allowed = client?.providerFilter
+  const prov: Record<string, ProviderInstance> = {}
+  for (const p of list ?? []) if (!allowed || p.type !== 'music' || allowed.includes(p.instance_id)) prov[p.instance_id] = p
+  return prov
+}
+
 async function loadInitial(): Promise<void> {
   const c = client
   if (!c) return
@@ -196,9 +204,7 @@ async function loadInitial(): Promise<void> {
     for (const p of players) pmap[p.player_id] = p
     const qmap: Record<string, PlayerQueue> = {}
     for (const q of queues) qmap[q.queue_id] = q
-    const prov: Record<string, ProviderInstance> = {}
-    for (const p of providers ?? []) prov[p.instance_id] = p
-    set({ players: pmap, queues: qmap, providers: prov })
+    set({ players: pmap, queues: qmap, providers: providerMap(providers) })
     ensureSelection()
     void refreshQueueItems()
     void refreshAccent()
@@ -313,11 +319,7 @@ function handleEvent(ev: MAEvent): void {
     case 'providers_updated': {
       void client
         ?.call<ProviderInstance[]>('providers')
-        .then((list) => {
-          const prov: Record<string, ProviderInstance> = {}
-          for (const p of list ?? []) prov[p.instance_id] = p
-          set({ providers: prov })
-        })
+        .then((list) => set({ providers: providerMap(list) }))
         .catch(() => undefined)
       return
     }
@@ -388,7 +390,7 @@ async function optimistic(patches: Patch[], command: string, args: Record<string
 }
 
 /**
- * While a speaker buffers the next track, MA can report the old track once more before the new one
+ * While a player buffers the next track, MA can report the old track once more before the new one
  * settles (new -> old -> new). After a track change, an update that points back to the track just
  * replaced is ignored for a few seconds. A skip or jump by the user starts fresh.
  */

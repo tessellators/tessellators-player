@@ -95,6 +95,7 @@ import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ui.Tab as AppTab
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
+import io.github.tessellators.player.ma.RecommendationRow
 import io.github.tessellators.player.ma.SearchRank
 import io.github.tessellators.player.ma.refArgs
 import io.github.tessellators.player.ui.components.Artwork
@@ -204,6 +205,16 @@ private fun CardItem(repo: MaRepository, app: AppState, m: MediaItem, width: Int
     )
 }
 
+/** A cover in a horizontal row: a track plays, anything else opens. */
+@Composable
+private fun ShelfCard(repo: MaRepository, app: AppState, m: MediaItem, width: Int, supporting: String = "", tab: AppTab? = null) {
+    MediaCard(
+        title = m.name, supporting = supporting, artUrl = img(repo.ma, m.bestImage(), 256), kind = m.mediaType, badge = null, width = width.dp,
+        onClick = { if (m.mediaType in OPENS) (if (tab != null) app.open(DetailRef(m.mediaType, m), tab) else app.open(DetailRef(m.mediaType, m))) else repo.playMedia(m.uri, "play") },
+        onLongClick = { app.sheet = if (m.mediaType == "track") trackActions(repo, app, m) else containerActions(repo, app, m) },
+    )
+}
+
 private fun LazyGridScope.full(content: @Composable () -> Unit) = item(span = { GridItemSpan(maxLineSpan) }) { content() }
 
 @Composable
@@ -309,10 +320,15 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                 kind == "track" -> items(r.tracks, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
                 kind != "all" -> items(r.artists + r.albums + r.playlists + r.podcasts) { m -> CardItem(repo, app, m, badge = m.mediaType != "podcast") }
                 else -> {
-                    SearchRank.top(r, query)?.let { top ->
-                        full { SectionTitle("Top result") }
-                        if (top.mediaType == "track") item(span = { GridItemSpan(maxLineSpan) }) { TrackItem(repo, app, top) }
-                        else full { Row(Modifier.padding(horizontal = 6.dp)) { CardItem(repo, app, top, width = 176, badge = true) } }
+                    val top = SearchRank.top(r, query)
+                    if (top.isNotEmpty()) {
+                        // the best three across types (#58); a track plays, anything else opens
+                        full { SectionTitle("Top results") }
+                        full {
+                            LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
+                                items(top, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 152, supporting = cardSupporting(m).ifBlank { m.artistLine() }) }
+                            }
+                        }
                     }
                     if (r.tracks.isNotEmpty()) {
                         full { SectionTitle("Tracks") }
@@ -337,7 +353,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
 
 // ---------- library ----------
 
-private val LIB_TABS = listOf("albums" to "Albums", "playlists" to "Playlists", "artists" to "Artists", "tracks" to "Tracks", "podcasts" to "Podcasts")
+private val LIB_TABS = listOf("foryou" to "For you", "albums" to "Albums", "playlists" to "Playlists", "artists" to "Artists", "tracks" to "Tracks", "podcasts" to "Podcasts")
 private val SCOPES = listOf("all" to "All", "local" to "Local", "online" to "Online")
 private val POD_LISTS = listOf("shows" to "Shows", "up_next" to "Up Next", "new_releases" to "New", "in_progress" to "In progress", "starred" to "Starred", "history" to "History")
 private const val PAGE = 60
@@ -358,7 +374,13 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
     var menu by remember { mutableStateOf(false) }
     val grid = rememberLazyGridState()
 
-    val showScope = tab != "podcasts" && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
+    // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …), #62
+    val hasForYou = s.providers.values.any { it.type == "music" && it.domain != "builtin" && it.supportedFeatures?.contains("recommendations") == true }
+    val tabs = LIB_TABS.filter { it.first != "foryou" || hasForYou }
+    val forYou = tab == "foryou"
+    var rows by remember { mutableStateOf<List<Pair<RecommendationRow, List<MediaItem>>>?>(null) }
+    LaunchedEffect(forYou, s.status) { if (forYou && rows == null && s.status == MaClient.Status.Connected) rows = repo.forYou() }
+    val showScope = tab != "podcasts" && !forYou && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
     val smart = tab == "podcasts" && podList != "shows"
     // the fast way back to what you just had on (#49); read each time Library opens
     var recent by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
@@ -392,7 +414,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
     }
 
     LaunchedEffect(tab, scope, podList, fav, s.status, showScope, s.libraryVersion) {
-        if (s.status != MaClient.Status.Connected) return@LaunchedEffect
+        if (s.status != MaClient.Status.Connected || forYou) return@LaunchedEffect
         items = emptyList()
         load(false)
     }
@@ -404,7 +426,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
             title = { Text("Library") },
             actions = {
                 // favourites filter the whole library, so the switch lives in the app bar
-                if (tab != "podcasts") IconToggleButton(checked = fav, onCheckedChange = { fav = it }) {
+                if (tab != "podcasts" && !forYou) IconToggleButton(checked = fav, onCheckedChange = { fav = it }) {
                     Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Showing favourites only" else "Show favourites only")
                 }
                 IconButton(onClick = { menu = true }) {
@@ -421,8 +443,8 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
-        SecondaryScrollableTabRow(selectedTabIndex = LIB_TABS.indexOfFirst { it.first == tab }, edgePadding = 16.dp, containerColor = Color.Transparent) {
-            LIB_TABS.forEach { (k, label) -> Tab(selected = tab == k, onClick = { tab = k }, text = { Text(label) }) }
+        SecondaryScrollableTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), edgePadding = 16.dp, containerColor = Color.Transparent) {
+            tabs.forEach { (k, label) -> Tab(selected = tab == k, onClick = { tab = k }, text = { Text(label) }) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (tab == "podcasts") {
@@ -444,17 +466,23 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                 full { SectionTitle("Recently played") }
                 full {
                     LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
-                        items(recent, key = { it.uri }) { m ->
-                            MediaCard(
-                                title = m.name, supporting = "", artUrl = img(repo.ma, m.bestImage(), 256), kind = m.mediaType, badge = null, width = 120.dp,
-                                onClick = { if (m.mediaType in OPENS) app.open(DetailRef(m.mediaType, m), AppTab.Library) else repo.playMedia(m.uri, "play") },
-                                onLongClick = { app.sheet = if (m.mediaType == "track") trackActions(repo, app, m) else containerActions(repo, app, m) },
-                            )
-                        }
+                        items(recent, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 120, tab = AppTab.Library) }
                     }
                 }
             }
-            if (error != null) full { EmptyState("Could not load", error) }
+            if (forYou) {
+                val r = rows
+                if (r == null) full { Loading() }
+                else if (r.isEmpty()) full { EmptyState("Nothing for you yet", "Your music services in Music Assistant offer no mixes right now.") }
+                else r.forEach { (row, list) ->
+                    full { SectionTitle(row.name) }
+                    full {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
+                            items(list, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 140, tab = AppTab.Library) }
+                        }
+                    }
+                }
+            } else if (error != null) full { EmptyState("Could not load", error) }
             else if (items.isEmpty() && !loading) full {
                 EmptyState(
                     if (smart) "This list is empty in Pocket Casts" else "Nothing here yet",
@@ -466,7 +494,8 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                     },
                 )
             }
-            if (smart || tab == "tracks") items(items, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
+            if (forYou) {}
+            else if (smart || tab == "tracks") items(items, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
             // a source badge only says something while both sources are shown
             else items(items) { m -> CardItem(repo, app, m, badge = showScope && scope == "all") }
             if (loading) full { Loading() }

@@ -55,6 +55,8 @@ export class MAClient {
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private stopped = true
   private authed = false
+  /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all (#59). */
+  providerFilter: string[] | null = null
   status: ConnectionStatus = 'idle'
   serverInfo: ServerInfo | null = null
   /** server clock minus local clock, in seconds */
@@ -201,8 +203,10 @@ export class MAClient {
   private async authenticate(): Promise<void> {
     this.setStatus('authenticating')
     try {
-      const res = (await this.send('auth', { token: this.token }, 15000)) as { authenticated?: boolean } | null
+      const res = (await this.send('auth', { token: this.token }, 15000)) as { authenticated?: boolean; user?: { provider_filter?: unknown } } | null
       if (res && res.authenticated === false) throw new MAError(23, 'Token rejected')
+      const f = res?.user?.provider_filter
+      this.providerFilter = Array.isArray(f) && f.length ? f.filter((x): x is string => typeof x === 'string') : null
       this.authed = true
       this.retry = 0
       try {

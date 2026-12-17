@@ -91,12 +91,12 @@ export async function checkNow(): Promise<UpdateStatus> {
       latest = null
       saveSettings({ updateEtag: null, updateLatest: null, updateLastCheck: checkedAt })
     } else {
-      throw new Error(`GitHub answered ${res.status}`)
+      throw new Error(res.status === 403 || res.status === 429 ? 'GitHub limit reached, try again later' : `GitHub answered ${res.status}`)
     }
     const available = !!latest && newer(latest.version, app.getVersion())
     set({ state: available ? 'available' : 'current', checkedAt, latest: available ? latest : null })
   } catch (e) {
-    set({ state: 'error', checkedAt: Date.now(), latest: status.latest ?? null, error: e instanceof Error && e.name === 'TimeoutError' ? 'timed out' : 'offline or unreachable' })
+    set({ state: 'error', checkedAt: Date.now(), latest: status.latest ?? null, error: e instanceof Error && e.name === 'TimeoutError' ? 'timed out' : e instanceof Error && /^GitHub /.test(e.message) ? e.message : 'offline or unreachable' })
   }
   schedule()
   return status

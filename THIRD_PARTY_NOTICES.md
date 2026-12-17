@@ -14,7 +14,7 @@ This project builds on the work of others. Their licences continue to apply to t
 | Component | Licence |
 |---|---|
 | Electron | MIT |
-| React, React DOM | MIT |
+| Preact (with its React-compatible layer, `preact/compat`) | MIT |
 | zustand | MIT |
 | lucide-react | ISC |
 | @fontsource-variable/inter (Inter typeface) | SIL OFL 1.1 (font), MIT (packaging) |

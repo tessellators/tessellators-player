@@ -47,6 +47,8 @@ data class UpdateState(
     val loaded: Boolean = false,
     /** "Later" on the card: hidden until the next start, the dot in Settings stays */
     val cardHidden: Boolean = false,
+    /** a manual check just confirmed this is the latest version: say so for a few seconds (#54) */
+    val confirmed: Boolean = false,
 )
 
 /**
@@ -120,9 +122,11 @@ class Updates(private val context: Context) {
 
     fun checkNow(manual: Boolean = true) = scope.launch {
         if (_state.value.checking) return@launch
-        _state.update { it.copy(checking = true, error = null) }
+        _state.update { it.copy(checking = true, error = null, confirmed = false) }
         val p = context.updatePrefs.data.first()
         val now = System.currentTimeMillis()
+        // a manual check shows that it runs, however fast GitHub answers
+        suspend fun settle() { if (manual) delay(maxOf(0L, 800L - (System.currentTimeMillis() - now))) }
         try {
             val req = Request.Builder().url(API)
                 .header("User-Agent", "TessellatorsPlayer/${BuildConfig.VERSION_NAME}")
@@ -146,15 +150,19 @@ class Updates(private val context: Context) {
                         304 -> context.updatePrefs.edit { it[lastKey] = now }
                         // private repository or no release yet: nothing to report
                         404 -> context.updatePrefs.edit { it.remove(etagKey); it.remove(latestKey); it[lastKey] = now }
+                        403, 429 -> error("GitHub limit reached, try again later")
                         else -> error("GitHub answered ${res.code}")
                     }
                 }
             }
             refresh()
-            _state.update { it.copy(checking = false) }
-        } catch (_: Exception) {
+            settle()
+            _state.update { it.copy(checking = false, confirmed = manual && it.offered == null) }
+            if (manual) scope.launch { delay(8_000); _state.update { it.copy(confirmed = false) } }
+        } catch (e: Exception) {
+            settle()
             // automatic checks fail silently; a manual one says so in Settings
-            _state.update { it.copy(checking = false, checkedAt = now, error = if (manual) "offline or unreachable" else null) }
+            _state.update { it.copy(checking = false, checkedAt = now, error = if (!manual) null else e.message?.takeIf { it.startsWith("GitHub ") } ?: "offline or unreachable") }
         }
         if (!manual) onForeground()
     }

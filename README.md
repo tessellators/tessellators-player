@@ -3,7 +3,7 @@
 # Tessellators Player for Music Assistant
 
 **A light, intentional player and remote for [Music Assistant](https://music-assistant.io).**
-Browse music and podcasts fluidly, pick a speaker, and keep a small player on top of your work.
+Browse music and podcasts fluidly, pick a player, and keep a mini player on top of your work.
 
 **Beta** · Windows, macOS and Android · Free and open source (Apache-2.0)
 
@@ -27,7 +27,7 @@ Browse music and podcasts fluidly, pick a speaker, and keep a small player on to
 
 ## Why this app
 
-Music Assistant brings all your music, radio and podcasts together and plays them on every speaker in your home. Its web interface does everything: providers, players, settings, the whole library.
+Music Assistant brings all your music, radio and podcasts together and plays them on every player in your home. Its web interface does everything: providers, players, settings, the whole library.
 
 Tessellators Player does less, on purpose. It is the app you leave open while you work: a calm window for choosing what to hear and where, and a mini player that stays on top while you do something else.
 
@@ -47,22 +47,22 @@ Tessellators Player is a focused alternative for everyday listening:
 |---|---|---|
 | Interface | The complete Music Assistant web interface | Its own compact interface for listening only |
 | Server setup and settings | Yes | No; manage your server in Music Assistant |
-| Plays audio on the computer itself | Yes (Sendspin) | Not yet; it controls your Music Assistant speakers |
+| Plays audio on the computer itself | Yes (Sendspin) | Not yet; it controls your Music Assistant players |
 | Mini player that stays on top | No | Yes, with its own position and keep-on-top setting |
 | Podcast lists (Up Next, New, In progress, Starred, History) | Through the web interface | Dedicated podcast view |
 | Platforms | Windows, macOS, Linux | Windows, macOS, Android |
 
 The two work side by side against the same server, so you can use both.
 
-**Android Auto is intentionally not supported.** The Android app is a remote for your Music Assistant speakers. For Android Auto, use the [official Music Assistant mobile app](https://github.com/music-assistant/mobile-app).
+**Android Auto is intentionally not supported.** The Android app is a remote for your Music Assistant players. For Android Auto, use the [official Music Assistant mobile app](https://github.com/music-assistant/mobile-app).
 
 ## Features
 
 **Listening**
 - Now playing with a cover-coloured design, seek, shuffle and repeat.
 - A format line with codec, bit depth and sample rate; hi-res is shown in gold.
-- Choose the speaker and set its volume, or see that it is fixed for bit-perfect playback.
-- Move what is playing to another speaker in one click, at the same track and position, or tick more speakers to play along in sync.
+- Choose the player and set its volume, or see that it is fixed for bit-perfect playback.
+- Move what is playing to another player in one click, at the same track and position, or group more players to play along in sync.
 - Like the current track with the heart, or any album, playlist, artist or track from its menu.
 - Queue: play now, play next, move, remove, clear, and Keep the music going: when the queue ends, Music Assistant adds similar tracks.
 - Light, dark or follow the system, on desktop and Android.
@@ -71,6 +71,7 @@ The two work side by side against the same server, so you can use both.
 **Browsing**
 - Search across all your Music Assistant sources at once, with your recent searches under the empty field (kept only on your device; Clear all removes them).
 - Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites and a Recently played row at the top.
+- For you: the mixes your music services offer through Music Assistant, such as Deezer's Flow with its mood and genre Flows, or the mixes of Tidal, YouTube Music and Apple Music. Spotify offers none to apps like this one.
 - Album, playlist, artist and show pages that link into each other.
 - Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
@@ -78,7 +79,7 @@ The two work side by side against the same server, so you can use both.
 **Desktop**
 - Mini player (400 × 96) with its own keep-on-top setting; optionally minimise straight into it.
 - Tray or menu bar icon, media keys, and play/pause/next buttons on the Windows taskbar thumbnail.
-- macOS: media keys, headphone buttons and Control Center's Now Playing control the selected speaker, with no extra permission.
+- macOS: media keys, headphone buttons and Control Center's Now Playing control the selected player, with no extra permission.
 - Keyboard: Space to play or pause, ← and → to seek 10 seconds, ↑ and ↓ for volume, N and P for next and previous, M to mute, Ctrl (Cmd on macOS) + arrows to skip, Ctrl/Cmd + K or F to search, Ctrl/Cmd + M for the mini player; ? shows the list.
 - Server discovery on the local network (mDNS).
 
@@ -89,7 +90,7 @@ All screenshots are real, taken from the bundled demo server with invented names
 **Desktop**
 
 <table><tr>
-<td><img src="docs/screenshots/desktop-play-on.webp" alt="Desktop: choosing a speaker" width="520"><br><sub>Play on, Move here</sub></td>
+<td><img src="docs/screenshots/desktop-play-on.webp" alt="Desktop: choosing a player" width="520"><br><sub>Play on, Move here</sub></td>
 <td><img src="docs/screenshots/desktop-library.webp" alt="Desktop: library" width="520"><br><sub>Library</sub></td>
 <td><img src="docs/screenshots/desktop-album.webp" alt="Desktop: album page" width="520"><br><sub>Album</sub></td>
 <td><img src="docs/screenshots/desktop-podcasts.webp" alt="Desktop: podcasts" width="520"><br><sub>Podcasts</sub></td>
@@ -102,7 +103,7 @@ All screenshots are real, taken from the bundled demo server with invented names
 
 **Android**
 
-The Android app is a lean remote with the same design and most features, and adds system media controls: notification, lock screen, Quick Settings and the volume buttons control the selected speaker, also outside the app. For Android Auto or playing on the phone itself, use the official Music Assistant app.
+The Android app is a lean remote with the same design and most features, and adds system media controls: notification, lock screen, Quick Settings and the volume buttons control the selected player, also outside the app. For Android Auto or playing on the phone itself, use the official Music Assistant app.
 
 <table><tr>
 <td><img src="docs/screenshots/android-now-playing.webp" alt="Android: now playing" width="220"><br><sub>Now playing</sub></td>
@@ -174,11 +175,13 @@ Security comes first in this project. In short:
 - **Plain http only on private networks.** Music Assistant usually runs without TLS at home. The app allows `http://` only to private, link-local, VPN (CGNAT, `.ts.net`) and `.local`/`.lan` addresses and requires `https://` for everything else.
 - **No telemetry, no analytics, no third-party servers.** The app talks to your Music Assistant server and, only if you allow it, to GitHub once a day to check for updates (cover art always comes through your server's image proxy, never straight from a streaming service's image host).
 - The token field uses a password keyboard on Android, so it does not end up in keyboard suggestions.
-- Android: only the app itself, the system (notification, lock screen, Quick Settings, Bluetooth) and apps you gave notification access can see what plays or control the speaker; other installed apps are turned away.
+- Android: only the app itself, the system (notification, lock screen, Quick Settings, Bluetooth) and apps you gave notification access can see what plays or control the player; other installed apps are turned away.
 
 ### Update check (opt-in)
 
 If you allow it, the app (desktop and Android) asks GitHub (api.github.com) once a day whether a newer release exists. GitHub sees your IP address and the app version, as with any visit to github.com ([GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). Nothing about your Music Assistant server, players or library is sent, and nothing is downloaded or installed: the app shows what's new and links to the release page. The app asks once after setup; change it any time in Settings, where Check now also works with the daily check off. On Android it checks only while the app is open, never in the background.
+
+v0.2.0 and older don't recognise beta versions and report "up to date". If you still run one of them, download the latest release once by hand; from v0.3.0-beta on the check finds betas.
 
 Found a problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 
@@ -203,7 +206,7 @@ A demo Music Assistant server with invented data is included for development and
 
 ## How it works
 
-Both apps speak Music Assistant's WebSocket API directly. The desktop app is Electron + React + TypeScript; the Android app is native Kotlin + Jetpack Compose + Media3. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the design principles in [docs/DESIGN.md](docs/DESIGN.md).
+Both apps speak Music Assistant's WebSocket API directly. The desktop app is Electron + Preact (React-compatible) + TypeScript; the Android app is native Kotlin + Jetpack Compose + Media3. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the design principles in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Roadmap
 

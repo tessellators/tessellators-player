@@ -84,6 +84,7 @@ fun UpdateSettings(updates: Updates, u: UpdateState) {
     val status = when {
         u.checking -> "Checking…"
         u.offered != null -> "Version ${u.offered.version} available"
+        u.confirmed -> "You have the latest version (${BuildConfigInfo.VERSION})"
         u.error != null -> "Couldn't check (${u.error})"
         when_ != null -> "Up to date · checked $when_"
         else -> "Not checked yet"

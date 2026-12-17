@@ -7,6 +7,7 @@ import io.github.tessellators.player.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -167,6 +168,12 @@ class MaRepository(private val context: Context) {
 
     fun reconnectNow() = client?.reconnectNow()
 
+    /** Providers by id, without the music providers MA hides from this user (#59). */
+    private fun allowed(list: List<ProviderInstance>): Map<String, ProviderInstance> {
+        val ok = client?.providerFilter
+        return list.filter { ok == null || it.type != "music" || it.instanceId in ok }.associateBy { it.instanceId }
+    }
+
     private suspend fun loadInitial() {
         val c = client ?: return
         try {
@@ -177,7 +184,7 @@ class MaRepository(private val context: Context) {
                 s.copy(
                     players = players.associateBy { it.playerId },
                     queues = queues.associateBy { it.queueId },
-                    providers = providers.associateBy { it.instanceId },
+                    providers = allowed(providers),
                 )
             }
             ensureSelection()
@@ -280,7 +287,7 @@ class MaRepository(private val context: Context) {
             }
             "providers_updated" -> scope.launch {
                 runCatching { MaJson.decodeFromJsonElement<List<ProviderInstance>>(client!!.call("providers")) }
-                    .onSuccess { list -> _state.update { it.copy(providers = list.associateBy { p -> p.instanceId }) } }
+                    .onSuccess { list -> _state.update { it.copy(providers = allowed(list)) } }
             }
         }
     }
@@ -381,7 +388,7 @@ class MaRepository(private val context: Context) {
     }
 
     /**
-     * While a speaker buffers the next track, MA can report the old track once more before the new
+     * While a player buffers the next track, MA can report the old track once more before the new
      * one settles. After a track change, an update that points back to the track just replaced is
      * ignored for 5 s. A skip or jump by the user starts fresh.
      */
@@ -520,6 +527,29 @@ class MaRepository(private val context: Context) {
             put("user_initiated_only", true)
             put("fully_played_only", false)
         }).filter { it.uri.isNotBlank() }.distinctBy { it.uri }.take(12)
+    }.getOrDefault(emptyList())
+
+    /**
+     * For you (#62): the rows streaming providers offer through Music Assistant (Deezer's Flow and
+     * mood and genre Flows, Tidal's and YouTube Music's mixes). MA lists only the user's providers;
+     * from 2.10 on each row's items come on request, older servers send them with the list. MA's own
+     * library rows and the providers' recently played rows are left out (Library already has them).
+     */
+    suspend fun forYou(): List<Pair<RecommendationRow, List<MediaItem>>> = runCatching {
+        val c = client ?: return emptyList()
+        val providers = _state.value.providers
+        val rows = MaJson.decodeFromJsonElement<List<RecommendationRow>>(c.call("music/recommendations", null, 60_000))
+            .filter { providers[it.provider]?.type == "music" && it.enabledByDefault && it.itemId != "recently_played" }
+        kotlinx.coroutines.coroutineScope {
+            rows.map { row ->
+                async {
+                    val items = row.items.ifEmpty {
+                        runCatching { list("music/recommendations/items", buildJsonObject { put("provider", row.provider); put("item_id", row.itemId) }) }.getOrDefault(emptyList())
+                    }
+                    row to items.filter { it.uri.isNotBlank() && it.mediaType != "folder" }.distinctBy { it.uri }.take(24)
+                }
+            }.map { it.await() }.filter { it.second.isNotEmpty() }
+        }
     }.getOrDefault(emptyList())
 
     suspend fun list(command: String, args: JsonObject): List<MediaItem> {

@@ -47,7 +47,7 @@ class PlaybackService : MediaSessionService() {
 
     /**
      * Only this app (its notification and screens), the system (lock screen, Quick Settings, Bluetooth) and apps
-     * the user granted notification access may read now playing or control the speaker (#48).
+     * the user granted notification access may read now playing or control the player (#48).
      * Any other installed app is turned away.
      */
     private inner class TrustedOnly : MediaSession.Callback {
