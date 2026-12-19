@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.4.1-beta] - 2026-12-19
+
+### Fixed
+
+- Android: no more "Failed to parse literal '303.0'" error when a server sends a track length or volume as a decimal number. These values are now rounded.
+
 ## [0.4.0-beta] - 2026-12-17
 
 ### Added

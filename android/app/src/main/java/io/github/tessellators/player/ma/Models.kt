@@ -36,9 +36,9 @@ data class MediaItemImage(
 @Serializable
 data class AudioFormat(
     @SerialName("content_type") val contentType: String? = null,
-    @SerialName("sample_rate") val sampleRate: Int? = null,
-    @SerialName("bit_depth") val bitDepth: Int? = null,
-    @SerialName("bit_rate") val bitRate: Int? = null,
+    @SerialName("sample_rate") @Serializable(with = LenientIntSerializer::class) val sampleRate: Int? = null,
+    @SerialName("bit_depth") @Serializable(with = LenientIntSerializer::class) val bitDepth: Int? = null,
+    @SerialName("bit_rate") @Serializable(with = LenientIntSerializer::class) val bitRate: Int? = null,
 )
 
 @Serializable
@@ -71,14 +71,14 @@ data class MediaItem(
     val artists: List<MediaItem> = emptyList(),
     val album: MediaItem? = null,
     val podcast: MediaItem? = null,
-    val duration: Int? = null,
-    val year: Int? = null,
+    @Serializable(with = LenientIntSerializer::class) val duration: Int? = null,
+    @Serializable(with = LenientIntSerializer::class) val year: Int? = null,
     val owner: String? = null,
     val publisher: String? = null,
     val favorite: Boolean = false,
     val available: Boolean = true,
     @SerialName("is_playable") val isPlayable: Boolean = true,
-    @SerialName("track_number") val trackNumber: Int? = null,
+    @SerialName("track_number") @Serializable(with = LenientIntSerializer::class) val trackNumber: Int? = null,
     @SerialName("fully_played") val fullyPlayed: Boolean? = null,
     @SerialName("resume_position_ms") val resumePositionMs: Long? = null,
     @SerialName("album_type") val albumType: String? = null,
@@ -92,10 +92,10 @@ data class QueueItem(
     @SerialName("queue_id") val queueId: String = "",
     @SerialName("queue_item_id") val queueItemId: String = "",
     val name: String = "",
-    val duration: Int? = null,
+    @Serializable(with = LenientIntSerializer::class) val duration: Int? = null,
     @SerialName("media_item") val mediaItem: MediaItem? = null,
     val image: MediaItemImage? = null,
-    val index: Int? = null,
+    @Serializable(with = LenientIntSerializer::class) val index: Int? = null,
     val streamdetails: StreamDetails? = null,
 )
 
@@ -106,7 +106,7 @@ data class PlayerMedia(
     val artist: String? = null,
     val album: String? = null,
     @SerialName("image_url") val imageUrl: String? = null,
-    val duration: Int? = null,
+    @Serializable(with = LenientIntSerializer::class) val duration: Int? = null,
 )
 
 @Serializable
@@ -122,10 +122,10 @@ data class Player(
     @SerialName("playback_state") val playbackState: String = "idle",
     @SerialName("elapsed_time") val elapsedTime: Double? = null,
     @SerialName("elapsed_time_last_updated") val elapsedTimeLastUpdated: Double? = null,
-    @SerialName("volume_level") val volumeLevel: Int? = null,
+    @SerialName("volume_level") @Serializable(with = LenientIntSerializer::class) val volumeLevel: Int? = null,
     @SerialName("volume_muted") val volumeMuted: Boolean? = null,
     @SerialName("group_members") val groupMembers: List<String> = emptyList(),
-    @SerialName("group_volume") val groupVolume: Int? = null,
+    @SerialName("group_volume") @Serializable(with = LenientIntSerializer::class) val groupVolume: Int? = null,
     @SerialName("active_source") val activeSource: String? = null,
     @SerialName("current_media") val currentMedia: PlayerMedia? = null,
     @SerialName("supported_features") val supportedFeatures: List<String> = emptyList(),
@@ -143,10 +143,10 @@ data class PlayerQueue(
     @SerialName("queue_id") val queueId: String = "",
     val active: Boolean = false,
     @SerialName("display_name") val displayName: String = "",
-    val items: Int = 0,
+    @Serializable(with = LenientIntSerializer::class) val items: Int = 0,
     @SerialName("shuffle_enabled") val shuffleEnabled: Boolean = false,
     @SerialName("repeat_mode") val repeatMode: String = "off",
-    @SerialName("current_index") val currentIndex: Int? = null,
+    @SerialName("current_index") @Serializable(with = LenientIntSerializer::class) val currentIndex: Int? = null,
     @SerialName("elapsed_time") val elapsedTime: Double = 0.0,
     @SerialName("elapsed_time_last_updated") val elapsedTimeLastUpdated: Double = 0.0,
     val state: String = "idle",
