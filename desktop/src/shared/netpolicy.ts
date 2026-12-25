@@ -15,7 +15,8 @@ export function isPrivateHost(rawHost: string): boolean {
       (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127) // CGNAT, used by VPNs such as Tailscale
     )
   }
-  if (host.includes(':')) return host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host)
+  // loopback, unique local fc00::/7, link-local fe80::/10; a short first group such as fc:: is another network
+  if (host.includes(':')) return host === '::1' || /^f[cd][0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host)
   return false
 }
 

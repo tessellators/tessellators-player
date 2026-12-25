@@ -8,6 +8,8 @@ import java.net.URI
  * everywhere else. This is the check Android's network security config cannot express.
  */
 object NetworkPolicy {
+    private val PRIVATE_V6 = Regex("^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):")
+
     sealed interface Verdict {
         data object Ok : Verdict
         data class Rejected(val reason: String) : Verdict
@@ -31,9 +33,9 @@ object NetworkPolicy {
         val host = rawHost.trim('[', ']').lowercase()
         if (host == "localhost") return true
         if (listOf(".local", ".lan", ".home.arpa", ".internal", ".ts.net").any { host.endsWith(it) }) return true
-        // IPv4 literals
+        // IPv4 literals; a leading zero (010.0.0.1) can mean octal, so it is not accepted
         val parts = host.split('.')
-        if (parts.size == 4 && parts.all { p -> p.toIntOrNull()?.let { it in 0..255 } == true }) {
+        if (parts.size == 4 && parts.all { p -> p.toIntOrNull()?.let { it in 0..255 && it.toString() == p } == true }) {
             val (a, b) = parts.take(2).map { it.toInt() }
             return a == 10 || a == 127 ||
                 (a == 172 && b in 16..31) ||
@@ -41,11 +43,9 @@ object NetworkPolicy {
                 (a == 169 && b == 254) ||
                 (a == 100 && b in 64..127) // CGNAT range, used by VPNs such as Tailscale
         }
-        // IPv6 literals: loopback, unique local (fc00::/7), link-local (fe80::/10)
-        if (host.contains(':')) {
-            return host == "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe8") ||
-                host.startsWith("fe9") || host.startsWith("fea") || host.startsWith("feb")
-        }
+        // IPv6 literals: loopback, unique local (fc00::/7), link-local (fe80::/10); a short first
+        // group such as fc:: is another network
+        if (host.contains(':')) return host == "::1" || PRIVATE_V6.containsMatchIn(host)
         return false
     }
 }

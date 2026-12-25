@@ -7,6 +7,10 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 - Settings ends with an About section: version, Check now, and links to the source code, release notes, privacy policy, licence and issue form. Desktop and Android.
 
+### Security
+- Desktop: the setup screen checks an address before it contacts it, so plain http never goes to a public address, not even while you type.
+- The address rule no longer mistakes a few unusual IP addresses for private ones. Desktop and Android.
+
 ### Changed
 - New [privacy policy](PRIVACY.md) in one place: what the app stores, what it sends and to whom, and how to delete it.
 
