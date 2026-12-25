@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { LogOut, RefreshCw } from 'lucide-react'
+import { ExternalLink, LogOut, RefreshCw } from 'lucide-react'
+import { ABOUT_LINKS, AI_NOTICE, OPEN_SOURCE } from '../../../shared/about'
 import type { AppSettings, MediaKeyStatus, Theme } from '../../../shared/ipc'
 import { Segmented } from '../components/common'
 import { PRIVACY_URL, updateLine, useOfferedUpdate, useUpdateStatus } from '../components/update'
 import { connect, disconnect, useStore } from '../store'
 import { SetupView } from './SetupView'
-
-const RELEASE_NOTES = 'https://github.com/tessellators/tessellators-player/releases'
 
 const THEME_OPTIONS: Array<[Theme, string]> = [
   ['system', 'System'],
@@ -180,29 +179,6 @@ export function SettingsView() {
           </div>
           <Switch label="Check for updates automatically" on={s.updateCheck === 'on'} onChange={(v) => void update({ updateCheck: v ? 'on' : 'off' })} />
         </div>
-        <div className="set-row">
-          <div>
-            <div className="label">Version {config.version}</div>
-            <div className="desc update-line">
-              <span role="status">{checking ? 'Checking…' : (checked ?? updateLine(updateStatus, s.updateSkipped))}</span>
-              {offered && (
-                <>
-                  {' · '}
-                  <a href={offered.url} target="_blank" rel="noreferrer">
-                    Download
-                  </a>
-                </>
-              )}
-              {' · '}
-              <a href={RELEASE_NOTES} target="_blank" rel="noreferrer">
-                Release notes
-              </a>
-            </div>
-          </div>
-          <button className="btn" disabled={checking || updateStatus.state === 'checking'} onClick={() => void checkNow()}>
-            <RefreshCw size={15} className={checking ? 'spin' : ''} /> Check now
-          </button>
-        </div>
       </div>
 
       <div className="set-group">
@@ -213,6 +189,40 @@ export function SettingsView() {
           </div>
         </div>
       </div>
+
+      <section className="set-group about" aria-label="About">
+        <div className="set-row">
+          <div>
+            <h2 className="label">Tessellators Player for Music Assistant</h2>
+            <div className="desc">Version {config.version}</div>
+            <div className="desc update-line">
+              <span role="status">{checking ? 'Checking…' : (checked ?? updateLine(updateStatus, s.updateSkipped))}</span>
+              {offered && (
+                <>
+                  {' · '}
+                  <a href={offered.url} target="_blank" rel="noreferrer">
+                    Download
+                  </a>
+                </>
+              )}
+            </div>
+          </div>
+          <button className="btn" disabled={checking || updateStatus.state === 'checking'} onClick={() => void checkNow()}>
+            <RefreshCw size={15} className={checking ? 'spin' : ''} /> Check now
+          </button>
+        </div>
+        <div className="set-row about-body">
+          <p>{OPEN_SOURCE}</p>
+          <div className="about-links">
+            {ABOUT_LINKS.map(([label, url]) => (
+              <button key={url} className="btn ghost" onClick={() => window.open(url)}>
+                {label} <ExternalLink size={14} aria-hidden />
+              </button>
+            ))}
+          </div>
+          <p className="about-note">{AI_NOTICE}</p>
+        </div>
+      </section>
     </div>
   )
 }

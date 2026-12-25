@@ -67,5 +67,5 @@ jobs:
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdk" --licenses > /dev/null
           "$sdk" --install "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
-      - name: Build and lint (debug, unsigned)
-        run: ./gradlew :app:assembleDebug :app:lintDebug --stacktrace
+      - name: Build, test and lint (debug, unsigned)
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace

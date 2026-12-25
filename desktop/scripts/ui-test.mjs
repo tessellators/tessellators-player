@@ -352,11 +352,35 @@ await step('settings', async () => {
   await page.waitForSelector('.settings')
 })
 await shot('11-settings')
+await step('about: sentence, notice and fixed links that open only on a click', async () => {
+  const about = page.locator('.settings > :last-child')
+  if ((await about.getAttribute('aria-label')) !== 'About') throw new Error('About is not the last section')
+  const text = await about.innerText()
+  for (const t of ['Tessellators Player for Music Assistant', 'Version ', 'Open source. Free for everyone.', 'Built with agentic AI. No guarantee.']) if (!text.includes(t)) throw new Error('missing: ' + t)
+  const repo = 'https://github.com/tessellators/tessellators-player'
+  const want = { 'Source code': repo, 'Release notes': repo + '/releases', 'Privacy policy': repo + '/blob/main/PRIVACY.md', Licence: repo + '/blob/main/LICENSE', 'Report a problem': repo + '/issues' }
+  // record the address instead of opening the browser
+  await page.evaluate(() => { window.__opened = []; window.__open = window.open; window.open = (u) => (window.__opened.push(u), null) })
+  for (const [name, url] of Object.entries(want)) {
+    const b = about.getByRole('button', { name, exact: true })
+    if ((await b.boundingBox()).height < 32) throw new Error('target too small: ' + name)
+    await b.click()
+    const opened = await page.evaluate(() => window.__opened.splice(0))
+    if (opened.length !== 1 || opened[0] !== url) throw new Error(name + ' opened ' + JSON.stringify(opened))
+  }
+  await page.evaluate(() => { window.open = window.__open })
+  await page.click('.segmented[aria-label="Theme"] button:has-text("Dark")')
+  await about.scrollIntoViewIfNeeded()
+  await shot('27-about')
+})
 await step('light theme', async () => {
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
   await page.click('[role=radiogroup][aria-label="Theme"] [role=radio]:has-text("Light")')
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 })
   await shot('19-light-settings')
+  await page.locator('.about').scrollIntoViewIfNeeded()
+  await shot('28-light-about')
+  await page.locator('.settings .view-title').scrollIntoViewIfNeeded()
   await page.click('.rail-btn[aria-label="Now playing"]')
   await shot('20-light-now-playing')
   await page.click('.rail-btn[aria-label="Library"]')

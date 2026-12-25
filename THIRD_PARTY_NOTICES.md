@@ -32,6 +32,8 @@ Build and test tools (electron-vite, Vite, TypeScript, electron-builder, Playwri
 | Coil | Apache License 2.0 |
 | MaterialKolor | MIT |
 
+JUnit 4 (Eclipse Public License 1.0) is only used by the tests and is not shipped.
+
 The vendored sendspin-kmp module is not part of the build yet. When it is, it adds Ktor client, Kermit and cryptography-kotlin (Apache License 2.0), Bouncy Castle (Bouncy Castle Licence, MIT-style) and Concentus (Opus decoder, BSD 3-Clause).
 
 ## Names

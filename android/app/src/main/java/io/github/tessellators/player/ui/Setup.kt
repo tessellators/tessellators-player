@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lan
@@ -37,6 +36,7 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -71,7 +71,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import io.github.tessellators.player.BuildConfigInfo
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
@@ -212,7 +211,7 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
         SetupScreen(repo, s) { editing = false }
         return
     }
-    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+    Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("Settings") },
             navigationIcon = { IconButton(onClick = close) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
@@ -225,54 +224,51 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
             else -> "Connecting…"
         }
         val tc = ListItemDefaults.colors(containerColor = Color.Transparent)
-        ListItem(
-            colors = tc, modifier = Modifier.clickable { editing = true },
-            leadingContent = { Icon(Icons.Rounded.Dns, null) },
-            headlineContent = { Text("Music Assistant") },
-            supportingContent = { Text("${s.serverUrl} · $status") },
-            trailingContent = { Text("Change", color = c.primary, style = MaterialTheme.typography.labelLarge) },
-        )
-        ListItem(
-            colors = tc, modifier = Modifier.clickable { repo.reconnectNow() },
-            leadingContent = { Icon(Icons.Rounded.Refresh, null) },
-            headlineContent = { Text("Reconnect now") },
-        )
-        ListItem(
-            colors = tc,
-            leadingContent = { Icon(Icons.Rounded.Palette, null) },
-            headlineContent = { Text("Theme") },
-            supportingContent = {
-                val modes = AppThemeMode.entries
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                    modes.forEachIndexed { i, m ->
-                        SegmentedButton(
-                            selected = s.theme == m,
-                            onClick = { repo.setTheme(m) },
-                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                        ) { Text(m.label) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
+            ListItem(
+                colors = tc, modifier = Modifier.clickable { editing = true },
+                leadingContent = { Icon(Icons.Rounded.Dns, null) },
+                headlineContent = { Text("Music Assistant") },
+                supportingContent = { Text("${s.serverUrl} · $status") },
+                trailingContent = { Text("Change", color = c.primary, style = MaterialTheme.typography.labelLarge) },
+            )
+            ListItem(
+                colors = tc, modifier = Modifier.clickable { repo.reconnectNow() },
+                leadingContent = { Icon(Icons.Rounded.Refresh, null) },
+                headlineContent = { Text("Reconnect now") },
+            )
+            ListItem(
+                colors = tc,
+                leadingContent = { Icon(Icons.Rounded.Palette, null) },
+                headlineContent = { Text("Theme") },
+                supportingContent = {
+                    val modes = AppThemeMode.entries
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        modes.forEachIndexed { i, m ->
+                            SegmentedButton(
+                                selected = s.theme == m,
+                                onClick = { repo.setTheme(m) },
+                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                            ) { Text(m.label) }
+                        }
                     }
+                },
+            )
+            ListItem(
+                colors = tc, modifier = Modifier.clickable { confirmForget = !confirmForget },
+                leadingContent = { Icon(Icons.AutoMirrored.Rounded.Logout, null, tint = c.error) },
+                headlineContent = { Text("Forget token", color = c.error) },
+                supportingContent = { Text("Deletes the token and its keystore key from this phone. Revoke it in Music Assistant too if the phone is lost.") },
+            )
+            if (confirmForget) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { confirmForget = false }) { Text("Cancel") }
+                    TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text("Forget", color = c.error) }
                 }
-            },
-        )
-        ListItem(
-            colors = tc, modifier = Modifier.clickable { confirmForget = !confirmForget },
-            leadingContent = { Icon(Icons.AutoMirrored.Rounded.Logout, null, tint = c.error) },
-            headlineContent = { Text("Forget token", color = c.error) },
-            supportingContent = { Text("Deletes the token and its keystore key from this phone. Revoke it in Music Assistant too if the phone is lost.") },
-        )
-        if (confirmForget) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { confirmForget = false }) { Text("Cancel") }
-                TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text("Forget", color = c.error) }
             }
+            UpdateSettings(updates, u)
+            HorizontalDivider(Modifier.padding(16.dp))
+            AboutSection(updates, u)
         }
-        UpdateSettings(updates, u)
-        Spacer(Modifier.weight(1f))
-        ListItem(
-            colors = tc,
-            leadingContent = { Icon(Icons.Rounded.Info, null) },
-            headlineContent = { Text(BuildConfigInfo.APP_NAME) },
-            supportingContent = { Text("Open source · Free for everyone") },
-        )
     }
 }

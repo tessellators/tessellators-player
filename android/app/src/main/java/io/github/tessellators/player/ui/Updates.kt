@@ -67,11 +67,9 @@ fun UpdateNotices(updates: Updates, u: UpdateState) {
     }
 }
 
-/** Settings > Updates: the switch, the status line and Check now. */
+/** Settings > Updates: the switch. Version, status and Check now are in About. */
 @Composable
 fun UpdateSettings(updates: Updates, u: UpdateState) {
-    val uri = LocalUriHandler.current
-    val c = MaterialTheme.colorScheme
     val tc = ListItemDefaults.colors(containerColor = Color.Transparent)
     ListItem(
         colors = tc,
@@ -80,25 +78,17 @@ fun UpdateSettings(updates: Updates, u: UpdateState) {
         supportingContent = { Text("Once a day, asks GitHub only. Nothing about your server or music is sent.") },
         trailingContent = { Switch(checked = u.mode == "on", onCheckedChange = { updates.setMode(it) }) },
     )
-    val when_ = u.checkedAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
-    val status = when {
+}
+
+/** The status line under the version in Settings > About. */
+fun updateStatus(u: UpdateState): String {
+    val checked = u.checkedAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
+    return when {
         u.checking -> "Checking…"
         u.offered != null -> "Version ${u.offered.version} available"
         u.confirmed -> "You have the latest version (${BuildConfigInfo.VERSION})"
         u.error != null -> "Couldn't check (${u.error})"
-        when_ != null -> "Up to date · checked $when_"
+        checked != null -> "Up to date · checked $checked"
         else -> "Not checked yet"
     }
-    ListItem(
-        colors = tc,
-        headlineContent = { Text("Version ${BuildConfigInfo.VERSION}") },
-        supportingContent = { Text(status) },
-        trailingContent = {
-            Row {
-                if (u.offered != null) TextButton(onClick = { runCatching { uri.openUri(u.offered.url) } }) { Text("Download") }
-                else TextButton(onClick = { runCatching { uri.openUri(Updates.RELEASES + "latest") } }) { Text("Release notes") }
-                TextButton(onClick = { updates.checkNow() }, enabled = !u.checking) { Text("Check now", color = if (u.checking) c.outline else c.primary) }
-            }
-        },
-    )
 }

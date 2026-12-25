@@ -104,11 +104,11 @@ npm run mock         # leave it running, then in a second terminal:
 npm run test:ui      # once per fresh start of the demo server
 
 # Android, in android/
-.\gradlew.bat :app:assembleDebug :app:lintDebug :app:assembleRelease
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 ```
 
 Never commit tokens, keystores, `keystore.properties`, `local.properties` or `.env` files.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` type-checks, builds and tests the desktop app on Windows and macOS, and builds and lints the Android debug app, on every push to `main` and every pull request.
+`.github/workflows/ci.yml` type-checks, builds and tests the desktop app on Windows and macOS, and builds, tests and lints the Android debug app, on every push to `main` and every pull request.
