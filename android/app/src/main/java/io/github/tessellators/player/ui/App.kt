@@ -64,7 +64,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
@@ -144,13 +147,16 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
     val s by repo.state.collectAsStateWithLifecycle()
     val u by updates.state.collectAsStateWithLifecycle()
     LaunchedEffect(u.offered) { app.updateDot = u.offered != null }
-    // re-read the extrapolated position while something plays
+    // re-read the extrapolated position while something plays and the app is on screen
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var tick by remember { mutableIntStateOf(0) }
     val np = remember(s, tick) { repo.nowPlaying(s) }
-    LaunchedEffect(np.playing) {
-        while (np.playing) {
-            delay(500)
-            tick++
+    LaunchedEffect(np.playing, lifecycle) {
+        if (np.playing) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(500)
+                tick++
+            }
         }
     }
 

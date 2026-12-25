@@ -14,7 +14,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -36,11 +37,13 @@ class PlaybackService : MediaSessionService() {
         )
         session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(TrustedOnly()).build()
         scope.launch { repo.state.collectLatest { player.update(it) } }
-        // keep the extrapolated position honest after pauses and seeks made elsewhere
+        // keep the extrapolated position honest while something plays; paused, there is nothing to refresh
         scope.launch {
-            while (isActive) {
-                delay(5_000)
-                player.update(repo.state.value)
+            repo.state.map { repo.nowPlaying(it).playing }.distinctUntilChanged().collectLatest { playing ->
+                while (playing) {
+                    delay(5_000)
+                    player.update(repo.state.value)
+                }
             }
         }
     }
