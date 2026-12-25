@@ -2,7 +2,7 @@ import { app, net } from 'electron'
 import type { UpdateStatus } from '../shared/ipc'
 import { loadSettings, saveSettings } from './store'
 
-// Opt-in update check (#7): one GET to GitHub's releases API, nothing else. No token, no query,
+// Opt-in update check: one GET to GitHub's releases API, nothing else. No token, no query,
 // no data from Music Assistant. Updating stays manual: the user downloads from GitHub.
 const RELEASES = 'https://github.com/tessellators/tessellators-player/releases/'
 const API = 'https://api.github.com/repos/tessellators/tessellators-player/releases/latest'
@@ -17,7 +17,7 @@ let status: UpdateStatus = { state: 'idle' }
 let timer: ReturnType<typeof setTimeout> | null = null
 let onStatus: (s: UpdateStatus) => void = () => undefined
 
-// X.Y.Z or a beta X.Y.Z-beta (#40); a beta comes before its stable release (SemVer)
+// X.Y.Z or a beta X.Y.Z-beta; a beta comes before its stable release (SemVer)
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(-beta)?$/
 function newer(a: string, b: string): boolean {
   const x = SEMVER.exec(a), y = SEMVER.exec(b)

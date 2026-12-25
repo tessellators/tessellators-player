@@ -55,7 +55,7 @@ function probe(serverUrl: string): Promise<string | null> {
  * A `.local` name (homeassistant.local) can resolve to several addresses, some of which never
  * answer (IPv6 link-local, a container network). A browser races them; a WebSocket takes the
  * first. So main resolves the name once per connect and hands back the first IPv4 address that
- * accepts a TCP connection. Anything else, or no answer, keeps the address as typed (#42).
+ * accepts a TCP connection. Anything else, or no answer, keeps the address as typed.
  */
 async function resolveServer(serverUrl: string): Promise<string> {
   let u: URL

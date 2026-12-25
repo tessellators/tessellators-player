@@ -170,7 +170,7 @@ export function QueueView() {
   )
 }
 
-/** Plexamp's radio, Spotify's autoplay: MA adds similar tracks when the queue runs out (#49). */
+/** Plexamp's radio, Spotify's autoplay: MA adds similar tracks when the queue runs out. */
 function KeepGoing() {
   useStore((s) => s.queues)
   const q = selectedQueue()

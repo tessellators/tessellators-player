@@ -2,15 +2,36 @@
 
 Tessellators Player for Music Assistant: an unofficial, intentional player and remote for Music Assistant (MA). Desktop (Electron, Windows and macOS) and Android (Kotlin, Compose, Media3) in one repository. Public on GitHub, so everything here is public.
 
-Read first: `README.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/BUILDING.md`, `SECURITY.md`.
+Read first: `README.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/BUILDING.md`, `SECURITY.md`, `PRIVACY.md`, `DECISIONS.md`.
 
 ## Status
 
 Licence: **Apache-2.0** (`LICENSE`, `NOTICE`), the same as Music Assistant and Home Assistant. Name: **Tessellators Player for Music Assistant** (unofficial; never present it as an official Music Assistant app).
 
-Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. Desktop (Windows, macOS) and Android are released, latest v0.2.0.
+Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. These IDs, the repository name and the Android signing key never change, or installed apps lose their updates.
 
-Commits use the maintainer's GitHub no-reply address; never commit with a personal email address.
+Commits use the maintainer's GitHub no-reply address; never commit with a personal email address. Commits, pull requests, reviews and comments name no assistant as author or co-author, and contain no session links or tool signatures.
+
+## Code map
+
+| Path | What it is |
+|---|---|
+| `desktop/src/main/` | Electron main process: window, tray, IPC (`index.ts`), settings and token (`store.ts`), update check (`update.ts`), server discovery (`discovery.ts`) |
+| `desktop/src/preload/` | The only bridge between the interface and main |
+| `desktop/src/shared/` | IPC types (`ipc.ts`) and the address rule (`netpolicy.ts`) |
+| `desktop/src/renderer/src/` | Interface: `store.ts` (state and commands), `ma/` (WebSocket client, types, search ranking), `views/`, `components/`, `styles.css` |
+| `desktop/mock/` | Demo server for development, tests and screenshots |
+| `desktop/scripts/` | Interface test, screenshots, icons, size budgets |
+| `android/app/src/main/java/io/github/tessellators/player/` | `ma/` (client, repository, address rule), `data/` (token, settings, updates, discovery), `playback/` (media session), `ui/` (screens) |
+| `.github/workflows/` | `ci.yml` (checks), `release.yml` (tagged builds), `screenshots.yml` (Android pictures) |
+
+Details are in `docs/ARCHITECTURE.md`, the reasons for unusual choices in `DECISIONS.md`.
+
+## Build and test
+
+Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
+
+Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 
 ## Principles
 
@@ -18,7 +39,7 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 2. **Security first.** Tokens only encrypted at rest (OS keystore / Android Keystore), never logged or printed. Plain http only to private-network/VPN hosts (`netpolicy.ts`, `NetworkPolicy.kt`); keep both in step. No telemetry, no third-party services. Signing keys and `keystore.properties` never enter the repo.
 3. **Intentional design.** Every element must earn its place on its screen; when in doubt, cut. Native on each platform (Material 3 expressive on Android). See `docs/DESIGN.md`.
 4. **Never restart or reconfigure a user's Music Assistant or Home Assistant** from the app or from development scripts. The app only sends player, queue and library commands (and `music/sync` when the user asks for a rescan).
-5. **Transparency.** The README states that the project is built with agentic coding assistance and comes without warranty. Keep that notice. Commits and pull requests are authored by the maintainer, without assistant co-author or attribution lines.
+5. **Transparency.** The README states that the project is built with agentic AI and comes without guarantee. Keep that notice.
 
 ## Working rules
 
@@ -27,13 +48,15 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 - Keep desktop and Android behaviour aligned where a feature exists in both.
 - Update `CHANGELOG.md` (Unreleased) with every user-visible change.
 - Pin dependency versions; check licences of anything new against the project licence and add it to `THIRD_PARTY_NOTICES.md`.
+- Update `PRIVACY.md` with every change to what the app stores, sends or asks permission for.
+- Add a line to `DECISIONS.md` for a choice that is not obvious from the code.
 
 ## Lean by default
 
 The app stays small and the work stays cheap, without trading away quality or security.
 
 **App weight**
-- Budgets (enforced in CI, #14): renderer JS ≤ 330 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
+- Budgets (enforced in CI): renderer JS ≤ 330 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
 - Prefer platform APIs over packages (Electron `net.fetch`, `nativeTheme`, `navigator.mediaSession`; Android framework and Media3). Add a dependency only when it replaces substantial or security-sensitive code; pin it exactly and record its licence.
 - Icons as named `lucide-react` imports. No UI kits, CSS frameworks, extra state or utility libraries.
 - A hidden window does no work beyond WebSocket events: no polling, timers or animations.
@@ -46,25 +69,19 @@ The app stays small and the work stays cheap, without trading away quality or se
   - Settings: `AppSettings` in `src/shared/ipc.ts`, default in `src/main/store.ts`, whitelist and validation in `settings:update`.
   - IPC: typed in `DeskApi`, exposed in `src/preload/index.ts`, arguments validated in main.
 - One issue, one small PR on its own branch; desktop and Android parts may be separate PRs.
-- Gates before merge, not after every edit: `npm run build` (includes typecheck), `npm run test:ui` once per fresh mock, Android `:app:assembleDebug` (CI, #11). After a failure re-run only what failed.
-- Security check on every PR: no token, server address or player name in logs, URLs, tests or docs; new IPC arguments validated; no new outbound host (only api.github.com, opt-in, #7); `netpolicy.ts` and `NetworkPolicy.kt` in step; untrusted text (server data, release notes) never rendered as HTML.
+- Gates before merge, not after every edit: `npm run build` (includes typecheck), `npm run test:ui` once per fresh mock, Android `:app:assembleDebug` (CI). After a failure re-run only what failed.
+- Security check on every PR: no token, server address or player name in logs, URLs, tests or docs; new IPC arguments validated; no new outbound host (only api.github.com, opt-in); `netpolicy.ts` and `NetworkPolicy.kt` in step; untrusted text (server data, release notes) never rendered as HTML.
 - Keep large output out of context: `tail` or `grep` build logs and bundles.
-
-## Build and test
-
-Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
-
-Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 
 ## Release
 
 Windows, macOS and Android from one tag.
 
-Versions follow SemVer (#40): stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no number; a fixed beta gets a new patch number). First stable is `1.0.0`. Tag, release title and CHANGELOG heading are the same version.
+Versions follow SemVer: stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no number; a fixed beta gets a new patch number). First stable is `1.0.0`. Tag, release title and CHANGELOG heading are the same version.
 
 1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z[-beta] --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = (X*10000 + Y*100 + Z) * 10, + 9 for stable, so a beta sorts before its stable release; `versionName` keeps `-beta`).
 2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z-beta] - YYYY-MM-DD`); the release notes are taken from that section.
-3. Push the tag `vX.Y.Z` or `vX.Y.Z-beta`. The release title is the tag. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised) and `Tessellators-Player-X.Y.Z.apk` (Android, signed from the four `ANDROID_*` repository secrets; the job fails on a tag without them), writes `SHA256SUMS.txt` and opens a **draft** release with the APK certificate SHA-256.
+3. Push the tag `vX.Y.Z` or `vX.Y.Z-beta`. The release title is the tag. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised) and `Tessellators-Player-X.Y.Z.apk` (Android, signed from the four `ANDROID_*` secrets of the `release` environment; the job fails on a tag without them), writes `SHA256SUMS.txt` and opens a **draft** release with the APK certificate SHA-256.
 4. Check the draft, then publish it.
 
 ## Roadmap (in order)

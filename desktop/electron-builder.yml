@@ -14,7 +14,7 @@ extraResources:
     to: resources
     filter: ["**/*"]
 asar: true
-# Electron fuses (#46): the packaged app is not a general Node runtime, ignores NODE_OPTIONS and
+# Electron fuses: the packaged app is not a general Node runtime, ignores NODE_OPTIONS and
 # --inspect, and loads only its own integrity-checked app.asar.
 electronFuses:
   runAsNode: false

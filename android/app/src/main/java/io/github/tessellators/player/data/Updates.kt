@@ -47,12 +47,12 @@ data class UpdateState(
     val loaded: Boolean = false,
     /** "Later" on the card: hidden until the next start, the dot in Settings stays */
     val cardHidden: Boolean = false,
-    /** a manual check just confirmed this is the latest version: say so for a few seconds (#54) */
+    /** a manual check just confirmed this is the latest version: say so for a few seconds */
     val confirmed: Boolean = false,
 )
 
 /**
- * Opt-in update check (#7), the same as on the desktop: one GET to GitHub's releases API, nothing
+ * Opt-in update check, the same as on the desktop: one GET to GitHub's releases API, nothing
  * else. No token, no query, no data from Music Assistant. Only while the app is open, at most
  * once a day; updating stays manual (the user downloads the APK from GitHub).
  */
@@ -182,7 +182,7 @@ class Updates(private val context: Context) {
         private const val DAY = 24 * 60 * 60 * 1000L
         private const val FIRST_DELAY = 3 * 60 * 1000L
         private const val MAX_BYTES = 256 * 1024L
-        // X.Y.Z or a beta X.Y.Z-beta (#40); a beta comes before its stable release (SemVer)
+        // X.Y.Z or a beta X.Y.Z-beta; a beta comes before its stable release (SemVer)
         private val SEMVER = Regex("""^(\d+)\.(\d+)\.(\d+)(-beta)?$""")
 
         fun newer(a: String, b: String): Boolean {

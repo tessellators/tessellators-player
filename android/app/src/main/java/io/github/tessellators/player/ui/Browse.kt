@@ -180,7 +180,7 @@ private fun cardSupporting(item: MediaItem) = when (item.mediaType) {
 private fun TrackItem(repo: MaRepository, app: AppState, t: MediaItem, number: Int? = null, current: Boolean = false, onPlay: (() -> Unit)? = null) {
     val episode = t.mediaType == "podcast_episode"
     TrackListItem(
-        // MA sends an empty version for most tracks: no "()" then (#34)
+        // MA sends an empty version for most tracks: no "()" then
         title = t.name + (t.version?.trim()?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""),
         supporting = if (episode) listOfNotNull(t.podcast?.name, t.releaseDate()).joinToString(" · ") else t.artistLine(),
         trailing = t.duration?.let { d ->
@@ -233,7 +233,7 @@ private val SEARCH_TYPES = listOf("all" to "All", "track" to "Tracks", "album" t
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(repo: MaRepository, app: AppState) {
-    // text, filter and results live in the repository, so they survive tab changes until the app closes (#36)
+    // text, filter and results live in the repository, so they survive tab changes until the app closes
     val st by repo.state.collectAsStateWithLifecycle()
     val search = st.search
     val field = rememberTextFieldState(initialText = search.query)
@@ -246,7 +246,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.distinctUntilChanged().collect { repo.setSearch(query = it) }
     }
-    // playing a result keeps the query; so does opening one, which swaps this screen for its page (#37)
+    // playing a result keeps the query; so does opening one, which swaps this screen for its page
     DisposableEffect(Unit) {
         repo.searchShown = true
         onDispose {
@@ -322,7 +322,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                 else -> {
                     val top = SearchRank.top(r, query)
                     if (top.isNotEmpty()) {
-                        // the best three across types (#58); a track plays, anything else opens
+                        // the best three across types; a track plays, anything else opens
                         full { SectionTitle("Top results") }
                         full {
                             LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
@@ -374,7 +374,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
     var menu by remember { mutableStateOf(false) }
     val grid = rememberLazyGridState()
 
-    // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …), #62
+    // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …)
     val hasForYou = s.providers.values.any { it.type == "music" && it.domain != "builtin" && it.supportedFeatures?.contains("recommendations") == true }
     val tabs = LIB_TABS.filter { it.first != "foryou" || hasForYou }
     val forYou = tab == "foryou"
@@ -382,7 +382,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
     LaunchedEffect(forYou, s.status) { if (forYou && rows == null && s.status == MaClient.Status.Connected) rows = repo.forYou() }
     val showScope = tab != "podcasts" && !forYou && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
     val smart = tab == "podcasts" && podList != "shows"
-    // the fast way back to what you just had on (#49); read each time Library opens
+    // the fast way back to what you just had on; read each time Library opens
     var recent by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     LaunchedEffect(s.status) { if (s.status == MaClient.Status.Connected) recent = repo.recentlyPlayed() }
 

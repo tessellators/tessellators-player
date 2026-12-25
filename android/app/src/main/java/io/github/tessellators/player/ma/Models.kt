@@ -168,7 +168,7 @@ data class SearchResults(
     val podcasts: List<MediaItem> = emptyList(),
 )
 
-/** One row of `music/recommendations` (#62); items may come later through `music/recommendations/items`. */
+/** One row of `music/recommendations`; items may come later through `music/recommendations/items`. */
 @Serializable
 data class RecommendationRow(
     @SerialName("item_id") val itemId: String = "",

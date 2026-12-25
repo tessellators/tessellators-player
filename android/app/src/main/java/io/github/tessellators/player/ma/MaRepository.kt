@@ -48,9 +48,9 @@ data class MaState(
     /** a new server/token was just entered: stay on the setup screen until it works or fails */
     val verifying: Boolean = false,
     val theme: AppThemeMode = AppThemeMode.System,
-    /** the search stays until the app closes (#36) */
+    /** the search stays until the app closes */
     val search: SearchState = SearchState(),
-    /** last searches, newest first, stored on this phone only (#37) */
+    /** last searches, newest first, stored on this phone only */
     val recentSearches: List<String> = emptyList(),
     /** favourite changes seen in this session, by uri: lists loaded earlier still carry the old flag */
     val favs: Map<String, Boolean> = emptyMap(),
@@ -168,7 +168,7 @@ class MaRepository(private val context: Context) {
 
     fun reconnectNow() = client?.reconnectNow()
 
-    /** Providers by id, without the music providers MA hides from this user (#59). */
+    /** Providers by id, without the music providers MA hides from this user. */
     private fun allowed(list: List<ProviderInstance>): Map<String, ProviderInstance> {
         val ok = client?.providerFilter
         return list.filter { ok == null || it.type != "music" || it.instanceId in ok }.associateBy { it.instanceId }
@@ -292,7 +292,7 @@ class MaRepository(private val context: Context) {
         }
     }
 
-    // ---------- instant controls (#44) and steady track changes (#41) ----------
+    // ---------- instant controls and steady track changes ----------
     // Same rules as the desktop app (store.ts): a toggled value shows at once and wins over older
     // server values until MA reports it or 3 s pass; a refused command rolls back.
 
@@ -422,7 +422,7 @@ class MaRepository(private val context: Context) {
     /** True while the search screen is shown: playing a result from there keeps the query. */
     @Volatile var searchShown = false
 
-    /** Keep the query once the user acts on a result or presses search; never while typing (#37). */
+    /** Keep the query once the user acts on a result or presses search; never while typing. */
     fun rememberSearch() {
         val q = _state.value.search.query.trim()
         if (q.isEmpty()) return
@@ -519,7 +519,7 @@ class MaRepository(private val context: Context) {
         return SearchRank.rankResults(MaJson.decodeFromJsonElement(c.call("music/search", args, 45_000)), query)
     }
 
-    /** What the user started lately (an album, not each of its tracks), newest first (#49). */
+    /** What the user started lately (an album, not each of its tracks), newest first. */
     suspend fun recentlyPlayed(): List<MediaItem> = runCatching {
         list("music/recently_played_items", buildJsonObject {
             put("limit", 16)
@@ -530,7 +530,7 @@ class MaRepository(private val context: Context) {
     }.getOrDefault(emptyList())
 
     /**
-     * For you (#62): the rows streaming providers offer through Music Assistant (Deezer's Flow and
+     * For you: the rows streaming providers offer through Music Assistant (Deezer's Flow and
      * mood and genre Flows, Tidal's and YouTube Music's mixes). MA lists only the user's providers;
      * from 2.10 on each row's items come on request, older servers send them with the list. MA's own
      * library rows and the providers' recently played rows are left out (Library already has them).
@@ -630,7 +630,7 @@ class MaRepository(private val context: Context) {
         optimistic(queuePatch = mapOf("repeatMode" to next), command = "player_queues/repeat", args = buildJsonObject { put("queue_id", q.queueId); put("repeat_mode", next) })
     }
 
-    /** MA's autoplay ("don't stop the music"): adds similar tracks when the queue runs out (#49). */
+    /** MA's autoplay ("don't stop the music"): adds similar tracks when the queue runs out. */
     fun toggleKeepGoing() {
         val q = _state.value.selectedQueue ?: return
         val on = !q.keepGoing

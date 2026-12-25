@@ -9,7 +9,7 @@ const OPENS: string[] = ['album', 'playlist', 'artist', 'podcast']
 const unique = (l: MediaItem[] | null | undefined): MediaItem[] => (l ?? []).filter((x, i, a) => x?.uri && x.media_type !== 'folder' && a.findIndex((y) => y.uri === x.uri) === i)
 
 /**
- * One horizontal row of covers (#60): no scroll bar; soft edges and arrow buttons show that it
+ * One horizontal row of covers: no scroll bar; soft edges and arrow buttons show that it
  * scrolls and which way. Clicking a cover opens it (a track plays), the round button plays it.
  */
 export function Shelf({ title, sub, items }: { title: string; sub?: string; items: MediaItem[] }) {
@@ -87,7 +87,7 @@ export function Shelf({ title, sub, items }: { title: string; sub?: string; item
   )
 }
 
-/** What you started lately, newest first: the fast way back (#49). Reloads each time Library opens. */
+/** What you started lately, newest first: the fast way back. Reloads each time Library opens. */
 export function RecentlyPlayed({ active }: { active: boolean }) {
   const status = useStore((s) => s.status)
   const [items, setItems] = useState<MediaItem[]>([])
@@ -116,7 +116,7 @@ interface Row {
 }
 
 /**
- * For you (#62): the rows streaming providers offer through Music Assistant, such as Deezer's
+ * For you: the rows streaming providers offer through Music Assistant, such as Deezer's
  * Flow, mood and genre Flows or Tidal's and YouTube Music's mixes. MA lists the rows
  * (`music/recommendations`, only the user's providers) and, from 2.10 on, sends each row's items
  * on request (`music/recommendations/items`); older servers send them with the list.

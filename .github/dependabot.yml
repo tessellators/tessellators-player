@@ -1,4 +1,4 @@
-# Security and version updates for the exact pins (#15, #47): one grouped pull request per
+# Security and version updates for the exact pins: one grouped pull request per
 # ecosystem and week. GitHub Actions are pinned to commit SHAs; Dependabot updates the SHA and
 # the version comment together.
 version: 2
