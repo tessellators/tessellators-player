@@ -1,13 +1,14 @@
 package io.github.tessellators.player.ui
 
+import io.github.tessellators.player.Strings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AboutInfoTest {
     @Test
     fun sentenceAndNotice() {
-        assertEquals("Open source. Free for everyone.", AboutInfo.OPEN_SOURCE)
-        assertEquals("Built with agentic AI. No guarantee.", AboutInfo.AI_NOTICE)
+        assertEquals("Open source. Free for everyone.", Strings["about_open_source"])
+        assertEquals("Built with agentic AI. No guarantee.", Strings["about_ai"])
     }
 
     @Test
@@ -21,7 +22,7 @@ class AboutInfoTest {
                 "Licence" to "$repo/blob/main/LICENSE",
                 "Report a problem" to "$repo/issues",
             ),
-            AboutInfo.LINKS,
+            AboutInfo.LINKS.map { (label, url) -> Strings[label] to url },
         )
     }
 }
