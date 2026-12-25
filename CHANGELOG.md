@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Every change is checked for known weaknesses in the libraries the apps ship. A serious one stops the build.
 
 ### Changed
+- The app is called Tessellators Player everywhere: under the icon on the phone, in the desktop title bar, the window title and the tray.
+- The app mark uses deeper colours on light backgrounds, so the yellow tile no longer washes out: in the desktop title bar and setup, and in the Android icon.
+- Android: the setup screen shows the current app mark.
 - Desktop: Forget token asks first, as on Android.
 - New [privacy policy](PRIVACY.md) in one place: what the app stores, what it sends and to whom, and how to delete it.
 

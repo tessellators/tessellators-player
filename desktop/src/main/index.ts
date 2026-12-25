@@ -140,7 +140,7 @@ function createWindow(): void {
     frame: false,
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#07070b' : '#f4f3f8',
-    title: 'Tessellators Player for Music Assistant',
+    title: 'Tessellators Player',
     icon: icon('icon.png'),
     alwaysOnTop: settings.pinFull,
     autoHideMenuBar: true,
@@ -265,7 +265,7 @@ function rebuildTrayMenu(): void {
   const label = nowPlaying.title
     ? `${nowPlaying.title}${nowPlaying.artist ? ' · ' + nowPlaying.artist : ''}`
     : 'Nothing playing'
-  tray.setToolTip(('Tessellators · ' + label).slice(0, 127))
+  tray.setToolTip(('Tessellators Player · ' + label).slice(0, 127))
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: label.length > 60 ? label.slice(0, 59) + '…' : label, enabled: false },

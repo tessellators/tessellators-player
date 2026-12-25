@@ -64,7 +64,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -76,13 +75,8 @@ import androidx.compose.ui.unit.dp
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
+import io.github.tessellators.player.ui.components.BrandMark
 import kotlinx.coroutines.launch
-
-@Composable
-private fun BrandMark(size: Int = 56) = Box(
-    Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.3).dp))
-        .background(Brush.linearGradient(listOf(Color(0xFF8B6CFF), Color(0xFFFF6FB1), Color(0xFFFFC36B)))),
-)
 
 /** Android 17 asks before an app may talk to devices on the home network; say why first. */
 @Composable
