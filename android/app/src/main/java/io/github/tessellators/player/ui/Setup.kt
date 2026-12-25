@@ -28,12 +28,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -205,6 +207,8 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
     val u by updates.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     val co = rememberCoroutineScope()
     val c = MaterialTheme.colorScheme
     if (editing) {
@@ -265,6 +269,27 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
                     TextButton(onClick = { confirmForget = false }) { Text("Cancel") }
                     TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text("Forget", color = c.error) }
                 }
+            }
+            ListItem(
+                colors = tc, modifier = Modifier.clickable { confirmDelete = true },
+                leadingContent = { Icon(Icons.Rounded.DeleteForever, null, tint = c.error) },
+                headlineContent = { Text("Delete all app data", color = c.error) },
+                supportingContent = { Text("Deletes the token, the server address, recent searches and all settings from this phone.") },
+            )
+            if (confirmDelete) {
+                AlertDialog(
+                    onDismissRequest = { confirmDelete = false },
+                    title = { Text("Delete all app data?") },
+                    text = {
+                        Text(
+                            "This can't be undone. It deletes from this phone:\n\n" +
+                                "• your Music Assistant token\n• the server address\n• recent searches\n• all settings and cached covers\n\n" +
+                                "Your Music Assistant server and your music stay as they are. The app closes. Open it again to set it up.",
+                        )
+                    },
+                    dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+                    confirmButton = { TextButton(onClick = { co.launch { repo.deleteAllData(context) } }) { Text("Delete all", color = c.error) } },
+                )
             }
             UpdateSettings(updates, u)
             HorizontalDivider(Modifier.padding(16.dp))

@@ -7,8 +7,8 @@ import { THEMES } from '../shared/ipc'
 import type { AppConfig, AppSettings, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
 import { checkServerUrl } from '../shared/netpolicy'
 import { discoverServers } from './discovery'
-import { checkNow, initUpdates, schedule as scheduleUpdates, updateStatus } from './update'
-import { clearToken, encryptionAvailable, hasToken, loadSettings, readToken, saveSettings, writeToken } from './store'
+import { checkNow, initUpdates, resetUpdates, schedule as scheduleUpdates, updateStatus } from './update'
+import { clearAll, clearToken, encryptionAvailable, hasToken, loadSettings, readToken, saveSettings, writeToken } from './store'
 
 const FULL_MIN = { width: 960, height: 640 }
 const FULL_DEFAULT = { width: 1240, height: 800 }
@@ -366,6 +366,24 @@ function registerIpc(): void {
   handle('config:clearToken', () => {
     clearToken()
     return config()
+  })
+  handle('config:deleteAll', async () => {
+    clearAll()
+    // recent searches (local storage) and cached covers
+    await session.defaultSession.clearStorageData()
+    await session.defaultSession.clearCache()
+    fullBounds = null
+    const s = loadSettings()
+    applyMediaKeys(s.mediaKeys)
+    applyLoginItem(s.startWithWindows)
+    applyTheme(s.theme)
+    applyPin()
+    resetUpdates()
+    nowPlaying = { title: null, artist: null, playing: false, hasPlayer: false }
+    rebuildTrayMenu()
+    updateThumbar()
+    // start again at the setup screen, with nothing left in the page's memory
+    win?.webContents.reload()
   })
   handle('settings:update', (_e, patch: unknown) => {
     if (!patch || typeof patch !== 'object') throw new Error('bad arguments')

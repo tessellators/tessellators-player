@@ -140,6 +140,7 @@ export function App() {
   // keyboard shortcuts
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
       // Ctrl on Windows, Cmd on macOS
       const mod = e.ctrlKey || (IS_MAC && e.metaKey)

@@ -7,6 +7,7 @@ const api: DeskApi = {
   setConnection: (serverUrl, token) => ipcRenderer.invoke('config:setConnection', serverUrl, token),
   discoverServers: () => ipcRenderer.invoke('discover:servers'),
   clearToken: () => ipcRenderer.invoke('config:clearToken'),
+  deleteAllData: () => ipcRenderer.invoke('config:deleteAll'),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   mediaKeyStatus: () => ipcRenderer.invoke('media:keyStatus'),
   probeServer: (serverUrl) => ipcRenderer.invoke('net:probe', serverUrl),

@@ -569,6 +569,18 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .rail-btn .update-dot { position: absolute; top: 10px; right: 12px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } }
 
+/* confirm dialog */
+.confirm {
+  width: min(420px, calc(100% - 48px)); padding: 24px; color: var(--text);
+  border-radius: var(--r-xl); background: var(--menu-bg); border: 1px solid var(--line-2);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.55); animation: pop 0.18s var(--ease);
+}
+.confirm::backdrop { background: rgb(0 0 0 / 0.45); }
+.confirm h2 { margin: 0 0 10px; font-size: 18px; font-weight: 700; }
+.confirm p { margin: 0 0 10px; color: var(--text-2); }
+.confirm ul { margin: 0 0 10px; padding-left: 20px; color: var(--text); }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
 /* menu */
 .menu { position: fixed; z-index: 200; min-width: 200px; padding: 6px; border-radius: 14px; background: var(--menu-bg); border: 1px solid var(--line-2); backdrop-filter: blur(30px); box-shadow: 0 24px 60px rgb(0 0 0 / 0.55); animation: pop 0.14s var(--ease); }
 .menu button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; text-align: left; font-size: 13px; color: var(--text-2); }

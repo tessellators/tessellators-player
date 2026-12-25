@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 - Settings ends with an About section: version, Check now, and links to the source code, release notes, privacy policy, licence and issue form. Desktop and Android.
+- Settings has "Delete all app data": it removes the token, the server address, recent searches and all settings, names them and asks first. Desktop and Android.
 
 ### Security
 - Desktop: the setup screen checks an address before it contacts it, so plain http never goes to a public address, not even while you type.
@@ -14,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Every change is checked for known weaknesses in the libraries the apps ship. A serious one stops the build.
 
 ### Changed
+- Desktop: Forget token asks first, as on Android.
 - New [privacy policy](PRIVACY.md) in one place: what the app stores, what it sends and to whom, and how to delete it.
 
 ## [0.4.1-beta] - 2026-12-19
