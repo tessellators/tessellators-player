@@ -70,7 +70,7 @@ export function hasToken(): boolean {
 
 export function writeToken(token: string): void {
   if (!safeStorage.isEncryptionAvailable()) {
-    throw new Error('The OS keystore is not available, so the token cannot be stored safely.')
+    throw new Error("This computer's secure storage isn't available, so the token can't be saved. Sign in to your account again, then retry.")
   }
   atomicWrite(tokenPath(), safeStorage.encryptString(token))
 }

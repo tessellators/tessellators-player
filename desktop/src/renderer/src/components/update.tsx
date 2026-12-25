@@ -121,7 +121,7 @@ export function updateLine(s: UpdateStatus, skipped: string | null | undefined):
     case 'current':
       return `Up to date · checked ${when(s.checkedAt)}`
     case 'error':
-      return `Couldn't check (${s.error ?? 'offline'})`
+      return `Couldn't check. ${s.error ?? ''}`
     default:
       return 'Not checked yet'
   }

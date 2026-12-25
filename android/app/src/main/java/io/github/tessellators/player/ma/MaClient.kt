@@ -83,7 +83,7 @@ class MaClient(
         retryJob?.cancel()
         socket?.close(1000, null)
         socket = null
-        failAll(IllegalStateException("Connection closed"))
+        failAll(NotConnected("Connection closed"))
         setStatus(Status.Stopped, null)
     }
 
@@ -124,11 +124,11 @@ class MaClient(
     private fun lost(ws: WebSocket, t: Throwable?) {
         if (socket !== ws) return
         socket = null
-        failAll(IllegalStateException("Connection lost"))
+        failAll(NotConnected("Connection lost"))
         if (stopped || status == Status.AuthFailed) return
         // Android refuses unencrypted traffic the network security config does not allow
         val detail = if (t?.message?.contains("CLEARTEXT", ignoreCase = true) == true)
-            "Android blocked an unencrypted connection to this address." else null
+            "Android doesn't allow plain http to this address. Use https or an address in your home network." else null
         if (detail != null) {
             stopped = true
             setStatus(Status.AuthFailed, detail)
@@ -238,7 +238,7 @@ class MaClient(
     }
 
     private suspend fun send(command: String, args: JsonObject?, timeoutMs: Long): JsonElement {
-        val ws = socket ?: throw IllegalStateException("Not connected")
+        val ws = socket ?: throw NotConnected("Not connected")
         val id = nextId.getAndIncrement().toString()
         val p = Pending(CompletableDeferred())
         pending[id] = p
@@ -249,7 +249,7 @@ class MaClient(
         }
         if (!ws.send(body.toString())) {
             pending.remove(id)
-            throw IllegalStateException("Not connected")
+            throw NotConnected("Not connected")
         }
         return try {
             withTimeout(timeoutMs) { p.result.await() }
@@ -259,7 +259,7 @@ class MaClient(
     }
 
     suspend fun call(command: String, args: JsonObject? = null, timeoutMs: Long = 30_000): JsonElement {
-        if (!authed) throw IllegalStateException("Not connected")
+        if (!authed) throw NotConnected("Not connected")
         return send(command, args, timeoutMs)
     }
 

@@ -57,15 +57,13 @@ function isLocalName(): boolean {
   }
 }
 
-function lostText(probe: Probe, detail: string | null): string {
+function lostText(probe: Probe): string {
   if (!probe) return 'Connection lost, reconnecting…'
-  if (probe.code === null) return `Server reachable, but it closed the connection${detail ? ` (${detail})` : ''}. Retrying…`
-  if (probe.code === 'ECONNREFUSED') return 'Music Assistant is not answering on that port (refused). Retrying…'
-  if (probe.code === 'ETIMEDOUT')
-    return isLocalName()
-      ? 'No answer from the .local address (timed out). Enter the server\'s IP address in Settings, e.g. http://192.168.1.20:8095. Retrying…'
-      : 'No answer from the server address (timed out). Retrying…'
-  return `Can't reach the server (${probe.code}). Retrying…`
+  if (probe.code === null) return 'Music Assistant closed the connection. Retrying…'
+  if (probe.code === 'ECONNREFUSED') return "Music Assistant doesn't answer. Check that it is running and that the port in the address is right. Retrying…"
+  if (probe.code === 'ETIMEDOUT' && isLocalName())
+    return "The .local address doesn't answer. Enter the server's IP address in Settings, e.g. http://192.168.1.20:8095. Retrying…"
+  return "Can't reach the server. Check that it is on and that this computer is on the same network. Retrying…"
 }
 
 export function App() {
@@ -233,7 +231,6 @@ function Shortcuts({ close }: { close: () => void }) {
 function Shell({ np }: { np: NowPlaying }) {
   const view = useStore((s) => s.view)
   const status = useStore((s) => s.status)
-  const statusDetail = useStore((s) => s.statusDetail)
   const probe = useProbe(status)
   const lanBlocked = IS_MAC && !!probe?.code && NO_ROUTE.has(probe.code)
   const updateOffered = !!useOfferedUpdate()
@@ -264,7 +261,7 @@ function Shell({ np }: { np: NowPlaying }) {
         {(status === 'connecting' || status === 'disconnected' || status === 'authenticating') && (
           <div className="conn-banner">
             <div className="spinner" style={{ width: 14, height: 14 }} />
-            {status === 'disconnected' ? lostText(probe, statusDetail) : 'Connecting to Music Assistant…'}
+            {status === 'disconnected' ? lostText(probe) : 'Connecting to Music Assistant…'}
           </div>
         )}
         {lanBlocked && status !== 'connected' && (

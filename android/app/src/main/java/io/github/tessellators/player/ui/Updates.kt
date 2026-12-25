@@ -86,7 +86,7 @@ fun updateStatus(u: UpdateState): String {
         u.checking -> "Checking…"
         u.offered != null -> "Version ${u.offered.version} available"
         u.confirmed -> "You have the latest version (${BuildConfigInfo.VERSION})"
-        u.error != null -> "Couldn't check (${u.error})"
+        u.error != null -> "Couldn't check. ${u.error}"
         checked != null -> "Up to date · checked $checked"
         else -> "Not checked yet"
     }

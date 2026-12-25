@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { AppConfig } from '../../shared/ipc'
 import { MAClient, type ConnectionStatus } from './ma/client'
 import { activeQueue, isUserPlayer } from './ma/media'
+import { errorText } from './ma/errors'
 import type {
   MAEvent,
   MediaItem,
@@ -131,8 +132,8 @@ export function toast(text: string, tone: Toast['tone'] = 'info'): void {
 }
 
 function reportError(e: unknown): void {
-  const msg = e instanceof Error ? e.message : String(e)
-  toast(msg.length > 160 ? msg.slice(0, 159) + '…' : msg, 'error')
+  console.warn('command failed:', e)
+  toast(errorText(e), 'error')
 }
 
 /** Run an MA command; failures become a toast instead of an unhandled rejection. */

@@ -35,7 +35,7 @@ export function SettingsView() {
     const [r] = await Promise.all([window.desk.checkForUpdate(), new Promise((ok) => setTimeout(ok, 800))])
     setChecking(false)
     if (r.state === 'current') setChecked(`You have the latest version (${config?.version})`)
-    else if (r.state === 'error') setChecked(`Couldn't reach GitHub (${r.error ?? 'offline'})`)
+    else if (r.state === 'error') setChecked(`Couldn't check. ${r.error ?? ''}`)
     setTimeout(() => setChecked(null), 8000)
   }
 

@@ -4,6 +4,7 @@ import { ma, openDetail, playMedia, rememberSearch, saveRecent, setSearch, useSt
 import { artistNames, pickImage, sourceOptions } from '../ma/media'
 import { pickTop, rankResults } from '../ma/rank'
 import type { MediaItem, SearchResults, Track } from '../ma/types'
+import { errorText } from '../ma/errors'
 import { Art, Spinner, useDebounced, useMenu } from '../components/common'
 import { MediaCard, MoreButton, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
 import { DetailPage } from './DetailView'
@@ -73,7 +74,7 @@ export function SearchView({ active }: { active: boolean }) {
         if (my === seq.current) setSearch({ res: r ? rankResults(r, query) : null, key })
       })
       .catch((e: Error) => {
-        if (my === seq.current) setError(e.message)
+        if (my === seq.current) setError(errorText(e))
       })
       .finally(() => {
         if (my === seq.current) setLoading(false)
@@ -137,7 +138,7 @@ export function SearchView({ active }: { active: boolean }) {
         </div>
       </div>
 
-      {error && <div className="error-box">Search failed: {error}</div>}
+      {error && <div className="error-box">The search didn't work. {error}</div>}
 
       {!query && <RecentSearches onPick={(r) => { setQ(r); input.current?.focus() }} />}
 

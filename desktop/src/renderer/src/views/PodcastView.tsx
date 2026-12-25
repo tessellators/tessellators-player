@@ -3,6 +3,7 @@ import { ArrowLeft, Play } from 'lucide-react'
 import { closeDetail, ma, playMedia, selectedQueue, useStore, type BrowseView } from '../store'
 import { pickImage } from '../ma/media'
 import type { MediaItem, Podcast, PodcastEpisode } from '../ma/types'
+import { errorText } from '../ma/errors'
 import { Art, useMenu } from '../components/common'
 import { EpisodeRow, episodeDate, episodeMenu } from '../components/episodes'
 import { SkeletonRows, SourceChips } from '../components/media'
@@ -41,7 +42,7 @@ export function PodcastView({ where, item }: { where: BrowseView; item: MediaIte
         if (list.some((e) => episodeDate(e))) list.sort((a, b) => (episodeDate(b)?.getTime() ?? 0) - (episodeDate(a)?.getTime() ?? 0))
         setEpisodes(list)
       })
-      .catch((e: Error) => !cancelled && setError(e.message))
+      .catch((e: unknown) => !cancelled && setError(errorText(e)))
     return () => {
       cancelled = true
     }
@@ -78,7 +79,7 @@ export function PodcastView({ where, item }: { where: BrowseView; item: MediaIte
         </div>
       </div>
 
-      {error && <div className="error-box">Could not load episodes: {error}</div>}
+      {error && <div className="error-box">The episodes didn't load. {error}</div>}
       {!episodes && !error && <SkeletonRows n={8} />}
       {episodes && episodes.length === 0 && <div className="empty">No episodes.</div>}
 

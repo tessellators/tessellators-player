@@ -1,3 +1,4 @@
+import { NOT_CONNECTED, NO_ANSWER } from './errors'
 import type { MAEvent, ServerInfo } from './types'
 
 /**
@@ -26,6 +27,7 @@ export class MAError extends Error {
     message: string
   ) {
     super(message)
+    this.name = 'MAError'
   }
 }
 
@@ -84,7 +86,7 @@ export class MAClient {
     const ws = this.ws
     this.ws = null
     ws?.close()
-    this.failAll(new Error('Connection closed'))
+    this.failAll(new MAError(NOT_CONNECTED, 'Connection closed'))
     this.setStatus('idle')
   }
 
@@ -116,7 +118,7 @@ export class MAClient {
     ws.onclose = (ev) => {
       if (this.ws !== ws) return
       this.ws = null
-      this.failAll(new Error('Connection lost'))
+      this.failAll(new MAError(NOT_CONNECTED, 'Connection lost'))
       if (this.status === 'auth_failed' || this.stopped) return
       this.setStatus('disconnected', `code ${ev.code}${ev.reason ? `: ${ev.reason}` : ''}`)
       this.scheduleReconnect()
@@ -232,12 +234,12 @@ export class MAClient {
 
   private send(command: string, args?: Record<string, unknown>, timeoutMs = 30000): Promise<unknown> {
     const ws = this.ws
-    if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error('Not connected'))
+    if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new MAError(NOT_CONNECTED, 'Not connected'))
     const message_id = String(this.nextId++)
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(message_id)
-        reject(new Error(`Timed out: ${command}`))
+        reject(new MAError(NO_ANSWER, `Timed out: ${command}`))
       }, timeoutMs)
       this.pending.set(message_id, { resolve, reject, chunks: null, timer })
       ws.send(JSON.stringify(args ? { message_id, command, args } : { message_id, command }))
@@ -245,7 +247,7 @@ export class MAClient {
   }
 
   call<T = unknown>(command: string, args?: Record<string, unknown>, timeoutMs?: number): Promise<T> {
-    if (!this.authed) return Promise.reject(new Error('Not connected'))
+    if (!this.authed) return Promise.reject(new MAError(NOT_CONNECTED, 'Not connected'))
     return this.send(command, args, timeoutMs) as Promise<T>
   }
 
