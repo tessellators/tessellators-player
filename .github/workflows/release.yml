@@ -33,7 +33,7 @@ jobs:
           # GitHub's Intel Mac: the Apple silicon runners are often out of capacity. electron-builder
           # builds the Apple silicon app there too (same arm64 Electron, not Rosetta).
           - name: macOS
-            os: macos-15-intel
+            os: macos-26-intel
             args: --mac --arm64 --x64
     runs-on: ${{ matrix.os }}
     defaults:
@@ -147,7 +147,7 @@ jobs:
   mac-for-tag:
     name: Build (macOS) for ${{ inputs.tag }}
     if: ${{ inputs.tag }}
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     defaults:
       run:
         working-directory: desktop
