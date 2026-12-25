@@ -5,7 +5,7 @@ import { artistNames, pickImage, sourceOptions } from '../ma/media'
 import { pickTop, rankResults } from '../ma/rank'
 import type { MediaItem, SearchResults, Track } from '../ma/types'
 import { Art, Spinner, useDebounced, useMenu } from '../components/common'
-import { MediaCard, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
+import { MediaCard, MoreButton, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
 import { DetailPage } from './DetailView'
 
 const KINDS: Array<[SearchKind, string]> = [
@@ -235,19 +235,11 @@ function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEve
     else openDetail({ kind: item.media_type as DetailKind, item })
   }
   return (
-    <div
-      className={`top-card${item.media_type === 'artist' ? ' round' : ''}`}
-      role="button"
-      tabIndex={0}
-      style={{ cursor: 'pointer' }}
-      onClick={open}
-      onKeyDown={(e) => e.key === 'Enter' && open()}
-      onContextMenu={onMenu}
-    >
+    <div className={`top-card${item.media_type === 'artist' ? ' round' : ''}`} onContextMenu={onMenu}>
       <Art image={pickImage(item)} size={256} kind={item.media_type} />
-      <div className="t1" title={item.name}>
+      <button className="card-open t1" title={item.name} onClick={open}>
         {item.name}
-      </div>
+      </button>
       <div className="t2">
         <span className="badge" style={{ marginRight: 8 }}>
           {kindLabel}
@@ -258,13 +250,12 @@ function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEve
         className="card-play"
         style={{ right: 16, bottom: 16 }}
         title="Play"
-        onClick={(e) => {
-          e.stopPropagation()
-          void playMedia(item.uri, isTrack ? 'play' : 'replace')
-        }}
+        aria-label={`Play ${item.name}`}
+        onClick={() => void playMedia(item.uri, isTrack ? 'play' : 'replace')}
       >
         <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
       </button>
+      <MoreButton name={item.name} onMenu={onMenu} />
     </div>
   )
 }

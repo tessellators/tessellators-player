@@ -1,4 +1,4 @@
-import { ListMusic, Music4 } from 'lucide-react'
+import { ListMusic, Music4, Play } from 'lucide-react'
 import { go, openDetail, queueOps, useStore } from '../store'
 import { fmtTime, itemSubtitle, pickImage } from '../ma/media'
 import type { MediaItem } from '../ma/types'
@@ -86,8 +86,11 @@ export function NowPlayingView() {
           <div className="rows">
             {upNext.map((qi) => (
               <div key={qi.queue_item_id} className="row compact" onDoubleClick={() => queueOps.playIndex(qi.queue_item_id)} title="Double-click to play">
-                <div style={{ width: 40 }}>
+                <div style={{ width: 40, position: 'relative' }}>
                   <Art image={pickImage(qi)} size={80} />
+                  <button className="art-play" title="Play" aria-label={`Play ${qi.media_item?.name ?? qi.name}`} onClick={() => queueOps.playIndex(qi.queue_item_id)}>
+                    <Play size={16} fill="currentColor" strokeWidth={0} />
+                  </button>
                 </div>
                 <div className="row-main">
                   <div className="row-title">{qi.media_item?.name ?? qi.name}</div>

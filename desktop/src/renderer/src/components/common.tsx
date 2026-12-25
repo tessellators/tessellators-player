@@ -163,10 +163,45 @@ export function useMenu() {
   const open = (e: React.MouseEvent, items: MenuItem[]) => {
     e.preventDefault()
     e.stopPropagation()
-    setMenu({ x: e.clientX, y: e.clientY, items })
+    // pressed with Enter or Space: there is no pointer, so the menu opens at the button
+    const r = e.type === 'click' && e.detail === 0 ? e.currentTarget.getBoundingClientRect() : null
+    setMenu({ x: r ? r.left : e.clientX, y: r ? r.bottom + 4 : e.clientY, items })
   }
   const node = menu ? <Menu {...menu} onClose={() => setMenu(null)} /> : null
   return { open, node }
+}
+
+/**
+ * Keyboard for an open menu: focus moves in, the up and down arrows, Home and End move it,
+ * Escape closes, and focus returns to where it was.
+ */
+export function useMenuKeys(ref: { current: HTMLElement | null }, open: boolean, selector: string, onClose: () => void) {
+  const close = useRef(onClose)
+  close.current = onClose
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!open || !el) return
+    const before = document.activeElement as HTMLElement | null
+    const items = () => [...el.querySelectorAll<HTMLElement>(selector)]
+    ;(items().find((i) => i.getAttribute('aria-selected') === 'true') ?? items()[0])?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.altKey || e.metaKey) return
+      const l = items()
+      const i = l.findIndex((x) => x === document.activeElement || !!x.parentElement?.contains(document.activeElement))
+      const to = { ArrowDown: (i + 1) % l.length, ArrowUp: i <= 0 ? l.length - 1 : i - 1, Home: 0, End: l.length - 1 }[e.key]
+      if (e.key === 'Escape') close.current()
+      else if (to != null) l[to]?.focus()
+      else return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      // only when focus is still in the menu: a click elsewhere has its own target
+      if (el.contains(document.activeElement) || document.activeElement === document.body) before?.focus({ preventScroll: true })
+    }
+  }, [open])
 }
 
 function Menu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[]; onClose: () => void }) {
@@ -180,25 +215,22 @@ function Menu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[
       y: Math.min(y, window.innerHeight - r.height - 8)
     })
   }, [x, y])
+  useMenuKeys(ref, true, 'button', onClose)
   useEffect(() => {
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
-      if (e.type === 'pointerdown' && ref.current?.contains(e.target as Node)) return
-      onClose()
+      if (!ref.current?.contains(e.target as Node)) onClose()
     }
     window.addEventListener('pointerdown', close, true)
-    window.addEventListener('keydown', close, true)
     window.addEventListener('blur', onClose)
     window.addEventListener('resize', onClose)
     return () => {
       window.removeEventListener('pointerdown', close, true)
-      window.removeEventListener('keydown', close, true)
       window.removeEventListener('blur', onClose)
       window.removeEventListener('resize', onClose)
     }
   }, [onClose])
   return (
-    <div ref={ref} className="menu" style={{ left: pos.x, top: pos.y }} role="menu">
+    <div ref={ref} className="menu" style={{ left: pos.x, top: pos.y }} role="menu" onKeyDown={(e) => e.key === 'Tab' && onClose()}>
       {items.map((it, i) => (
         <div key={i}>
           {it.divider && <hr />}

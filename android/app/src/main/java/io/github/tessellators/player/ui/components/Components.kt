@@ -46,6 +46,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
@@ -113,7 +115,7 @@ fun Backdrop(url: String?, modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxSize().blur(100.dp), alpha = 0.45f,
             )
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to surface.copy(alpha = 0.2f), 0.55f to surface.copy(alpha = 0.75f), 1f to surface)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to surface.copy(alpha = 0.45f), 0.55f to surface.copy(alpha = 0.75f), 1f to surface)))
     }
 }
 
@@ -176,15 +178,15 @@ fun TrackListItem(
     )
 }
 
-/** Cover with title and one supporting line, for albums, playlists, artists and shows. */
+/** Cover with title and one supporting line, for albums, playlists, artists and shows. "More" opens the actions; a long press does too. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MediaCard(title: String, supporting: String, artUrl: String?, kind: String, badge: String?, width: Dp? = null, onClick: () -> Unit, onLongClick: () -> Unit) {
+fun MediaCard(title: String, supporting: String, artUrl: String?, kind: String, badge: String?, width: Dp? = null, onClick: () -> Unit, onMore: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Column(
         (if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
             .clip(RoundedCornerShape(16.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(onClick = onClick, onLongClick = onMore)
             .padding(6.dp),
     ) {
         Box {
@@ -192,13 +194,22 @@ fun MediaCard(title: String, supporting: String, artUrl: String?, kind: String, 
             if (badge != null) {
                 Text(
                     badge, style = MaterialTheme.typography.labelSmall, color = c.onSecondaryContainer,
-                    modifier = Modifier.padding(8.dp).clip(RoundedCornerShape(6.dp)).background(c.secondaryContainer.copy(alpha = 0.92f)).padding(horizontal = 6.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(8.dp).clip(RoundedCornerShape(6.dp)).background(c.secondaryContainer).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
-        if (supporting.isNotBlank()) Text(supporting, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 2.dp))
+        Box {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(end = 20.dp))
+                if (supporting.isNotBlank()) Text(supporting, style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            // a 48dp target around an icon level with the title; it reaches over the edge of the cover
+            IconButton(onClick = onMore, modifier = Modifier.align(Alignment.TopEnd).layout { m, _ ->
+                val p = m.measure(Constraints.fixed(48.dp.roundToPx(), 48.dp.roundToPx()))
+                layout(p.width, 20.dp.roundToPx()) { p.place(12.dp.roundToPx(), -14.dp.roundToPx()) }
+            }) { Icon(Icons.Rounded.MoreVert, "More for $title", Modifier.size(20.dp)) }
+        }
     }
 }
 

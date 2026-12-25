@@ -17,6 +17,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Every change is checked for known weaknesses in the libraries the apps ship. A serious one stops the build.
 
 ### Accessibility
+- Desktop: everything works from the keyboard. Menus and the player list take the focus, move with the arrow keys, close with Escape and give the focus back; cards open with Enter and Space; Up next has a play button on each cover; every focused control shows a ring.
+- Android: cards show a "more" button for the actions that were only on a long press.
+- Desktop: cards show a "more" button for the menu that was only on right-click, also in Recently played and For you.
 - Text is larger: at least 12 px on desktop (14 px for body text) and 14 sp on Android.
 - Desktop: every button and control has a click target of at least 32 px, also in the mini player.
 - Desktop: text reaches a contrast of at least 4.5:1, icons, field outlines and focus rings 3:1, in both themes and with any cover colour. The accent colour from the cover is adjusted by measured contrast.

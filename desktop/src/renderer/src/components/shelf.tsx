@@ -3,7 +3,8 @@ import { ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import { ma, openDetail, playMedia, useStore, type DetailKind } from '../store'
 import type { MediaItem } from '../ma/types'
 import { domainLabel, pickImage } from '../ma/media'
-import { Art } from './common'
+import { Art, useMenu } from './common'
+import { itemMenu, MoreButton } from './media'
 
 const OPENS: string[] = ['album', 'playlist', 'artist', 'podcast']
 const unique = (l: MediaItem[] | null | undefined): MediaItem[] => (l ?? []).filter((x, i, a) => x?.uri && x.media_type !== 'folder' && a.findIndex((y) => y.uri === x.uri) === i)
@@ -14,6 +15,7 @@ const unique = (l: MediaItem[] | null | undefined): MediaItem[] => (l ?? []).fil
  */
 export function Shelf({ title, sub, items }: { title: string; sub?: string; items: MediaItem[] }) {
   const row = useRef<HTMLDivElement>(null)
+  const menu = useMenu()
   const [edge, setEdge] = useState({ start: true, end: true })
   const measure = (): void => {
     const el = row.current
@@ -48,27 +50,27 @@ export function Shelf({ title, sub, items }: { title: string; sub?: string; item
           {items.map((it) => (
             <div
               key={it.uri}
-              role="button"
-              tabIndex={0}
               className={`recent-item${it.media_type === 'artist' ? ' round' : ''}`}
               title={it.name}
-              onClick={() => (OPENS.includes(it.media_type) ? openDetail({ kind: it.media_type as DetailKind, item: it }, 'library') : void playMedia(it.uri, 'play'))}
-              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.click()}
+              onContextMenu={(e) => menu.open(e, itemMenu(it))}
             >
               <div className="card-art">
                 <Art image={pickImage(it)} size={256} kind={it.media_type} />
                 <button
                   className="card-play"
                   title="Play"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    void playMedia(it.uri, it.media_type === 'track' || it.media_type === 'podcast' ? 'play' : 'replace')
-                  }}
+                  aria-label={`Play ${it.name}`}
+                  onClick={() => void playMedia(it.uri, it.media_type === 'track' || it.media_type === 'podcast' ? 'play' : 'replace')}
                 >
                   <Play size={15} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
                 </button>
               </div>
-              <span>{it.name}</span>
+              <div className="card-text">
+                <button className="card-open" onClick={() => (OPENS.includes(it.media_type) ? openDetail({ kind: it.media_type as DetailKind, item: it }, 'library') : void playMedia(it.uri, 'play'))}>
+                  <span className="card-title">{it.name}</span>
+                </button>
+                <MoreButton name={it.name} onMenu={(e) => menu.open(e, itemMenu(it))} />
+              </div>
             </div>
           ))}
         </div>
@@ -83,6 +85,7 @@ export function Shelf({ title, sub, items }: { title: string; sub?: string; item
           </button>
         )}
       </div>
+      {menu.node}
     </section>
   )
 }

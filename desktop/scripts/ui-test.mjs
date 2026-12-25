@@ -44,13 +44,50 @@ const tooSmall = () => page.evaluate(() => {
     if (!el.checkVisibility({ opacityProperty: false }) || el.matches(':disabled, .disabled')) continue
     const r = el.getBoundingClientRect()
     const x = r.left + r.width / 2, y = r.top + r.height / 2
-    const hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return !t || el.contains(t)  }
-    if (r.width === 0 || !hit(0, 0) || (el.closest('.view') && (r.top < 50 || r.bottom > innerHeight - 110))) continue // covered or cut off by the scroll area
+    // an open overlay may cover part of a control below it; that says nothing about the control's size
+    const overlaid = (t) => { const o = t.closest('.popover, .menu, .notice-card, .shortcuts'); return o && !o.contains(el) }
+    const at = (dx, dy) => document.elementFromPoint(x + dx, y + dy)
+    const hit = (dx, dy) => { const t = at(dx, dy); return !t || el.contains(t) || overlaid(t) }
+    const centre = at(0, 0)
+    if (r.width === 0 || (centre && !el.contains(centre)) || (el.closest('.view') && (r.top < 50 || r.bottom > innerHeight - 110))) continue // covered or cut off by the scroll area
     for (const [dx, dy] of [[0, -15], [0, 15], [-15, 0], [15, 0]]) if (!hit(dx, dy)) { bad.push(`target ${el.className || el.id} "${(el.title || el.textContent || '').slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`); break }
   }
   return [...new Set(bad)]
 })
 const shot = async (name) => { await page.waitForTimeout(900); await page.screenshot({ path: join(shots, name + '.png') }); console.log('shot', name); for (const b of await tooSmall()) { console.log('FAIL size', name, b); errors.push(`${name}: too small: ${b}`) } }
+/** Presses Tab through the screen; every stop needs a visible 2 px ring, on itself or on the box around it. */
+const tabThrough = async (screen, max = 45) => {
+  const seen = new Set()
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press('Tab')
+    const f = await page.evaluate(() => {
+      const a = document.activeElement
+      if (!a || a === document.body) return null
+      let ring = null
+      for (let e = a; e && !ring; e = e.parentElement) {
+        const c = getComputedStyle(e)
+        if (c.outlineStyle === 'solid' && parseFloat(c.outlineWidth) >= 2) ring = e
+        if (e.matches('.card, .top-card, .recent-item, .search-box, .mini-search')) break
+      }
+      let faded = false
+      for (let e = a; e; e = e.parentElement) if (getComputedStyle(e).opacity === '0') faded = true
+      a.dataset.stop ??= String(Math.random())
+      return { id: a.dataset.stop, name: `${a.className || a.id} "${(a.title || a.textContent || '').slice(0, 24)}"`, ok: !!ring && !faded }
+    })
+    if (!f) continue
+    if (seen.has(f.id)) break
+    seen.add(f.id)
+    if (!f.ok) {
+      // the control may still be fading in; GitHub's Mac draws few frames, so give it time
+      const shown = await page.waitForFunction(() => { for (let e = document.activeElement; e; e = e.parentElement) if (getComputedStyle(e).opacity === '0') return false; return true }, null, { polling: 100, timeout: 5000 }).then(() => true, () => false)
+      if (!shown) throw new Error(`${screen}: focused but invisible: ${f.name}`)
+      const has = await page.evaluate(() => { const a = document.activeElement; const e = [a, a.closest('.card, .top-card, .recent-item, .search-box, .mini-search')].filter(Boolean); return e.some((x) => getComputedStyle(x).outlineStyle === 'solid') })
+      if (!has) throw new Error(`${screen}: no focus ring: ${f.name}`)
+    }
+  }
+  if (seen.size < 4) throw new Error(`${screen}: Tab reached only ${seen.size} controls`)
+}
+const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '')
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name) } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name + ': ' + e.message.split('\n')[0]) } }
 
 await page.waitForSelector('.setup-card', { timeout: 15000 })
@@ -155,6 +192,25 @@ await step('? lists the keyboard shortcuts', async () => {
   await page.keyboard.press('Escape')
   await page.waitForSelector('.shortcuts', { state: 'detached', timeout: 2000 })
 })
+await step('keyboard: Up next plays from its play button', async () => {
+  await page.click('.rail-btn[aria-label="Now playing"]')
+  const row = page.locator('.now-right .row').nth(1)
+  const want = (await row.locator('.row-title').textContent()).trim()
+  await row.locator('.art-play').focus()
+  await page.keyboard.press('Enter')
+  await page.waitForFunction((n) => document.querySelector('.now-title')?.textContent === n, want, { timeout: 4000 })
+})
+await step('keyboard: the player list takes focus and gives it back', async () => {
+  await page.locator('.picker-pill').focus()
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.player-option[aria-selected="true"]:focus', { timeout: 2000 })
+  await page.keyboard.press('ArrowDown')
+  if (!(await page.locator('.player-option[aria-selected="false"]:focus').count())) throw new Error('arrow down did not move')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.popover', { state: 'detached', timeout: 2000 })
+  await page.waitForSelector('.picker-pill:focus', { timeout: 2000 })
+  await tabThrough('now playing')
+})
 await step('player picker', async () => {
   await page.click('.picker-pill')
   await page.waitForSelector('.popover')
@@ -219,6 +275,32 @@ await step('library (search stays until the app closes)', async () => {
   await page.waitForSelector('.view:not(.hidden) .card', { timeout: 6000 })
   await page.click('.tab:has-text("Albums")')
   await page.waitForTimeout(800)
+})
+await step('keyboard: cards open with Space and Enter, "more" opens a menu', async () => {
+  const card = page.locator('.view:not(.hidden) .card').first()
+  const name = (await card.locator('.card-title').textContent()).trim()
+  for (const key of ['Space', 'Enter']) {
+    await card.locator('.card-open').focus()
+    await page.keyboard.press(key)
+    await page.waitForFunction((n) => document.querySelector('.view:not(.hidden) .detail-title')?.textContent.trim() === n, name, { timeout: 4000 })
+    await page.click('.view:not(.hidden) .back-btn')
+    await card.waitFor()
+  }
+  await card.locator('.card-more').focus()
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.menu button:first-of-type:focus', { timeout: 2000 })
+  if ((await focused()) !== 'Play now') throw new Error('first entry has no focus: ' + (await focused()))
+  await page.keyboard.press('ArrowDown')
+  if ((await focused()) !== 'Play next') throw new Error('arrow down: ' + (await focused()))
+  await page.keyboard.press('End')
+  if (!/favourites/.test(await focused())) throw new Error('End: ' + (await focused()))
+  await page.keyboard.press('ArrowDown')
+  if ((await focused()) !== 'Play now') throw new Error('does not wrap: ' + (await focused()))
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('.menu', { state: 'detached', timeout: 2000 })
+  if ((await focused()) !== `More for ${name}`) throw new Error('focus did not come back: ' + (await focused()))
+  if (await page.locator('button button, [role=button] button').count()) throw new Error('a button inside a button')
+  await tabThrough('library')
 })
 await step('recently played row', async () => {
   await page.waitForSelector('.recent-item', { timeout: 4000 })
@@ -495,6 +577,7 @@ await step('mini shows hi-res track quality', async () => {
   if (!/hires/.test(cls ?? '')) throw new Error('not marked hi-res: ' + cls)
 })
 await shot('12b-mini-track')
+await step('keyboard: every mini player control shows its focus', () => tabThrough('mini player'))
 await page.hover('.mini')
 await shot('12c-mini-hover')
 await step('pins are separate per window', async () => {
