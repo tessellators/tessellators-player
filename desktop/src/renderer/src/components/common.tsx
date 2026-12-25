@@ -218,6 +218,38 @@ function Menu({ x, y, items, onClose }: { x: number; y: number; items: MenuItem[
   )
 }
 
+// ---------- confirm dialog ----------
+
+/** Asks before something is lost. Focus starts on Cancel; Escape cancels and focus goes back. */
+export function Confirm({ title, action, onConfirm, onClose, children }: { title: string; action: string; onConfirm: () => void; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    d?.showModal()
+    return () => d?.close()
+  }, [])
+  return (
+    <dialog ref={ref} className="confirm" aria-labelledby="confirm-title" onClose={onClose}>
+      <h2 id="confirm-title">{title}</h2>
+      {children}
+      <div className="confirm-actions">
+        <button className="btn" autoFocus onClick={() => ref.current?.close()}>
+          Cancel
+        </button>
+        <button
+          className="btn danger"
+          onClick={() => {
+            ref.current?.close()
+            onConfirm()
+          }}
+        >
+          {action}
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
 // ---------- misc ----------
 
 export function Spinner() {

@@ -87,3 +87,12 @@ export function readToken(): string | null {
 export function clearToken(): void {
   rmSync(tokenPath(), { force: true })
 }
+
+/** Token, server address and every setting; the next read starts from the defaults. */
+export function clearAll(): void {
+  for (const p of [tokenPath(), settingsPath()]) {
+    rmSync(p, { force: true })
+    rmSync(p + '.tmp', { force: true })
+  }
+  cache = null
+}

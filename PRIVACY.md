@@ -38,6 +38,7 @@ macOS asks once whether the app may use the local network. The desktop app denie
 
 ## Delete your data
 
+- **Everything:** *Delete all app data* in Settings removes the token, the server address, recent searches, all settings and cached covers from the device. The app asks first.
 - **Token:** *Forget token* in Settings deletes it from the device. To make it useless everywhere, also revoke it in your Music Assistant profile.
 - **Android:** uninstall the app or choose *Clear storage* in the system settings.
 - **Windows:** tick *Also delete my settings* when you uninstall.

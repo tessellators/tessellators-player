@@ -112,6 +112,12 @@ export function schedule(): void {
   timer = setTimeout(() => void checkNow(), Math.max(due, FIRST_DELAY))
 }
 
+/** After "Delete all app data": forget what the last check found and stop the timer. */
+export function resetUpdates(): void {
+  set({ state: 'idle' })
+  schedule()
+}
+
 export function initUpdates(push: (s: UpdateStatus) => void): void {
   onStatus = push
   const s = loadSettings()

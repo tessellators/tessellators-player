@@ -1,5 +1,6 @@
 package io.github.tessellators.player.ma
 
+import android.app.ActivityManager
 import android.content.Context
 import io.github.tessellators.player.data.SecureTokenStore
 import io.github.tessellators.player.data.AppThemeMode
@@ -145,6 +146,17 @@ class MaRepository(private val context: Context) {
         client = null
         tokens.clear()
         _state.update { MaState(serverUrl = it.serverUrl) }
+    }
+
+    /**
+     * "Delete all app data": the keystore key first, then everything Android holds for this app
+     * (token, server address, searches, settings, cache). Android closes the app when it is done.
+     */
+    suspend fun deleteAllData(context: Context) {
+        client?.stop()
+        client = null
+        tokens.clear()
+        context.getSystemService(ActivityManager::class.java).clearApplicationUserData()
     }
 
     private suspend fun connect() {

@@ -82,6 +82,8 @@ export interface DeskApi {
   setConnection(serverUrl: string, token: string): Promise<AppConfig>
   discoverServers(): Promise<Array<{ id: string; name: string; url: string }>>
   clearToken(): Promise<AppConfig>
+  /** token, server address, settings, recent searches and cache; the page then reloads */
+  deleteAllData(): Promise<void>
   updateSettings(patch: Partial<AppSettings>): Promise<AppConfig>
   mediaKeyStatus(): Promise<MediaKeyStatus>
   /** TCP reachability of the server: null when it answers, else the error code (EHOSTUNREACH, …) */

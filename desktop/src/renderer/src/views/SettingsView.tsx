@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, LogOut, RefreshCw } from 'lucide-react'
+import { ExternalLink, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { ABOUT_LINKS, AI_NOTICE, OPEN_SOURCE } from '../../../shared/about'
 import type { AppSettings, MediaKeyStatus, Theme } from '../../../shared/ipc'
-import { Segmented } from '../components/common'
+import { Confirm, Segmented } from '../components/common'
 import { PRIVACY_URL, updateLine, useOfferedUpdate, useUpdateStatus } from '../components/update'
 import { connect, disconnect, useStore } from '../store'
 import { SetupView } from './SetupView'
@@ -23,6 +23,7 @@ export function SettingsView() {
   const serverInfo = useStore((s) => s.serverInfo)
   const [keys, setKeys] = useState<MediaKeyStatus | null>(null)
   const [editing, setEditing] = useState(false)
+  const [asking, setAsking] = useState<'forget' | 'delete' | null>(null)
   const updateStatus = useUpdateStatus()
   const offered = useOfferedUpdate()
   // a manual check says what it found, even when nothing changed
@@ -54,10 +55,37 @@ export function SettingsView() {
     useStore.setState({ config: next })
   }
 
+  const forget = async () => {
+    disconnect()
+    const next = await window.desk.clearToken()
+    useStore.setState({ config: next, status: 'idle' })
+  }
+  const deleteAll = async () => {
+    disconnect()
+    await window.desk.deleteAllData()
+  }
+
   if (editing) return <SetupView onCancel={() => setEditing(false)} />
 
   return (
     <div className="view-inner settings">
+      {asking === 'forget' && (
+        <Confirm title="Forget the token?" action="Forget token" onClose={() => setAsking(null)} onConfirm={() => void forget()}>
+          <p>The app disconnects and asks for a token before you can use it again. Your settings stay.</p>
+        </Confirm>
+      )}
+      {asking === 'delete' && (
+        <Confirm title="Delete all app data?" action="Delete all" onClose={() => setAsking(null)} onConfirm={() => void deleteAll()}>
+          <p>This can't be undone. It deletes from this computer:</p>
+          <ul>
+            <li>your Music Assistant token</li>
+            <li>the server address</li>
+            <li>recent searches</li>
+            <li>all settings and cached covers</li>
+          </ul>
+          <p>Your Music Assistant server and your music stay as they are. The app starts again with the setup.</p>
+        </Confirm>
+      )}
       <h1 className="view-title">Settings</h1>
 
       <div className="set-group">
@@ -95,13 +123,18 @@ export function SettingsView() {
           </div>
           <button
             className="btn danger"
-            onClick={async () => {
-              disconnect()
-              const next = await window.desk.clearToken()
-              useStore.setState({ config: next, status: 'idle' })
-            }}
+            onClick={() => setAsking('forget')}
           >
             <LogOut size={15} /> Forget
+          </button>
+        </div>
+        <div className="set-row">
+          <div>
+            <div className="label">Delete all app data</div>
+            <div className="desc">Deletes the token, the server address, recent searches and all settings from this computer.</div>
+          </div>
+          <button className="btn danger" onClick={() => setAsking('delete')}>
+            <Trash2 size={15} /> Delete
           </button>
         </div>
       </div>

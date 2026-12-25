@@ -1,6 +1,6 @@
 // UI smoke test against the mock server: node scripts/ui-test.mjs <profileDir> <shotDir>
 import { _electron as electron } from 'playwright-core'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { createServer } from 'node:http'
 
@@ -540,6 +540,31 @@ await step('check now finds an update; skip hides it', async () => {
   await page.waitForSelector('.notice-card', { state: 'detached' })
   if (await page.isVisible('.rail-btn .update-dot')) throw new Error('dot stays after skip')
   if (updateRequests !== 1) throw new Error('expected one request, got ' + updateRequests)
+})
+await step('forget token and delete all data ask first', async () => {
+  const cfg = () => page.evaluate(() => window.desk.getConfig())
+  const forget = page.locator('.set-row:has-text("Forget token") button')
+  await forget.click()
+  await page.waitForSelector('dialog.confirm[open]')
+  if ((await page.evaluate(() => document.activeElement?.textContent?.trim())) !== 'Cancel') throw new Error('focus is not on Cancel')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('dialog.confirm', { state: 'detached' })
+  if (!(await cfg()).hasToken) throw new Error('token gone after Escape')
+  if (!(await forget.evaluate((b) => b === document.activeElement))) throw new Error('focus did not go back')
+
+  await page.evaluate(() => localStorage.setItem('recentSearches', '["demo"]'))
+  await page.click('.set-row:has-text("Delete all app data") button')
+  const text = await page.innerText('dialog.confirm')
+  for (const t of ['token', 'server address', 'recent searches', 'settings']) if (!text.includes(t)) throw new Error('dialog does not name: ' + t)
+  await shot('29-delete-all-data')
+  await page.evaluate(() => { document.documentElement.dataset.theme = 'light' })
+  await shot('30-light-delete-all-data')
+  await page.click('dialog.confirm button:has-text("Delete all")')
+  await page.waitForSelector('.setup-card', { timeout: 10000 })
+  const c = await cfg()
+  if (c.hasToken || c.settings.serverUrl || c.settings.updateSkipped || c.settings.updateCheck !== 'ask') throw new Error('left behind: ' + JSON.stringify(c.settings))
+  if (await page.evaluate(() => localStorage.length)) throw new Error('recent searches left behind')
+  if (existsSync(join(profile, 'token.bin'))) throw new Error('token file left behind')
 })
 releases.close()
 console.log('errors:', JSON.stringify(errors, null, 1))
