@@ -4,17 +4,19 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.annotation.StringRes
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.first
+import io.github.tessellators.player.R
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.flow.first
 
 private val Context.prefs: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -104,8 +106,8 @@ class SettingsStore(private val context: Context) {
 }
 
 /** Theme setting, the same three choices as on the desktop. */
-enum class AppThemeMode(val key: String, val label: String) {
-    System("system", "System"), Light("light", "Light"), Dark("dark", "Dark");
+enum class AppThemeMode(val key: String, @param:StringRes val label: Int) {
+    System("system", R.string.theme_system), Light("light", R.string.theme_light), Dark("dark", R.string.theme_dark);
 
     companion object {
         fun parse(v: String?) = entries.firstOrNull { it.key == v } ?: System

@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.tessellators.player.BuildConfigInfo
 import io.github.tessellators.player.R
@@ -43,23 +44,23 @@ fun UpdateNotices(updates: Updates, u: UpdateState) {
     ) {
         Column(Modifier.padding(16.dp)) {
             if (u.mode == "ask") {
-                Text("Check for new versions?", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.update_ask_title), style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "Once a day the app asks GitHub whether a newer release exists. GitHub sees your IP address and the app version. Nothing about your server or music is sent.",
+                    stringResource(R.string.update_ask_text),
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp),
                 )
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { runCatching { uri.openUri(UPDATE_PRIVACY_URL) } }) { Text("Details") }
-                    TextButton(onClick = { updates.setMode(false) }) { Text("No thanks") }
-                    Button(onClick = { updates.setMode(true) }) { Text("Check daily") }
+                    TextButton(onClick = { runCatching { uri.openUri(UPDATE_PRIVACY_URL) } }) { Text(stringResource(R.string.update_details)) }
+                    TextButton(onClick = { updates.setMode(false) }) { Text(stringResource(R.string.update_no_thanks)) }
+                    Button(onClick = { updates.setMode(true) }) { Text(stringResource(R.string.update_check_daily)) }
                 }
             } else if (offered != null) {
-                Text("Version ${offered.version} is available", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.update_card_title, offered.version), style = MaterialTheme.typography.titleMedium)
                 offered.summary.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp)) }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { updates.skip(offered.version) }) { Text("Skip this version") }
-                    TextButton(onClick = { updates.later() }) { Text("Later") }
-                    Button(onClick = { runCatching { uri.openUri(offered.url) } }) { Text("Download") }
+                    TextButton(onClick = { updates.skip(offered.version) }) { Text(stringResource(R.string.update_skip)) }
+                    TextButton(onClick = { updates.later() }) { Text(stringResource(R.string.update_later)) }
+                    Button(onClick = { runCatching { uri.openUri(offered.url) } }) { Text(stringResource(R.string.update_download)) }
                 }
             }
         }
@@ -73,21 +74,22 @@ fun UpdateSettings(updates: Updates, u: UpdateState) {
     ListItem(
         colors = tc,
         leadingContent = { AppIcon(R.drawable.ic_download, null) },
-        headlineContent = { Text("Check for updates automatically") },
-        supportingContent = { Text("Once a day, asks GitHub only. Nothing about your server or music is sent.") },
+        headlineContent = { Text(stringResource(R.string.update_auto)) },
+        supportingContent = { Text(stringResource(R.string.update_auto_text)) },
         trailingContent = { Switch(checked = u.mode == "on", onCheckedChange = { updates.setMode(it) }) },
     )
 }
 
 /** The status line under the version in Settings > About. */
+@Composable
 fun updateStatus(u: UpdateState): String {
     val checked = u.checkedAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
     return when {
-        u.checking -> "Checking…"
-        u.offered != null -> "Version ${u.offered.version} available"
-        u.confirmed -> "You have the latest version (${BuildConfigInfo.VERSION})"
-        u.error != null -> "Couldn't check. ${u.error}"
-        checked != null -> "Up to date · checked $checked"
-        else -> "Not checked yet"
+        u.checking -> stringResource(R.string.update_checking)
+        u.offered != null -> stringResource(R.string.update_available, u.offered.version)
+        u.confirmed -> stringResource(R.string.update_latest, BuildConfigInfo.VERSION)
+        u.error != null -> stringResource(R.string.update_failed, u.error)
+        checked != null -> stringResource(R.string.update_current, checked)
+        else -> stringResource(R.string.update_never)
     }
 }

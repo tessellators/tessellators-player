@@ -53,6 +53,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -78,14 +79,14 @@ fun LocalNetworkScreen(request: () -> Unit) {
     ) {
         AppIcon(R.drawable.ic_network, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(24.dp))
-        Text("Allow the home network", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.network_title), style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(12.dp))
         Text(
-            "Music Assistant runs on your home network. Android asks before an app may reach devices there, also through a VPN. The app only talks to your Music Assistant server.",
+            stringResource(R.string.network_text),
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(32.dp))
-        Button(onClick = request, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Continue") }
+        Button(onClick = request, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text(stringResource(R.string.action_continue)) }
     }
 }
 
@@ -111,6 +112,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
     val rejected = s.status == MaClient.Status.AuthFailed && s.hasToken
     val shownError = error ?: if (rejected) s.statusDetail else null
     val canConnect = !busy && (token.isNotBlank() || (s.hasToken && !rejected))
+    val notSaved = stringResource(R.string.error_token_not_saved)
     val connect = {
         if (canConnect) {
             error = null
@@ -122,7 +124,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
                 } catch (e: Exception) {
                     busy = false
                     // our own reasons (address rule) are plain; anything else comes from the phone's keystore
-                    error = if (e is IllegalArgumentException) e.message else "The phone couldn't save the token safely. Restart it, then try again."
+                    error = if (e is IllegalArgumentException) e.message else notSaved
                 }
             }
         }
@@ -130,21 +132,21 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
         if (onCancel != null) {
-            IconButton(onClick = onCancel, modifier = Modifier.padding(top = 4.dp)) { AppIcon(R.drawable.ic_arrow_left, "Back") }
+            IconButton(onClick = onCancel, modifier = Modifier.padding(top = 4.dp)) { AppIcon(R.drawable.ic_arrow_left, stringResource(R.string.action_back)) }
         } else Spacer(Modifier.height(48.dp))
         Spacer(Modifier.height(24.dp))
         BrandMark()
         Spacer(Modifier.height(24.dp))
-        Text("Connect to Music Assistant", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
-        Text("Create a long-lived token in your Music Assistant profile and paste it here. It is stored encrypted by this phone's hardware keystore.", style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
+        Text(stringResource(R.string.setup_text), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
         TextButton(onClick = { runCatching { uri.openUri(url.trimEnd('/') + "/#/settings/profile") } }, enabled = url.startsWith("http"), modifier = Modifier.padding(top = 8.dp)) {
-            Text("Open my Music Assistant profile")
+            Text(stringResource(R.string.setup_open_profile))
             Spacer(Modifier.width(8.dp))
             AppIcon(R.drawable.ic_external_link, null, Modifier.size(18.dp))
         }
         if (found.isNotEmpty()) {
-            Text("On your network", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+            Text(stringResource(R.string.setup_on_network), style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
             found.forEach { srv ->
                 ListItem(
                     modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { url = srv.url },
@@ -155,11 +157,11 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
                 )
             }
         } else {
-            Text("Looking for Music Assistant on your network… You can also type its address.", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
+            Text(stringResource(R.string.setup_looking), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
         }
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
-            url, { url = it }, label = { Text("Server address") }, placeholder = { Text("http://homeassistant.local:8095") }, singleLine = true,
+            url, { url = it }, label = { Text(stringResource(R.string.setup_address)) }, placeholder = { Text("http://homeassistant.local:8095") }, singleLine = true,
             leadingIcon = { AppIcon(R.drawable.ic_server, null) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
@@ -167,7 +169,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
         Spacer(Modifier.height(12.dp))
         OutlinedTextField(
             token, { token = it }, singleLine = true,
-            label = { Text(if (s.hasToken && !rejected) "Token (leave empty to keep the stored one)" else "Token") },
+            label = { Text(if (s.hasToken && !rejected) stringResource(R.string.setup_token_stored) else stringResource(R.string.setup_token)) },
             leadingIcon = { AppIcon(R.drawable.ic_key_round, null) },
             visualTransformation = PasswordVisualTransformation(),
             // a password keyboard keeps the token out of suggestions and learned words
@@ -179,10 +181,10 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
         )
         Spacer(Modifier.height(24.dp))
         Button(onClick = connect, enabled = canConnect, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-            Text(if (busy) "Connecting…" else "Connect")
+            Text(if (busy) stringResource(R.string.status_connecting) else stringResource(R.string.setup_connect))
         }
         Spacer(Modifier.height(16.dp))
-        Text("Away from home, connect through a VPN to your home network (for example Tailscale or WireGuard). Plain http is only allowed to home-network and VPN addresses.", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+        Text(stringResource(R.string.setup_vpn), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -203,34 +205,34 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
     }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("Settings") },
-            navigationIcon = { IconButton(onClick = close) { AppIcon(R.drawable.ic_arrow_left, "Back") } },
+            title = { Text(stringResource(R.string.settings)) },
+            navigationIcon = { IconButton(onClick = close) { AppIcon(R.drawable.ic_arrow_left, stringResource(R.string.action_back)) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
         val status = when (s.status) {
-            MaClient.Status.Connected -> "Connected"
-            MaClient.Status.AuthFailed -> "Token rejected"
-            MaClient.Status.Stopped -> "Not connected"
-            else -> "Connecting…"
+            MaClient.Status.Connected -> stringResource(R.string.status_connected)
+            MaClient.Status.AuthFailed -> stringResource(R.string.status_token_rejected)
+            MaClient.Status.Stopped -> stringResource(R.string.status_not_connected)
+            else -> stringResource(R.string.status_connecting)
         }
         val tc = ListItemDefaults.colors(containerColor = Color.Transparent)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             ListItem(
                 colors = tc, modifier = Modifier.clickable { editing = true },
                 leadingContent = { AppIcon(R.drawable.ic_server, null) },
-                headlineContent = { Text("Music Assistant") },
-                supportingContent = { Text("${s.serverUrl} · $status") },
-                trailingContent = { Text("Change", color = c.primary, style = MaterialTheme.typography.labelLarge) },
+                headlineContent = { Text(stringResource(R.string.music_assistant)) },
+                supportingContent = { Text(stringResource(R.string.settings_server_line, s.serverUrl, status)) },
+                trailingContent = { Text(stringResource(R.string.settings_change), color = c.primary, style = MaterialTheme.typography.labelLarge) },
             )
             ListItem(
                 colors = tc, modifier = Modifier.clickable { repo.reconnectNow() },
                 leadingContent = { AppIcon(R.drawable.ic_refresh_cw, null) },
-                headlineContent = { Text("Reconnect now") },
+                headlineContent = { Text(stringResource(R.string.settings_reconnect)) },
             )
             ListItem(
                 colors = tc,
                 leadingContent = { AppIcon(R.drawable.ic_palette, null) },
-                headlineContent = { Text("Theme") },
+                headlineContent = { Text(stringResource(R.string.settings_theme)) },
                 supportingContent = {
                     val modes = AppThemeMode.entries
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -239,7 +241,7 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
                                 selected = s.theme == m,
                                 onClick = { repo.setTheme(m) },
                                 shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                            ) { Text(m.label) }
+                            ) { Text(stringResource(m.label)) }
                         }
                     }
                 },
@@ -247,34 +249,30 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
             ListItem(
                 colors = tc, modifier = Modifier.clickable { confirmForget = !confirmForget },
                 leadingContent = { AppIcon(R.drawable.ic_log_out, null, tint = c.error) },
-                headlineContent = { Text("Forget token", color = c.error) },
-                supportingContent = { Text("Deletes the token and its keystore key from this phone. Revoke it in Music Assistant too if the phone is lost.") },
+                headlineContent = { Text(stringResource(R.string.settings_forget), color = c.error) },
+                supportingContent = { Text(stringResource(R.string.settings_forget_text)) },
             )
             if (confirmForget) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { confirmForget = false }) { Text("Cancel") }
-                    TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text("Forget", color = c.error) }
+                    TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.action_cancel)) }
+                    TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text(stringResource(R.string.settings_forget_confirm), color = c.error) }
                 }
             }
             ListItem(
                 colors = tc, modifier = Modifier.clickable { confirmDelete = true },
                 leadingContent = { AppIcon(R.drawable.ic_trash_2, null, tint = c.error) },
-                headlineContent = { Text("Delete all app data", color = c.error) },
-                supportingContent = { Text("Deletes the token, the server address, recent searches and all settings from this phone.") },
+                headlineContent = { Text(stringResource(R.string.settings_delete), color = c.error) },
+                supportingContent = { Text(stringResource(R.string.settings_delete_text)) },
             )
             if (confirmDelete) {
                 AlertDialog(
                     onDismissRequest = { confirmDelete = false },
-                    title = { Text("Delete all app data?") },
+                    title = { Text(stringResource(R.string.settings_delete_title)) },
                     text = {
-                        Text(
-                            "This can't be undone. It deletes from this phone:\n\n" +
-                                "• your Music Assistant token\n• the server address\n• recent searches\n• all settings and cached covers\n\n" +
-                                "Your Music Assistant server and your music stay as they are. The app closes. Open it again to set it up.",
-                        )
+                        Text(stringResource(R.string.settings_delete_question))
                     },
-                    dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
-                    confirmButton = { TextButton(onClick = { co.launch { repo.deleteAllData(context) } }) { Text("Delete all", color = c.error) } },
+                    dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+                    confirmButton = { TextButton(onClick = { co.launch { repo.deleteAllData(context) } }) { Text(stringResource(R.string.settings_delete_confirm), color = c.error) } },
                 )
             }
             UpdateSettings(updates, u)

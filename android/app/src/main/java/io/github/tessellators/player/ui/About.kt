@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.tessellators.player.BuildConfigInfo
@@ -26,16 +27,13 @@ import io.github.tessellators.player.ui.components.AppIcon
  * addresses are fixed here and never come from a server; each opens in the browser, only on a tap.
  */
 object AboutInfo {
-    const val OPEN_SOURCE = "Open source. Free for everyone."
-    const val AI_NOTICE = "Built with agentic AI. No guarantee."
-
     private const val REPO = "https://github.com/tessellators/tessellators-player"
     val LINKS = listOf(
-        "Source code" to REPO,
-        "Release notes" to "$REPO/releases",
-        "Privacy policy" to "$REPO/blob/main/PRIVACY.md",
-        "Licence" to "$REPO/blob/main/LICENSE",
-        "Report a problem" to "$REPO/issues",
+        R.string.about_source to REPO,
+        R.string.about_notes to "$REPO/releases",
+        R.string.about_privacy to "$REPO/blob/main/PRIVACY.md",
+        R.string.about_licence to "$REPO/blob/main/LICENSE",
+        R.string.about_report to "$REPO/issues",
     )
 }
 
@@ -48,24 +46,24 @@ fun AboutSection(updates: Updates, u: UpdateState) {
         ListItem(
             colors = tc,
             leadingContent = { AppIcon(R.drawable.ic_info, null) },
-            headlineContent = { Text(BuildConfigInfo.APP_NAME) },
-            supportingContent = { Text("Version ${BuildConfigInfo.VERSION}\n${updateStatus(u)}") },
+            headlineContent = { Text(stringResource(R.string.app_name_full)) },
+            supportingContent = { Text(stringResource(R.string.about_version, BuildConfigInfo.VERSION) + "\n" + updateStatus(u)) },
             trailingContent = {
                 Row {
-                    if (u.offered != null) TextButton(onClick = { runCatching { uri.openUri(u.offered.url) } }) { Text("Download") }
-                    TextButton(onClick = { updates.checkNow() }, enabled = !u.checking) { Text("Check now", color = if (u.checking) c.outline else c.primary) }
+                    if (u.offered != null) TextButton(onClick = { runCatching { uri.openUri(u.offered.url) } }) { Text(stringResource(R.string.update_download)) }
+                    TextButton(onClick = { updates.checkNow() }, enabled = !u.checking) { Text(stringResource(R.string.update_check_now), color = if (u.checking) c.outline else c.primary) }
                 }
             },
         )
-        Text(AboutInfo.OPEN_SOURCE, style = MaterialTheme.typography.bodyLarge, color = c.onSurface, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        Text(stringResource(R.string.about_open_source), style = MaterialTheme.typography.bodyLarge, color = c.onSurface, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         AboutInfo.LINKS.forEach { (label, url) ->
             ListItem(
                 colors = tc,
                 modifier = Modifier.clickable(role = Role.Button) { runCatching { uri.openUri(url) } },
-                headlineContent = { Text(label) },
+                headlineContent = { Text(stringResource(label)) },
                 trailingContent = { AppIcon(R.drawable.ic_external_link, null) },
             )
         }
-        Text(AboutInfo.AI_NOTICE, style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
+        Text(stringResource(R.string.about_ai), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
     }
 }
