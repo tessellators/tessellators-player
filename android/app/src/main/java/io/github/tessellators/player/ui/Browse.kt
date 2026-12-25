@@ -247,7 +247,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
     var query by remember { mutableStateOf(search.query.trim()) }
     val res = search.results
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(field) {
         snapshotFlow { field.text.toString() }.distinctUntilChanged().collect { repo.setSearch(query = it) }
@@ -301,7 +301,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         val r = res
         LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp), modifier = Modifier.fillMaxSize()) {
             when {
-                error != null -> full { EmptyState(stringResource(R.string.search_failed), error) }
+                error != null -> full { EmptyState(stringResource(R.string.search_failed), error?.let { stringResource(it) }) }
                 query.isBlank() && field.text.isBlank() && st.recentSearches.isNotEmpty() -> {
                     full {
                         Row(Modifier.padding(start = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -380,7 +380,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
     var items by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var done by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
     var menu by remember { mutableStateOf(false) }
     val grid = rememberLazyGridState()
 
@@ -508,7 +508,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                         }
                     }
                 }
-            } else if (error != null) full { EmptyState(stringResource(R.string.load_failed), error) }
+            } else if (error != null) full { EmptyState(stringResource(R.string.load_failed), error?.let { stringResource(it) }) }
             else if (items.isEmpty() && !loading) full {
                 EmptyState(
                     if (smart) stringResource(R.string.podcasts_empty) else stringResource(R.string.library_empty),
@@ -539,7 +539,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
     var full by remember(ref) { mutableStateOf(ref.item) }
     var tracks by remember(ref) { mutableStateOf<List<MediaItem>?>(null) }
     var albums by remember(ref) { mutableStateOf<List<MediaItem>>(emptyList()) }
-    var error by remember(ref) { mutableStateOf<String?>(null) }
+    var error by remember(ref) { mutableStateOf<Int?>(null) }
     val item = ref.item
     val currentUri = s.selectedQueue?.currentItem?.mediaItem?.uri
 
@@ -613,7 +613,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                     Spacer(Modifier.height(12.dp))
                 }
             }
-            if (error != null) full { EmptyState(stringResource(R.string.load_failed), error) }
+            if (error != null) full { EmptyState(stringResource(R.string.load_failed), error?.let { stringResource(it) }) }
             else if (tracks == null) full { Loading() }
             if (ref.kind == "artist" && list.isNotEmpty()) full { SectionTitle(stringResource(R.string.artist_popular)) }
             items(list, span = { GridItemSpan(maxLineSpan) }) { t ->

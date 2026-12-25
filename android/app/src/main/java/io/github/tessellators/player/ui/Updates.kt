@@ -25,6 +25,7 @@ import io.github.tessellators.player.BuildConfigInfo
 import io.github.tessellators.player.R
 import io.github.tessellators.player.data.UpdateState
 import io.github.tessellators.player.data.Updates
+import io.github.tessellators.player.ma.text
 import io.github.tessellators.player.ui.components.AppIcon
 import java.text.DateFormat
 import java.util.Date
@@ -88,7 +89,7 @@ fun updateStatus(u: UpdateState): String {
         u.checking -> stringResource(R.string.update_checking)
         u.offered != null -> stringResource(R.string.update_available, u.offered.version)
         u.confirmed -> stringResource(R.string.update_latest, BuildConfigInfo.VERSION)
-        u.error != null -> stringResource(R.string.update_failed, u.error)
+        u.error != null -> stringResource(R.string.update_failed, u.error.text())
         checked != null -> stringResource(R.string.update_current, checked)
         else -> stringResource(R.string.update_never)
     }

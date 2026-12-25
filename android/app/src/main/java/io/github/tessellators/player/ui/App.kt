@@ -56,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,7 +107,8 @@ fun PlayerApp(repo: MaRepository, updates: Updates, localNetworkGranted: Boolean
     val s by repo.state.collectAsStateWithLifecycle()
     val app = remember { AppState() }
     val snack = remember { SnackbarHostState() }
-    LaunchedEffect(Unit) { repo.messages.collect { snack.showSnackbar(it) } }
+    val res = LocalResources.current
+    LaunchedEffect(res) { repo.messages.collect { snack.showSnackbar(it.text(res)) } }
 
     val dark = when (s.theme) {
         AppThemeMode.Light -> false
