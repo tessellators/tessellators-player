@@ -121,35 +121,35 @@ fun episodeProgress(e: MediaItem): Float? {
 
 fun favAction(repo: MaRepository, item: MediaItem): Action {
     val on = repo.state.value.isFav(item)
-    return Action(if (on) "Remove from favourites" else "Add to favourites", if (on) R.drawable.ic_heart_filled else R.drawable.ic_heart) { repo.toggleFavorite(item) }
+    return Action(if (on) R.string.action_unlike else R.string.action_like, if (on) R.drawable.ic_heart_filled else R.drawable.ic_heart) { repo.toggleFavorite(item) }
 }
 
 fun trackActions(repo: MaRepository, app: AppState, t: MediaItem): ActionSheet {
     val actions = mutableListOf(
-        Action("Play now", R.drawable.ic_play_filled) { repo.playMedia(t.uri, "play") },
-        Action("Play next", R.drawable.ic_list_plus) { repo.playMedia(t.uri, "next") },
-        Action("Add to queue", R.drawable.ic_list_end) { repo.playMedia(t.uri, "add") },
+        Action(R.string.action_play_now, R.drawable.ic_play_filled) { repo.playMedia(t.uri, "play") },
+        Action(R.string.action_play_next, R.drawable.ic_list_plus) { repo.playMedia(t.uri, "next") },
+        Action(R.string.action_add_to_queue, R.drawable.ic_list_end) { repo.playMedia(t.uri, "add") },
     )
     if (t.mediaType == "track") {
-        actions += Action("Start radio", R.drawable.ic_radio) { repo.playMedia(t.uri, "replace", radio = true) }
+        actions += Action(R.string.action_start_radio, R.drawable.ic_radio) { repo.playMedia(t.uri, "replace", radio = true) }
         actions += favAction(repo, t)
-        t.album?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to album", R.drawable.ic_disc_3) { app.open(DetailRef("album", a)) } }
-        t.artists.firstOrNull()?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to artist", R.drawable.ic_mic_vocal) { app.open(DetailRef("artist", a)) } }
+        t.album?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action(R.string.action_go_to_album, R.drawable.ic_disc_3) { app.open(DetailRef("album", a)) } }
+        t.artists.firstOrNull()?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action(R.string.action_go_to_artist, R.drawable.ic_mic_vocal) { app.open(DetailRef("artist", a)) } }
     }
     return ActionSheet(t.name, t.artistLine().ifBlank { null }, img(repo.ma, t.bestImage(), 160), actions)
 }
 
 fun containerActions(repo: MaRepository, app: AppState, item: MediaItem): ActionSheet {
     val actions = if (item.mediaType == "podcast") listOf(
-        Action("Continue listening", R.drawable.ic_play_filled) { repo.playMedia(item.uri, "play") },
-        Action("Open episodes", R.drawable.ic_list_music) { app.open(DetailRef("podcast", item)) },
+        Action(R.string.action_continue_listening, R.drawable.ic_play_filled) { repo.playMedia(item.uri, "play") },
+        Action(R.string.action_open_episodes, R.drawable.ic_list_music) { app.open(DetailRef("podcast", item)) },
         favAction(repo, item),
     ) else listOf(
-        Action("Play now", R.drawable.ic_play_filled) { repo.playMedia(item.uri, "replace") },
-        Action("Shuffle", R.drawable.ic_shuffle) { repo.playMedia(item.uri, "replace", shuffle = true) },
-        Action("Play next", R.drawable.ic_list_plus) { repo.playMedia(item.uri, "next") },
-        Action("Add to queue", R.drawable.ic_list_end) { repo.playMedia(item.uri, "add") },
-        Action("Start radio", R.drawable.ic_radio) { repo.playMedia(item.uri, "replace", radio = true) },
+        Action(R.string.action_play_now, R.drawable.ic_play_filled) { repo.playMedia(item.uri, "replace") },
+        Action(R.string.action_shuffle, R.drawable.ic_shuffle) { repo.playMedia(item.uri, "replace", shuffle = true) },
+        Action(R.string.action_play_next, R.drawable.ic_list_plus) { repo.playMedia(item.uri, "next") },
+        Action(R.string.action_add_to_queue, R.drawable.ic_list_end) { repo.playMedia(item.uri, "add") },
+        Action(R.string.action_start_radio, R.drawable.ic_radio) { repo.playMedia(item.uri, "replace", radio = true) },
         favAction(repo, item),
     )
     return ActionSheet(item.name, cardSupporting(item).ifBlank { null }, img(repo.ma, item.bestImage(), 160), actions)

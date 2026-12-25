@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -55,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -79,7 +81,7 @@ enum class Tab { Now, Search, Library }
 data class DetailRef(val kind: String, val item: MediaItem)
 
 /** One action in a long-press / "more" sheet. */
-data class Action(val label: String, @param:DrawableRes val icon: Int, val run: () -> Unit)
+data class Action(@param:StringRes val label: Int, @param:DrawableRes val icon: Int, val run: () -> Unit)
 data class ActionSheet(val title: String, val subtitle: String?, val artUrl: String?, val actions: List<Action>)
 
 class AppState {
@@ -180,9 +182,9 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
                         when {
                             // a .local name often doesn't resolve or answer on a phone
                             s.status == MaClient.Status.Disconnected && Regex("^https?://[^/:]+\\.local(:|/|$)", RegexOption.IGNORE_CASE).containsMatchIn(s.serverUrl) ->
-                                "Can't reach the .local address. Try the server's IP address in Settings."
-                            s.status == MaClient.Status.Disconnected -> "Reconnecting to Music Assistant…"
-                            else -> "Connecting to Music Assistant…"
+                                stringResource(R.string.banner_local)
+                            s.status == MaClient.Status.Disconnected -> stringResource(R.string.banner_reconnecting)
+                            else -> stringResource(R.string.banner_connecting)
                         },
                         style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
@@ -191,7 +193,7 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
         }
         if (app.tab != Tab.Now && np.title != null) MiniPlayer(repo, np) { app.tab = Tab.Now }
         ShortNavigationBar {
-            listOf(Triple(Tab.Now, "Now playing", R.drawable.ic_disc_3), Triple(Tab.Search, "Search", R.drawable.ic_search), Triple(Tab.Library, "Library", R.drawable.ic_library))
+            listOf(Triple(Tab.Now, stringResource(R.string.tab_now), R.drawable.ic_disc_3), Triple(Tab.Search, stringResource(R.string.tab_search), R.drawable.ic_search), Triple(Tab.Library, stringResource(R.string.tab_library), R.drawable.ic_library))
                 .forEach { (t, label, icon) ->
                     ShortNavigationBarItem(
                         selected = app.tab == t,
@@ -236,7 +238,7 @@ private fun MiniPlayer(repo: MaRepository, np: NowPlaying, open: () -> Unit) {
                     Text(np.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { repo.playPause() }, modifier = Modifier.size(56.dp)) {
-                    AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) "Pause" else "Play", Modifier.size(28.dp))
+                    AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) stringResource(R.string.action_pause) else stringResource(R.string.action_play), Modifier.size(28.dp))
                 }
             }
             val frac = if (np.durationSec > 0) (np.elapsedSec / np.durationSec).toFloat().coerceIn(0f, 1f) else 0f
@@ -263,7 +265,7 @@ private fun ActionSheetView(sheet: ActionSheet, dismiss: () -> Unit) {
                     modifier = Modifier.clickable { dismiss(); a.run() },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     leadingContent = { AppIcon(a.icon, null) },
-                    headlineContent = { Text(a.label) },
+                    headlineContent = { Text(stringResource(a.label)) },
                 )
             }
         }
