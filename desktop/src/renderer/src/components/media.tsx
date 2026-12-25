@@ -83,7 +83,7 @@ export function TrackRow({
   const cols = [showIdx && '28px', showArt && '44px', 'minmax(0,1fr)', showAlbum && 'minmax(0,0.8fr)', '64px', '110px'].filter(Boolean).join(' ')
   return (
     <div
-      className={`row${current ? ' current' : ''}`}
+      className={`row${current ? ' current' : ''}${unavailable ? ' unavailable' : ''}`}
       style={{ opacity: unavailable ? 0.45 : 1, gridTemplateColumns: cols }}
       onDoubleClick={onPlay}
       onContextMenu={onMenu}

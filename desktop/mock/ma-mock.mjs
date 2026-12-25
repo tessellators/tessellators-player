@@ -13,10 +13,12 @@ const now = () => Date.now() / 1000
 const PALETTE = [
   [255, 94, 98], [255, 179, 71], [94, 224, 160], [80, 170, 255], [190, 120, 255], [255, 120, 200], [120, 230, 230], [240, 220, 90]
 ]
+// MOCK_COVER=#rrggbb: every cover in one colour, for scripts/contrast.mjs
+const FLAT = /^#[0-9a-f]{6}$/i.test(process.env.MOCK_COVER ?? '') ? [1, 3, 5].map((i) => parseInt(process.env.MOCK_COVER.slice(i, i + 2), 16)) : null
 const images = new Map() // proxy id -> [colorA, colorB, label]
 function img(key, i) {
   const id = hex(key)
-  images.set(id, [PALETTE[i % 8], PALETTE[(i + 3) % 8], key])
+  images.set(id, FLAT ? [FLAT, FLAT, key] : [PALETTE[i % 8], PALETTE[(i + 3) % 8], key])
   return { type: 'thumb', path: key, provider: 'mock', remotely_accessible: false, proxy_id: id }
 }
 

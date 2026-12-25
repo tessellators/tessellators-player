@@ -5,6 +5,7 @@ import { boot, go, ma, playback, useStore, type View } from './store'
 import { Art, useColorScheme } from './components/common'
 import { UpdateNotices, useOfferedUpdate } from './components/update'
 import { BrandMark } from './components/BrandMark'
+import { accentFor } from './contrast'
 import { useMacNowPlaying } from './macNowPlaying'
 import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
 import { NowPlayingView } from './views/NowPlayingView'
@@ -67,22 +68,6 @@ function lostText(probe: Probe, detail: string | null): string {
   return `Can't reach the server (${probe.code}). Retrying…`
 }
 
-const luminance = (rgb: number[]): number => {
-  const [r, g, b] = rgb.map((v) => {
-    const c = v / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-
-/** Scale an accent down until it has at least 3:1 contrast with the light background (#f4f3f8). */
-function darkenForLight(rgb: number[]): number[] {
-  const bg = 0.902 // relative luminance of #f4f3f8
-  let out = rgb
-  for (let i = 0; i < 20 && (bg + 0.05) / (luminance(out) + 0.05) < 3; i++) out = out.map((v) => Math.round(v * 0.9))
-  return out
-}
-
 export function App() {
   const config = useStore((s) => s.config)
   const accent = useStore((s) => s.accent)
@@ -117,18 +102,13 @@ export function App() {
     document.documentElement.dataset.theme = scheme
   }, [scheme])
 
-  // accent colour from the artwork; on the light theme pale accents are darkened until they hold
-  // 3:1 against the light background (WCAG AA for UI elements and large text)
+  // accent colour from the artwork, adjusted until text on it and text in it reach 4.5:1
   useEffect(() => {
-    const rgb = scheme === 'light' ? darkenForLight(accent) : accent
-    document.documentElement.style.setProperty('--accent-rgb', rgb.join(' '))
-    // dark text on light accents (yellow, mint), white on the rest
-    const [r, g, b] = rgb.map((v) => {
-      const c = v / 255
-      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-    })
-    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
-    document.documentElement.style.setProperty('--on-accent', lum > 0.4 ? '#14141c' : '#ffffff')
+    const a = accentFor(accent, scheme)
+    const style = document.documentElement.style
+    style.setProperty('--accent-rgb', a.fill.join(' '))
+    style.setProperty('--on-accent', `rgb(${a.on.join(' ')})`)
+    style.setProperty('--accent-text', `rgb(${a.text.join(' ')})`)
   }, [accent, scheme])
 
   // tray, taskbar buttons and window title follow the player

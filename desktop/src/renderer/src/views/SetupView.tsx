@@ -104,7 +104,7 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
           <li>
             <span>
               Open your Music Assistant profile page{' '}
-              <a href={profileUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <a href={profileUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                 (open it) <ExternalLink size={12} />
               </a>
               .

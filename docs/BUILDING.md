@@ -108,6 +108,8 @@ npm run test:ui      # once per fresh start of the demo server
 .\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
 ```
 
+`scripts/contrast.mjs` measures the contrast of the running desktop app against the demo server, in both themes and with six cover colours. Run it after `npm run build` when you change colours (it starts the demo server itself).
+
 Never commit tokens, keystores, `keystore.properties`, `local.properties` or `.env` files.
 
 ## Continuous integration
