@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.6.0-beta] - 2026-12-25
+
 ### Added
 - Android: Library can be sorted by name, recently added, recently played or most played, next to All, Local and Online as on desktop.
 
@@ -17,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 - Android: when the system or a connected device asks for a repeat mode, the app sets exactly that mode. Before, it went to the next one.
 - Android: the app stops its regular position refresh while nothing plays or while it is in the background, which saves battery.
+- Android: a queue, album or playlist with one track says "1 track", not "1 tracks".
 
 ## [0.5.0-beta] - 2026-12-25
 
