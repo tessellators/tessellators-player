@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.5.0-beta] - 2026-12-25
+
 ### Added
 - Settings ends with an About section: version, Check now, and links to the source code, release notes, privacy policy, licence and issue form. Desktop and Android.
 - Settings has "Delete all app data": it removes the token, the server address, recent searches and all settings, names them and asks first. Desktop and Android.
@@ -31,6 +33,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Android: the setup screen shows the current app mark.
 - Desktop: Forget token asks first, as on Android.
 - New [privacy policy](PRIVACY.md) in one place: what the app stores, what it sends and to whom, and how to delete it.
+
+### Fixed
+- Desktop: the cover's shadow no longer dims the title below it on Now Playing in the dark theme.
 
 ## [0.4.1-beta] - 2026-12-19
 
