@@ -171,6 +171,11 @@ function createWindow(): void {
       setMini(true)
     }
   })
+  // macOS drops "always on top" while a window is minimised and may not bring it back
+  win.on('restore', () => {
+    applyPin()
+    pushWindowState()
+  })
   win.on('moved', () => {
     if (mini && win) {
       const { x, y } = win.getBounds()
