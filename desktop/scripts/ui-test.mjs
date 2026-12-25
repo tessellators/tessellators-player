@@ -385,7 +385,14 @@ await step('mini player minimises like any window', async () => {
   await page.click('.mini-win button[title="Minimize"]')
   await page.waitForTimeout(500)
   if (!(await state()).minimized) throw new Error('mini window not minimised')
-  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.restore(); w.show() })
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows()[0]
+    w.restore()
+    w.show()
+    // Electron lowers a pinned window while it is minimised and raises it again when macOS reports it
+    // as restored. GitHub's Mac has no screen and never sends that event, so the test raises it.
+    if (process.platform === 'darwin') w.setAlwaysOnTop(true, 'floating')
+  })
   await page.waitForTimeout(400)
   const after = await state()
   if (after.minimized || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
