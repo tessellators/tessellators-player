@@ -360,6 +360,12 @@ await step('queue move down', async () => {
   const name2 = await rows.nth(curIdx + 2).locator('.row-title').textContent()
   if (name !== name2) throw new Error('item did not move')
 })
+await step('the app is called Tessellators Player', async () => {
+  const brand = (await page.textContent('.titlebar .brand'))?.trim()
+  if (brand !== 'Tessellators Player') throw new Error('title bar: ' + brand)
+  const title = await page.title()
+  if (!title.endsWith(' · Tessellators Player')) throw new Error('window title: ' + title)
+})
 await step('settings', async () => {
   await page.click('.rail-btn[aria-label="Settings"]')
   await page.waitForSelector('.settings')

@@ -17,6 +17,10 @@
   --glass-3: rgb(255 255 255 / 0.09);
   --danger: #ff6b7d;
   --ok: #5ee0a0;
+  /* the app mark, as in the icon */
+  --mark-top: #8b6cff;
+  --mark-bottom: #ff5fa2;
+  --mark-tip: #ffc94d;
   /* theme channels: foreground tints, page background, inset fields, menus */
   --fg-rgb: 255 255 255;
   --bg-rgb: 7 7 11;
@@ -51,6 +55,10 @@
   --glass-3: rgb(21 21 31 / 0.08);
   --danger: #c92a42;
   --ok: #17885a;
+  /* deeper tiles: 3:1 and more on light grounds */
+  --mark-top: #7450f0;
+  --mark-bottom: #e0357f;
+  --mark-tip: #e85d00;
   --fg-rgb: 21 21 31;
   --bg-rgb: 244 243 248;
   --sink-rgb: 255 255 255;

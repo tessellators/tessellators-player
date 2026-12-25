@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Prism Play, light theme: dark centre tile. Dark theme in drawable-night. 108dp canvas, 72dp safe zone. Source: desktop/build/icon.svg -->
+<!-- Prism Play, light theme: dark centre tile and deeper colours, so no tile washes out. Dark theme in drawable-night. 108dp canvas, 72dp safe zone. Source: desktop/build/icon.svg -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FF8B6CFF" android:strokeColor="#FF8B6CFF" android:strokeWidth="2.40" android:strokeLineJoin="round"
+    <path android:fillColor="#FF7450F0" android:strokeColor="#FF7450F0" android:strokeWidth="2.40" android:strokeLineJoin="round"
         android:pathData="M34.84,29.76 L34.84,50.64 L52.92,40.20 Z" />
-    <path android:fillColor="#FFFF5FA2" android:strokeColor="#FFFF5FA2" android:strokeWidth="2.40" android:strokeLineJoin="round"
+    <path android:fillColor="#FFE0357F" android:strokeColor="#FFE0357F" android:strokeWidth="2.40" android:strokeLineJoin="round"
         android:pathData="M34.84,57.36 L34.84,78.24 L52.92,67.80 Z" />
-    <path android:fillColor="#FFFFC94D" android:strokeColor="#FFFFC94D" android:strokeWidth="2.40" android:strokeLineJoin="round"
+    <path android:fillColor="#FFE85D00" android:strokeColor="#FFE85D00" android:strokeWidth="2.40" android:strokeLineJoin="round"
         android:pathData="M58.74,43.56 L58.74,64.44 L76.82,54.00 Z" />
     <path android:fillColor="#FF1D1830" android:strokeColor="#FF1D1830" android:strokeWidth="2.40" android:strokeLineJoin="round"
         android:pathData="M36.78,54.00 L54.86,64.44 L54.86,43.56 Z" />

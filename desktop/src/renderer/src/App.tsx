@@ -134,7 +134,7 @@ export function App() {
   // tray, taskbar buttons and window title follow the player
   useEffect(() => {
     window.desk.reportNowPlaying({ title: np.title, artist: np.artist, playing: np.playing, hasPlayer: !!np.player?.available })
-    document.title = np.title ? `${np.title}${np.artist ? ' · ' + np.artist : ''} — Tessellators` : 'Tessellators Player for Music Assistant'
+    document.title = np.title ? `${np.title}${np.artist ? ' · ' + np.artist : ''} · Tessellators Player` : 'Tessellators Player'
   }, [np.title, np.artist, np.playing, np.player?.available])
 
   // keyboard shortcuts
@@ -325,7 +325,7 @@ function TitleBar({ win }: { win: WindowState }) {
     <header className="titlebar" onDoubleClick={(e) => e.target === e.currentTarget && window.desk.toggleMaximize()}>
       <div className="brand">
         <BrandMark />
-        Tessellators
+        Tessellators Player
       </div>
       <div className="title-center">
         <PlayerPicker />
