@@ -1,5 +1,6 @@
 package io.github.tessellators.player.ma
 
+import io.github.tessellators.player.R
 import java.net.URI
 
 /**
@@ -12,20 +13,21 @@ object NetworkPolicy {
 
     sealed interface Verdict {
         data object Ok : Verdict
-        data class Rejected(val reason: String) : Verdict
+        data class Rejected(val reason: Msg) : Verdict
     }
+
+    /** The address is not acceptable; [reason] is written for the user. */
+    class AddressRejected(val reason: Msg) : IllegalArgumentException()
 
     fun check(url: String): Verdict {
         val uri = runCatching { URI(url.trim()) }.getOrNull()
-            ?: return Verdict.Rejected("That is not a valid address.")
+            ?: return Verdict.Rejected(Msg(R.string.address_invalid))
         val scheme = uri.scheme?.lowercase()
-        val host = uri.host ?: return Verdict.Rejected("The address needs a host name or IP address.")
+        val host = uri.host ?: return Verdict.Rejected(Msg(R.string.address_no_host))
         return when (scheme) {
             "https" -> Verdict.Ok
-            "http" -> if (isPrivateHost(host)) Verdict.Ok else Verdict.Rejected(
-                "Plain http is only allowed on your home network or a private VPN. Use https for $host."
-            )
-            else -> Verdict.Rejected("The address must start with http:// or https://")
+            "http" -> if (isPrivateHost(host)) Verdict.Ok else Verdict.Rejected(Msg(R.string.address_needs_https, host))
+            else -> Verdict.Rejected(Msg(R.string.address_scheme))
         }
     }
 

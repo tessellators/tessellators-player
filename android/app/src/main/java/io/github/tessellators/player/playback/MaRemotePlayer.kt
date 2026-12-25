@@ -1,5 +1,6 @@
 package io.github.tessellators.player.playback
 
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Looper
 import androidx.media3.common.DeviceInfo
@@ -10,6 +11,7 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import io.github.tessellators.player.R
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
 import io.github.tessellators.player.ma.NowPlaying
@@ -24,7 +26,7 @@ import io.github.tessellators.player.ma.NowPlaying
  * "previous" are always offered; jumping to either one is sent to MA as next/previous.
  */
 @UnstableApi
-class MaRemotePlayer(looper: Looper, private val repo: MaRepository) : SimpleBasePlayer(looper) {
+class MaRemotePlayer(looper: Looper, private val repo: MaRepository, private val res: Resources) : SimpleBasePlayer(looper) {
 
     private var snapshot: MaState = repo.state.value
 
@@ -84,9 +86,9 @@ class MaRemotePlayer(looper: Looper, private val repo: MaRepository) : SimpleBas
             .build()
         val next = np.queue?.nextItem
         val window = listOf(
-            placeholder("previous", "Previous"),
+            placeholder("previous", res.getString(R.string.action_previous)),
             current,
-            placeholder("next:${next?.queueItemId ?: ""}", next?.mediaItem?.name ?: next?.name ?: "Next"),
+            placeholder("next:${next?.queueItemId ?: ""}", next?.mediaItem?.name ?: next?.name ?: res.getString(R.string.action_next)),
         )
         return builder
             .setPlaylist(window)

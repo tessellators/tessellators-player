@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tessellators.player.BuildConfig
+import io.github.tessellators.player.R
+import io.github.tessellators.player.ma.Msg
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,7 +32,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.util.concurrent.TimeUnit
 
 private val Context.updatePrefs: DataStore<Preferences> by preferencesDataStore(name = "updates")
 
@@ -43,7 +45,7 @@ data class UpdateState(
     val checkedAt: Long? = null,
     /** newer than this build and not skipped */
     val offered: UpdateInfo? = null,
-    val error: String? = null,
+    val error: Msg? = null,
     val loaded: Boolean = false,
     /** "Later" on the card: hidden until the next start, the dot in Settings stays */
     val cardHidden: Boolean = false,
@@ -150,8 +152,8 @@ class Updates(private val context: Context) {
                         304 -> context.updatePrefs.edit { it[lastKey] = now }
                         // private repository or no release yet: nothing to report
                         404 -> context.updatePrefs.edit { it.remove(etagKey); it.remove(latestKey); it[lastKey] = now }
-                        403, 429 -> error("GitHub allows no more checks right now. Try again in an hour.")
-                        else -> error("GitHub has a problem. Try again later.")
+                        403, 429 -> throw CheckFailed(Msg(R.string.update_error_limit))
+                        else -> throw CheckFailed(Msg(R.string.update_error_github))
                     }
                 }
             }
@@ -162,10 +164,12 @@ class Updates(private val context: Context) {
         } catch (e: Exception) {
             settle()
             // automatic checks fail silently; a manual one says so in Settings
-            _state.update { it.copy(checking = false, checkedAt = now, error = if (!manual) null else e.message?.takeIf { it.startsWith("GitHub ") } ?: "GitHub doesn't answer. Check your internet connection.") }
+            _state.update { it.copy(checking = false, checkedAt = now, error = if (!manual) null else (e as? CheckFailed)?.reason ?: Msg(R.string.update_error_offline)) }
         }
         if (!manual) onForeground()
     }
+
+    private class CheckFailed(val reason: Msg) : Exception()
 
     private fun parse(r: JsonObject): UpdateInfo? {
         fun str(k: String) = r[k]?.jsonPrimitive?.contentOrNull

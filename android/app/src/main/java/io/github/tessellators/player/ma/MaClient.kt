@@ -1,5 +1,10 @@
 package io.github.tessellators.player.ma
 
+import io.github.tessellators.player.R
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.min
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -21,10 +26,6 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicInteger
-import kotlin.math.min
 
 /**
  * Music Assistant websocket client (MA 2.10, schema 65), the same protocol as the desktop app:
@@ -40,7 +41,7 @@ class MaClient(
     enum class Status { Connecting, Authenticating, Connected, AuthFailed, Disconnected, Stopped }
 
     interface Listener {
-        fun onStatus(status: Status, detail: String?)
+        fun onStatus(status: Status, detail: Msg?)
         fun onAuthenticated()
         fun onEvent(event: String, objectId: String?, data: JsonElement?)
     }
@@ -95,9 +96,9 @@ class MaClient(
         if (socket == null) open()
     }
 
-    private fun setStatus(s: Status, detail: String?) {
+    private fun setStatus(s: Status, detail: Msg?) {
         // status only: never log the token or any message content
-        android.util.Log.i("MaClient", "status $s${detail?.let { " ($it)" } ?: ""}")
+        android.util.Log.i("MaClient", "status $s")
         status = s
         listener.onStatus(s, detail)
     }
@@ -110,7 +111,7 @@ class MaClient(
         val request = try {
             Request.Builder().url(url).build()
         } catch (e: IllegalArgumentException) {
-            setStatus(Status.AuthFailed, "That server address is not valid.")
+            setStatus(Status.AuthFailed, Msg(R.string.connect_bad_address))
             stopped = true
             return
         }
@@ -128,14 +129,14 @@ class MaClient(
         if (stopped || status == Status.AuthFailed) return
         // Android refuses unencrypted traffic the network security config does not allow
         val detail = if (t?.message?.contains("CLEARTEXT", ignoreCase = true) == true)
-            "Android doesn't allow plain http to this address. Use https or an address in your home network." else null
+            Msg(R.string.connect_cleartext) else null
         if (detail != null) {
             stopped = true
             setStatus(Status.AuthFailed, detail)
             return
         }
         android.util.Log.w("MaClient", "connection lost: ${t?.javaClass?.simpleName}: ${t?.message}")
-        setStatus(Status.Disconnected, t?.message)
+        setStatus(Status.Disconnected, null)
         scheduleReconnect()
     }
 
@@ -190,7 +191,7 @@ class MaClient(
             val schema = msg["schema_version"]?.jsonPrimitive?.intOrNull ?: 0
             if (schema < 28) {
                 stopped = true
-                setStatus(Status.AuthFailed, "This Music Assistant is too old (needs 2.7 or newer).")
+                setStatus(Status.AuthFailed, Msg(R.string.connect_too_old))
                 socket?.close(1000, null)
                 return
             }
@@ -229,7 +230,7 @@ class MaClient(
             // 20 authentication required, 21 authentication failed, 23 invalid token
             if (e.code in setOf(20, 21, 23)) {
                 stopped = true
-                setStatus(Status.AuthFailed, "Music Assistant rejected the token. Create a new long-lived token and paste it again.")
+                setStatus(Status.AuthFailed, Msg(R.string.connect_rejected))
             }
             socket?.close(1000, null)
         } catch (e: Exception) {

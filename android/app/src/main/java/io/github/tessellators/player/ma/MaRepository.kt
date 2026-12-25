@@ -2,14 +2,15 @@ package io.github.tessellators.player.ma
 
 import android.app.ActivityManager
 import android.content.Context
-import io.github.tessellators.player.data.SecureTokenStore
+import io.github.tessellators.player.R
 import io.github.tessellators.player.data.AppThemeMode
+import io.github.tessellators.player.data.SecureTokenStore
 import io.github.tessellators.player.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +35,7 @@ import kotlinx.serialization.json.put
 /** Everything the UI and the media session need about Music Assistant, as observable state. */
 data class MaState(
     val status: MaClient.Status = MaClient.Status.Stopped,
-    val statusDetail: String? = null,
+    val statusDetail: Msg? = null,
     val hasToken: Boolean = false,
     val serverUrl: String = SettingsStore.DEFAULT_SERVER,
     val serverVersion: String? = null,
@@ -112,9 +113,9 @@ class MaRepository(private val context: Context) {
     private val _state = MutableStateFlow(MaState())
     val state: StateFlow<MaState> = _state.asStateFlow()
 
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
+    private val _messages = MutableSharedFlow<Msg>(extraBufferCapacity = 8)
     /** short notices for the UI ("Playing now on …", errors) */
-    val messages: SharedFlow<String> = _messages.asSharedFlow()
+    val messages: SharedFlow<Msg> = _messages.asSharedFlow()
 
     val ma: MaClient? get() = client
 
@@ -132,7 +133,7 @@ class MaRepository(private val context: Context) {
     suspend fun saveConnection(serverUrl: String, token: String) {
         val url = serverUrl.trim().trimEnd('/')
         when (val v = NetworkPolicy.check(url)) {
-            is NetworkPolicy.Verdict.Rejected -> throw IllegalArgumentException(v.reason)
+            is NetworkPolicy.Verdict.Rejected -> throw NetworkPolicy.AddressRejected(v.reason)
             NetworkPolicy.Verdict.Ok -> Unit
         }
         settings.setServerUrl(url)
@@ -163,11 +164,11 @@ class MaRepository(private val context: Context) {
         client?.stop()
         val token = tokens.load()
         if (token == null) {
-            _state.update { it.copy(hasToken = false, status = MaClient.Status.AuthFailed, statusDetail = "No token stored.") }
+            _state.update { it.copy(hasToken = false, status = MaClient.Status.AuthFailed, statusDetail = Msg(R.string.connect_no_token)) }
             return
         }
         val c = MaClient(_state.value.serverUrl, token, scope, object : MaClient.Listener {
-            override fun onStatus(status: MaClient.Status, detail: String?) {
+            override fun onStatus(status: MaClient.Status, detail: Msg?) {
                 val settled = status == MaClient.Status.Connected || status == MaClient.Status.AuthFailed
                 _state.update { it.copy(status = status, statusDetail = detail, verifying = it.verifying && !settled) }
             }
@@ -293,7 +294,7 @@ class MaRepository(private val context: Context) {
             }
             "media_item_added", "media_item_deleted" -> bumpLibrarySoon()
             "music_sync_completed" -> {
-                if (_state.value.syncing) _messages.tryEmit("Local music rescanned")
+                if (_state.value.syncing) _messages.tryEmit(Msg(R.string.notice_rescanned))
                 _state.update { it.copy(syncing = false) }
                 bumpLibrarySoon(200)
             }
@@ -587,7 +588,7 @@ class MaRepository(private val context: Context) {
 
     private fun notify(e: Exception) {
         android.util.Log.w("MaRepository", "command failed: ${e.javaClass.simpleName}: ${e.message}")
-        _messages.tryEmit(errorText(e))
+        _messages.tryEmit(Msg(errorText(e)))
     }
 
     private fun pid() = _state.value.selectedPlayerId
@@ -672,7 +673,7 @@ class MaRepository(private val context: Context) {
                     } ?: throw IllegalStateException("Not in your library")
                     c.call("music/favorites/remove_item", buildJsonObject { put("media_type", item.mediaType); put("library_item_id", libId) })
                 }
-                _messages.tryEmit(if (on) "Added to favourites" else "Removed from favourites")
+                _messages.tryEmit(Msg(if (on) R.string.notice_liked else R.string.notice_unliked))
             } catch (e: Exception) {
                 mark(!on)
                 notify(e)
@@ -683,7 +684,7 @@ class MaRepository(private val context: Context) {
     /** option: play | replace | next | add */
     fun playMedia(uri: String, option: String = "play", startItem: String? = null, shuffle: Boolean = false, radio: Boolean = false) {
         val s = _state.value
-        val p = s.selectedPlayer ?: run { _messages.tryEmit("Pick a player first."); return }
+        val p = s.selectedPlayer ?: run { _messages.tryEmit(Msg(R.string.notice_pick_player)); return }
         val queueId = s.selectedQueue?.queueId ?: p.playerId
         if (searchShown) rememberSearch()
         val args = buildJsonObject {
@@ -694,8 +695,8 @@ class MaRepository(private val context: Context) {
             if (shuffle) put("shuffle", true)
             if (radio) put("radio_mode", true)
         }
-        val text = when (option) { "next" -> "Plays next"; "add" -> "Added to queue"; else -> "Playing now" }
-        exec("player_queues/play_media", args) { _messages.tryEmit("$text on ${p.name}") }
+        val text = when (option) { "next" -> R.string.notice_plays_next; "add" -> R.string.notice_added; else -> R.string.notice_playing }
+        exec("player_queues/play_media", args) { _messages.tryEmit(Msg(text, p.name)) }
     }
 
     fun playIndex(queueItemId: String) {
@@ -730,7 +731,7 @@ class MaRepository(private val context: Context) {
         val name = s.players[targetId]?.name ?: return
         exec("player_queues/transfer", buildJsonObject { put("source_queue_id", q.queueId); put("target_queue_id", targetId) }) {
             selectPlayer(targetId)
-            _messages.tryEmit("Moved to $name")
+            _messages.tryEmit(Msg(R.string.notice_moved, name))
         }
     }
 
@@ -754,7 +755,7 @@ class MaRepository(private val context: Context) {
         scope.launch {
             try {
                 client?.call("music/sync", buildJsonObject { put("providers", buildJsonArray { ids.forEach { add(JsonPrimitive(it)) } }) })
-                _messages.tryEmit("Music Assistant is rescanning your local music")
+                _messages.tryEmit(Msg(R.string.notice_rescanning))
                 delay(15 * 60 * 1000L)
                 _state.update { it.copy(syncing = false) }
             } catch (e: Exception) {

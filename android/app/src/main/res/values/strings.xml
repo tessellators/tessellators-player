@@ -193,4 +193,41 @@
     <string name="library_no_favourites">No favourites in this view.</string>
     <string name="podcast_play_latest">Play latest</string>
     <string name="artist_popular">Popular</string>
+
+    <!-- Messages and errors -->
+    <string name="error_not_connected">Not connected to Music Assistant. The app reconnects by itself. Try again in a moment.</string>
+    <string name="error_timeout">Music Assistant took too long to answer. Try again.</string>
+    <string name="error_service_unavailable">This music service isn\'t available right now. Try again later.</string>
+    <string name="error_not_found">Music Assistant can\'t find this any more. Search for it again.</string>
+    <string name="error_service_refused">The music service refused access. Check its sign-in in Music Assistant.</string>
+    <string name="error_not_playable">This can\'t be played. Try another version of it.</string>
+    <string name="error_queue_empty">The queue is empty. Add some music first.</string>
+    <string name="error_not_possible">That isn\'t possible here. Try another player or music service.</string>
+    <string name="error_player_unavailable">This player isn\'t available. Turn it on or pick another one.</string>
+    <string name="error_player_command">The player didn\'t follow. Check that it is on, then try again.</string>
+    <string name="error_token">Music Assistant no longer accepts the token. Enter a new one in Settings.</string>
+    <string name="error_not_allowed">Your Music Assistant user isn\'t allowed to do this. Ask whoever runs the server.</string>
+    <string name="error_busy">Busy right now. Try again in a moment.</string>
+    <string name="error_other">That didn\'t work. Try again. If it keeps happening, Music Assistant\'s log says why.</string>
+    <string name="connect_bad_address">That server address is not valid.</string>
+    <string name="connect_cleartext">Android doesn\'t allow plain http to this address. Use https or an address in your home network.</string>
+    <string name="connect_too_old">This Music Assistant is too old (needs 2.7 or newer).</string>
+    <string name="connect_rejected">Music Assistant rejected the token. Create a new long-lived token and paste it again.</string>
+    <string name="address_invalid">That is not a valid address.</string>
+    <string name="address_no_host">The address needs a host name or IP address.</string>
+    <string name="address_scheme">The address must start with http:// or https://</string>
+    <string name="address_needs_https">Plain http is only allowed on your home network or a private VPN. Use https for %1$s.</string>
+    <string name="connect_no_token">No token stored.</string>
+    <string name="notice_rescanned">Local music rescanned</string>
+    <string name="notice_pick_player">Pick a player first.</string>
+    <string name="notice_rescanning">Music Assistant is rescanning your local music</string>
+    <string name="notice_liked">Added to favourites</string>
+    <string name="notice_unliked">Removed from favourites</string>
+    <string name="notice_plays_next">Plays next on %1$s</string>
+    <string name="notice_added">Added to queue on %1$s</string>
+    <string name="notice_playing">Playing now on %1$s</string>
+    <string name="notice_moved">Moved to %1$s</string>
+    <string name="update_error_limit">GitHub allows no more checks right now. Try again in an hour.</string>
+    <string name="update_error_github">GitHub has a problem. Try again later.</string>
+    <string name="update_error_offline">GitHub doesn\'t answer. Check your internet connection.</string>
 </resources>

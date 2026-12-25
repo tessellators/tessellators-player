@@ -66,6 +66,9 @@ import io.github.tessellators.player.data.discoverServers
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
+import io.github.tessellators.player.ma.Msg
+import io.github.tessellators.player.ma.NetworkPolicy
+import io.github.tessellators.player.ma.text
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.BrandMark
 import kotlinx.coroutines.launch
@@ -96,7 +99,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
     var url by remember { mutableStateOf(s.serverUrl) }
     var token by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Msg?>(null) }
     val co = rememberCoroutineScope()
     val uri = LocalUriHandler.current
     val c = MaterialTheme.colorScheme
@@ -112,7 +115,6 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
     val rejected = s.status == MaClient.Status.AuthFailed && s.hasToken
     val shownError = error ?: if (rejected) s.statusDetail else null
     val canConnect = !busy && (token.isNotBlank() || (s.hasToken && !rejected))
-    val notSaved = stringResource(R.string.error_token_not_saved)
     val connect = {
         if (canConnect) {
             error = null
@@ -124,7 +126,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
                 } catch (e: Exception) {
                     busy = false
                     // our own reasons (address rule) are plain; anything else comes from the phone's keystore
-                    error = if (e is IllegalArgumentException) e.message else notSaved
+                    error = if (e is NetworkPolicy.AddressRejected) e.reason else Msg(R.string.error_token_not_saved)
                 }
             }
         }
@@ -176,7 +178,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { connect() }),
             isError = shownError != null,
-            supportingText = shownError?.let { { Text(it) } },
+            supportingText = shownError?.let { { Text(it.text()) } },
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(24.dp))
