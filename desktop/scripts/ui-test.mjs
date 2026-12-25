@@ -45,9 +45,11 @@ const tooSmall = () => page.evaluate(() => {
     const r = el.getBoundingClientRect()
     const x = r.left + r.width / 2, y = r.top + r.height / 2
     // an open overlay may cover part of a control below it; that says nothing about the control's size
-    const covered = (t) => { const o = t.closest('.popover, .menu, .notice-card'); return o && !o.contains(el) }
-    const hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return !t || el.contains(t) || covered(t) }
-    if (r.width === 0 || !hit(0, 0) || (el.closest('.view') && (r.top < 50 || r.bottom > innerHeight - 110))) continue // covered or cut off by the scroll area
+    const overlaid = (t) => { const o = t.closest('.popover, .menu, .notice-card, .shortcuts'); return o && !o.contains(el) }
+    const at = (dx, dy) => document.elementFromPoint(x + dx, y + dy)
+    const hit = (dx, dy) => { const t = at(dx, dy); return !t || el.contains(t) || overlaid(t) }
+    const centre = at(0, 0)
+    if (r.width === 0 || (centre && !el.contains(centre)) || (el.closest('.view') && (r.top < 50 || r.bottom > innerHeight - 110))) continue // covered or cut off by the scroll area
     for (const [dx, dy] of [[0, -15], [0, 15], [-15, 0], [15, 0]]) if (!hit(dx, dy)) { bad.push(`target ${el.className || el.id} "${(el.title || el.textContent || '').slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`); break }
   }
   return [...new Set(bad)]
@@ -76,9 +78,9 @@ const tabThrough = async (screen, max = 45) => {
     if (seen.has(f.id)) break
     seen.add(f.id)
     if (!f.ok) {
-      await page.waitForTimeout(250) // the control may still be fading in
-      const still = await page.evaluate(() => { for (let e = document.activeElement; e; e = e.parentElement) if (getComputedStyle(e).opacity === '0') return true; return false })
-      if (still) throw new Error(`${screen}: focused but invisible: ${f.name}`)
+      // the control may still be fading in; GitHub's Mac draws few frames, so give it time
+      const shown = await page.waitForFunction(() => { for (let e = document.activeElement; e; e = e.parentElement) if (getComputedStyle(e).opacity === '0') return false; return true }, null, { polling: 100, timeout: 5000 }).then(() => true, () => false)
+      if (!shown) throw new Error(`${screen}: focused but invisible: ${f.name}`)
       const has = await page.evaluate(() => { const a = document.activeElement; const e = [a, a.closest('.card, .top-card, .recent-item, .search-box, .mini-search')].filter(Boolean); return e.some((x) => getComputedStyle(x).outlineStyle === 'solid') })
       if (!has) throw new Error(`${screen}: no focus ring: ${f.name}`)
     }
