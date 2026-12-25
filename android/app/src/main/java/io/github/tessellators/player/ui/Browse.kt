@@ -1,5 +1,6 @@
 package io.github.tessellators.player.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,27 +26,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.History
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -55,13 +38,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SecondaryScrollableTabRow
@@ -71,6 +52,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -91,13 +73,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tessellators.player.R
 import io.github.tessellators.player.ma.MaClient
-import io.github.tessellators.player.ui.Tab as AppTab
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.RecommendationRow
 import io.github.tessellators.player.ma.SearchRank
 import io.github.tessellators.player.ma.refArgs
+import io.github.tessellators.player.ui.Tab as AppTab
+import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.ui.components.EmptyState
 import io.github.tessellators.player.ui.components.MediaCard
@@ -134,35 +118,35 @@ fun episodeProgress(e: MediaItem): Float? {
 
 fun favAction(repo: MaRepository, item: MediaItem): Action {
     val on = repo.state.value.isFav(item)
-    return Action(if (on) "Remove from favourites" else "Add to favourites", if (on) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder) { repo.toggleFavorite(item) }
+    return Action(if (on) "Remove from favourites" else "Add to favourites", if (on) R.drawable.ic_heart_filled else R.drawable.ic_heart) { repo.toggleFavorite(item) }
 }
 
 fun trackActions(repo: MaRepository, app: AppState, t: MediaItem): ActionSheet {
     val actions = mutableListOf(
-        Action("Play now", Icons.Rounded.PlayArrow) { repo.playMedia(t.uri, "play") },
-        Action("Play next", Icons.Rounded.PlaylistPlay) { repo.playMedia(t.uri, "next") },
-        Action("Add to queue", Icons.AutoMirrored.Rounded.PlaylistAdd) { repo.playMedia(t.uri, "add") },
+        Action("Play now", R.drawable.ic_play_filled) { repo.playMedia(t.uri, "play") },
+        Action("Play next", R.drawable.ic_list_plus) { repo.playMedia(t.uri, "next") },
+        Action("Add to queue", R.drawable.ic_list_end) { repo.playMedia(t.uri, "add") },
     )
     if (t.mediaType == "track") {
-        actions += Action("Start radio", Icons.Rounded.Radio) { repo.playMedia(t.uri, "replace", radio = true) }
+        actions += Action("Start radio", R.drawable.ic_radio) { repo.playMedia(t.uri, "replace", radio = true) }
         actions += favAction(repo, t)
-        t.album?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to album", Icons.Rounded.Album) { app.open(DetailRef("album", a)) } }
-        t.artists.firstOrNull()?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to artist", Icons.Rounded.Person) { app.open(DetailRef("artist", a)) } }
+        t.album?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to album", R.drawable.ic_disc_3) { app.open(DetailRef("album", a)) } }
+        t.artists.firstOrNull()?.takeIf { it.uri.isNotBlank() }?.let { a -> actions += Action("Go to artist", R.drawable.ic_mic_vocal) { app.open(DetailRef("artist", a)) } }
     }
     return ActionSheet(t.name, t.artistLine().ifBlank { null }, img(repo.ma, t.bestImage(), 160), actions)
 }
 
 fun containerActions(repo: MaRepository, app: AppState, item: MediaItem): ActionSheet {
     val actions = if (item.mediaType == "podcast") listOf(
-        Action("Continue listening", Icons.Rounded.PlayArrow) { repo.playMedia(item.uri, "play") },
-        Action("Open episodes", Icons.Rounded.PlaylistPlay) { app.open(DetailRef("podcast", item)) },
+        Action("Continue listening", R.drawable.ic_play_filled) { repo.playMedia(item.uri, "play") },
+        Action("Open episodes", R.drawable.ic_list_music) { app.open(DetailRef("podcast", item)) },
         favAction(repo, item),
     ) else listOf(
-        Action("Play", Icons.Rounded.PlayArrow) { repo.playMedia(item.uri, "replace") },
-        Action("Shuffle", Icons.Rounded.Shuffle) { repo.playMedia(item.uri, "replace", shuffle = true) },
-        Action("Play next", Icons.Rounded.PlaylistPlay) { repo.playMedia(item.uri, "next") },
-        Action("Add to queue", Icons.AutoMirrored.Rounded.PlaylistAdd) { repo.playMedia(item.uri, "add") },
-        Action("Start radio", Icons.Rounded.Radio) { repo.playMedia(item.uri, "replace", radio = true) },
+        Action("Play", R.drawable.ic_play_filled) { repo.playMedia(item.uri, "replace") },
+        Action("Shuffle", R.drawable.ic_shuffle) { repo.playMedia(item.uri, "replace", shuffle = true) },
+        Action("Play next", R.drawable.ic_list_plus) { repo.playMedia(item.uri, "next") },
+        Action("Add to queue", R.drawable.ic_list_end) { repo.playMedia(item.uri, "add") },
+        Action("Start radio", R.drawable.ic_radio) { repo.playMedia(item.uri, "replace", radio = true) },
         favAction(repo, item),
     )
     return ActionSheet(item.name, cardSupporting(item).ifBlank { null }, img(repo.ma, item.bestImage(), 160), actions)
@@ -280,8 +264,8 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
             SearchBarDefaults.InputField(
                 state = field, onSearch = { repo.rememberSearch() }, expanded = false, onExpandedChange = {},
                 placeholder = { Text("Search music and podcasts") },
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                trailingIcon = if (field.text.isNotEmpty()) { { IconButton(onClick = { field.clearText() }) { Icon(Icons.Rounded.Close, "Clear") } } } else null,
+                leadingIcon = { AppIcon(R.drawable.ic_search, null) },
+                trailingIcon = if (field.text.isNotEmpty()) { { IconButton(onClick = { field.clearText() }) { AppIcon(R.drawable.ic_x, "Clear") } } } else null,
             )
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -305,9 +289,9 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                     items(st.recentSearches, span = { GridItemSpan(maxLineSpan) }) { q ->
                         ListItem(
                             headlineContent = { Text(q, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingContent = { Icon(Icons.Rounded.History, null) },
+                            leadingContent = { AppIcon(R.drawable.ic_history, null) },
                             trailingContent = {
-                                IconButton(onClick = { repo.saveRecent(st.recentSearches - q) }) { Icon(Icons.Rounded.Close, "Remove $q") }
+                                IconButton(onClick = { repo.saveRecent(st.recentSearches - q) }) { AppIcon(R.drawable.ic_x, "Remove $q") }
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { field.setTextAndPlaceCursorAtEnd(q) },
@@ -427,18 +411,18 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
             actions = {
                 // favourites filter the whole library, so the switch lives in the app bar
                 if (tab != "podcasts" && !forYou) IconToggleButton(checked = fav, onCheckedChange = { fav = it }) {
-                    Icon(if (fav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (fav) "Showing favourites only" else "Show favourites only")
+                    AppIcon(if (fav) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (fav) "Showing favourites only" else "Show favourites only")
                 }
                 IconButton(onClick = { menu = true }) {
-                    BadgedBox(badge = { if (app.updateDot) Badge() }) { Icon(Icons.Rounded.MoreVert, if (app.updateDot) "More, update available" else "More") }
+                    BadgedBox(badge = { if (app.updateDot) Badge() }) { AppIcon(R.drawable.ic_ellipsis_vertical, if (app.updateDot) "More, update available" else "More") }
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     if (s.localProviderIds.isNotEmpty()) DropdownMenuItem(
                         text = { Text(if (s.syncing) "Rescanning local music…" else "Rescan local music") },
-                        leadingIcon = { Icon(Icons.Rounded.Refresh, null) }, enabled = !s.syncing,
+                        leadingIcon = { AppIcon(R.drawable.ic_refresh_cw, null) }, enabled = !s.syncing,
                         onClick = { menu = false; repo.rescanLocal() },
                     )
-                    DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { BadgedBox(badge = { if (app.updateDot) Badge() }) { Icon(Icons.Rounded.Settings, null) } }, onClick = { menu = false; app.settings = true })
+                    DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { BadgedBox(badge = { if (app.updateDot) Badge() }) { AppIcon(R.drawable.ic_settings, null) } }, onClick = { menu = false; app.settings = true })
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
@@ -549,8 +533,8 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = {},
-            navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
-            actions = { IconButton(onClick = { app.sheet = containerActions(repo, app, full) }) { Icon(Icons.Rounded.MoreVert, "More") } },
+            navigationIcon = { IconButton(onClick = back) { AppIcon(R.drawable.ic_arrow_left, "Back") } },
+            actions = { IconButton(onClick = { app.sheet = containerActions(repo, app, full) }) { AppIcon(R.drawable.ic_ellipsis_vertical, "More") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
         LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = 10.dp), modifier = Modifier.fillMaxSize()) {
@@ -571,15 +555,15 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (ref.kind == "podcast") {
                             Button(onClick = { repo.playMedia(full.uri, "play") }, modifier = Modifier.weight(1f).height(56.dp)) {
-                                Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text("Continue")
+                                AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); Text("Continue")
                             }
                             FilledTonalButton(onClick = { list.firstOrNull()?.let { repo.playMedia(it.uri, "play") } }, enabled = list.isNotEmpty(), modifier = Modifier.weight(1f).height(56.dp)) { Text("Play latest") }
                         } else {
                             Button(onClick = { repo.playMedia(full.uri, "replace") }, modifier = Modifier.weight(1f).height(56.dp)) {
-                                Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(8.dp)); Text("Play")
+                                AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); Text("Play")
                             }
                             FilledTonalButton(onClick = { repo.playMedia(full.uri, "replace", shuffle = true) }, modifier = Modifier.weight(1f).height(56.dp)) {
-                                Icon(Icons.Rounded.Shuffle, null); Spacer(Modifier.width(8.dp)); Text("Shuffle")
+                                AppIcon(R.drawable.ic_shuffle, null); Spacer(Modifier.width(8.dp)); Text("Shuffle")
                             }
                         }
                     }

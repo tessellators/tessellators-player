@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,8 +21,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import io.github.tessellators.player.BuildConfigInfo
+import io.github.tessellators.player.R
 import io.github.tessellators.player.data.UpdateState
 import io.github.tessellators.player.data.Updates
+import io.github.tessellators.player.ui.components.AppIcon
 import java.text.DateFormat
 import java.util.Date
 
@@ -73,7 +72,7 @@ fun UpdateSettings(updates: Updates, u: UpdateState) {
     val tc = ListItemDefaults.colors(containerColor = Color.Transparent)
     ListItem(
         colors = tc,
-        leadingContent = { Icon(Icons.Rounded.SystemUpdate, null) },
+        leadingContent = { AppIcon(R.drawable.ic_download, null) },
         headlineContent = { Text("Check for updates automatically") },
         supportingContent = { Text("Once a day, asks GitHub only. Nothing about your server or music is sent.") },
         trailingContent = { Switch(checked = u.mode == "on", onCheckedChange = { updates.setMode(it) }) },

@@ -11,7 +11,7 @@ function favItem(item: MediaItem): MenuItem {
 
 export function trackMenu(t: Track, ctx?: { container?: MediaItem }): MenuItem[] {
   const items: MenuItem[] = [
-    { label: 'Play now', icon: <Play size={15} />, onClick: () => void playMedia(t.uri, 'play') },
+    { label: 'Play now', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(t.uri, 'play') },
     { label: 'Play next', icon: <ListPlus size={15} />, onClick: () => void playMedia(t.uri, 'next') },
     { label: 'Add to queue', icon: <ListEnd size={15} />, onClick: () => void playMedia(t.uri, 'add') },
     { label: 'Start radio from this track', icon: <Radio size={15} />, onClick: () => void playMedia(t.uri, 'replace', { radio_mode: true }), divider: true },
@@ -31,13 +31,13 @@ export function trackMenu(t: Track, ctx?: { container?: MediaItem }): MenuItem[]
 export function containerMenu(item: MediaItem): MenuItem[] {
   if (item.media_type === 'podcast') {
     return [
-      { label: 'Continue listening', icon: <Play size={15} />, onClick: () => void playMedia(item.uri, 'play') },
+      { label: 'Continue listening', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(item.uri, 'play') },
       { label: 'Open episodes', icon: <ListEnd size={15} />, onClick: () => openDetail({ kind: 'podcast', item }) },
       { ...favItem(item), divider: true }
     ]
   }
   return [
-    { label: 'Play now', icon: <Play size={15} />, onClick: () => void playMedia(item.uri, 'replace') },
+    { label: 'Play now', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(item.uri, 'replace') },
     { label: 'Play next', icon: <ListPlus size={15} />, onClick: () => void playMedia(item.uri, 'next') },
     { label: 'Add to queue', icon: <ListEnd size={15} />, onClick: () => void playMedia(item.uri, 'add') },
     { label: 'Start radio', icon: <Radio size={15} />, onClick: () => void playMedia(item.uri, 'replace', { radio_mode: true }), divider: true },
@@ -48,7 +48,7 @@ export function containerMenu(item: MediaItem): MenuItem[] {
 /** The menu for whatever a mixed row holds. */
 export function itemMenu(item: MediaItem): MenuItem[] {
   if (item.media_type === 'track') return trackMenu(item as Track)
-  if (item.media_type === 'radio') return [{ label: 'Play now', icon: <Play size={15} />, onClick: () => void playMedia(item.uri, 'play') }, favItem(item)]
+  if (item.media_type === 'radio') return [{ label: 'Play now', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(item.uri, 'play') }, favItem(item)]
   return containerMenu(item)
 }
 

@@ -1,5 +1,6 @@
 package io.github.tessellators.player.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -18,19 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Podcasts
-import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,16 +35,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import io.github.tessellators.player.R
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.MediaItemImage
@@ -77,14 +72,20 @@ fun MediaItem.releaseDate(): String? = metadata?.releaseDate?.let {
     runCatching { OffsetDateTime.parse(it).toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrNull()
 }
 
+/** One of the app's own icons (`res/drawable/ic_*`, written by `android/scripts/icons.mjs`). */
+@Composable
+fun AppIcon(@DrawableRes id: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) =
+    Icon(painterResource(id), contentDescription, modifier, tint)
+
 fun img(ma: MaClient?, i: MediaItemImage?, size: Int) = ma?.imageUrl(i, size)
 
-private fun kindIcon(kind: String?): ImageVector = when (kind) {
-    "artist" -> Icons.Rounded.Person
-    "album" -> Icons.Rounded.Album
-    "playlist" -> Icons.Rounded.QueueMusic
-    "podcast", "podcast_episode" -> Icons.Rounded.Podcasts
-    else -> Icons.Rounded.MusicNote
+@DrawableRes
+private fun kindIcon(kind: String?): Int = when (kind) {
+    "artist" -> R.drawable.ic_mic_vocal
+    "album" -> R.drawable.ic_disc_3
+    "playlist" -> R.drawable.ic_list_music
+    "podcast", "podcast_episode" -> R.drawable.ic_podcast
+    else -> R.drawable.ic_music_2
 }
 
 /** Cover art; a tonal tile with the item's icon while it loads or when there is none. */
@@ -93,7 +94,7 @@ fun Artwork(url: String?, modifier: Modifier = Modifier, shape: Shape = RoundedC
     val tile = MaterialTheme.colorScheme.surfaceContainerHighest
     Box(modifier.clip(shape).background(tile)) {
         val placeholder = @Composable {
-            Icon(kindIcon(kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.Center).size(24.dp))
+            AppIcon(kindIcon(kind), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.Center).size(24.dp))
         }
         if (url == null) placeholder()
         else SubcomposeAsyncImage(
@@ -162,7 +163,7 @@ fun TrackListItem(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (played) {
-                            Icon(Icons.Rounded.Check, "Played", Modifier.size(14.dp), tint = c.primary)
+                            AppIcon(R.drawable.ic_check, "Played", Modifier.size(14.dp), tint = c.primary)
                             Spacer(Modifier.width(4.dp))
                         }
                         Text(listOfNotNull(supporting.ifBlank { null }, trailing).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -174,7 +175,7 @@ fun TrackListItem(
                 }
             }
         },
-        trailingContent = { IconButton(onClick = onMore) { Icon(Icons.Rounded.MoreVert, "More actions") } },
+        trailingContent = { IconButton(onClick = onMore) { AppIcon(R.drawable.ic_ellipsis_vertical, "More actions") } },
     )
 }
 
@@ -208,7 +209,7 @@ fun MediaCard(title: String, supporting: String, artUrl: String?, kind: String, 
             IconButton(onClick = onMore, modifier = Modifier.align(Alignment.TopEnd).layout { m, _ ->
                 val p = m.measure(Constraints.fixed(48.dp.roundToPx(), 48.dp.roundToPx()))
                 layout(p.width, 20.dp.roundToPx()) { p.place(12.dp.roundToPx(), -14.dp.roundToPx()) }
-            }) { Icon(Icons.Rounded.MoreVert, "More for $title", Modifier.size(20.dp)) }
+            }) { AppIcon(R.drawable.ic_ellipsis_vertical, "More for $title", Modifier.size(20.dp)) }
         }
     }
 }
