@@ -82,7 +82,8 @@ data class DetailRef(val kind: String, val item: MediaItem)
 
 /** One action in a long-press / "more" sheet. */
 data class Action(@param:StringRes val label: Int, @param:DrawableRes val icon: Int, val run: () -> Unit)
-data class ActionSheet(val title: String, val subtitle: String?, val artUrl: String?, val actions: List<Action>)
+/** [kind] names the type of item where it has no line of its own. */
+data class ActionSheet(val title: String, val subtitle: String?, val artUrl: String?, val actions: List<Action>, @param:StringRes val kind: Int? = null)
 
 class AppState {
     var tab by mutableStateOf(Tab.Now)
@@ -257,7 +258,7 @@ private fun ActionSheetView(sheet: ActionSheet, dismiss: () -> Unit) {
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             leadingContent = { Artwork(sheet.artUrl, Modifier.size(56.dp), RoundedCornerShape(8.dp)) },
             headlineContent = { Text(sheet.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            supportingContent = sheet.subtitle?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+            supportingContent = (sheet.subtitle ?: sheet.kind?.let { stringResource(it) })?.let { { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
         )
         LazyColumn(Modifier.padding(bottom = 16.dp)) {
             items(sheet.actions) { a ->
