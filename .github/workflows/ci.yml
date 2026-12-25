@@ -8,50 +8,87 @@ on:
 permissions:
   contents: read
 
+# a new push to a pull request cancels its outdated run; runs on main always finish
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mac: ${{ steps.files.outputs.mac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+      - name: Does the Mac have anything to test?
+        id: files
+        run: |
+          # a pull request is checked out as its merge commit: the first parent is main
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -qE '^(desktop/|\.github/workflows/ci\.yml$)'; then mac=true; else mac=false; fi
+          echo "mac=$mac" | tee -a "$GITHUB_OUTPUT"
+
   desktop:
     name: Desktop (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+    needs: changes
+    timeout-minutes: 20
     # The check keeps its name "Desktop (macos-latest)" (required on main), but runs on GitHub's
     # Intel Mac with macOS 26: the other Mac runners are often out of capacity and cancel the job.
-    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-26-intel' || matrix.os }}
+    # Without desktop changes it runs on Linux and skips every step, so the required check still reports.
+    runs-on: ${{ matrix.os != 'macos-latest' && matrix.os || needs.changes.outputs.mac == 'true' && 'macos-26-intel' || 'ubuntu-latest' }}
+    env:
+      RUN: ${{ matrix.os != 'macos-latest' || needs.changes.outputs.mac == 'true' }}
     defaults:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - if: env.RUN == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - if: env.RUN == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: desktop/package-lock.json
-      - run: npm ci
-      - name: Dependency scan (fails on high findings in shipped packages)
+      - if: env.RUN == 'true'
+        run: npm ci
+      - if: env.RUN == 'true'
+        name: Dependency scan (fails on high findings in shipped packages)
         run: node scripts/audit-shipped.mjs
-      - run: npm run test:unit
-      - run: npm run build
-      - name: Size budget (renderer)
+      - if: env.RUN == 'true'
+        run: npm run test:unit
+      - if: env.RUN == 'true'
+        run: npm run build
+      - if: env.RUN == 'true'
+        name: Size budget (renderer)
         run: npm run size -- renderer
-      - name: UI test against the demo server
+      - if: env.RUN == 'true'
+        name: UI test against the demo server
         shell: bash
         run: |
           npm run mock > mock.log 2>&1 &
           for i in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:8099 && break; sleep 1; done
           npm run test:ui
-      - name: UI test screenshots
-        if: always()
+      - if: always() && env.RUN == 'true'
+        name: UI test screenshots
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: ui-shots-${{ matrix.os }}
           path: desktop/.uitest/shots
           if-no-files-found: ignore
+          retention-days: 7
 
   android:
     name: Android
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: android
@@ -69,6 +106,9 @@ jobs:
           "$sdk" --install "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
       - name: Build, test and lint (debug, unsigned)
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+      # the build users get: minified, here without a signing key
+      - name: Minified release build and size budget
+        run: ./gradlew :app:assembleRelease --stacktrace && node ../desktop/scripts/check-size.mjs installers app/build/outputs/apk/release
       - name: Dependency scan (fails on high findings)
         run: |
           ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/deps.txt"

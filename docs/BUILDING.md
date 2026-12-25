@@ -28,7 +28,7 @@ Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` (or a beta `vX.Y
 
 ### Size budgets
 
-`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 110 MB, Android release APK 10 MB. CI checks the renderer on every push; the release workflow checks the installers. The renderer writes React components and builds them with Preact (`preact/compat`, aliased in `electron.vite.config.ts`), which keeps it near 130 kB instead of 330 kB with React DOM. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
+`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 110 MB, Android release APK 10 MB. CI checks the renderer and the APK on every push; the release workflow checks the installers. The renderer writes React components and builds them with Preact (`preact/compat`, aliased in `electron.vite.config.ts`), which keeps it near 130 kB instead of 330 kB with React DOM. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
 
 ## Android
 
@@ -114,7 +114,7 @@ Never commit tokens, keystores, `keystore.properties`, `local.properties` or `.e
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` type-checks, builds and tests the desktop app on Windows and macOS, and builds, tests and lints the Android debug app, on every push to `main` and every pull request.
+`.github/workflows/ci.yml` type-checks, builds and tests the desktop app on Windows and macOS, and builds, tests and lints the Android app, on every push to `main` and every pull request. It also builds the minified Android release and checks its size. A pull request without changes in `desktop/` skips the macOS tests; its check still reports. A new push cancels the outdated run of the same pull request. Every job has a time limit, and build files are kept for 7 days.
 
 It also scans the dependencies and fails on high or critical findings in the packages that the apps ship. Findings in build tools are only listed. To run the scans yourself:
 
