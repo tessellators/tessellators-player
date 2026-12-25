@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Desktop: the update check stops a download that is larger than 256 kB while it runs, not after it.
 - Every change is checked for known weaknesses in the libraries the apps ship. A serious one stops the build.
 
+### Accessibility
+- Desktop: text reaches a contrast of at least 4.5:1, icons, field outlines and focus rings 3:1, in both themes and with any cover colour. The accent colour from the cover is adjusted by measured contrast.
+- Desktop: error messages and the sort menu are readable in the light theme.
+
 ### Changed
 - The app is called Tessellators Player everywhere: under the icon on the phone, in the desktop title bar, the window title and the tray.
 - The app mark uses deeper colours on light backgrounds, so the yellow tile no longer washes out: in the desktop title bar and setup, and in the Android icon.

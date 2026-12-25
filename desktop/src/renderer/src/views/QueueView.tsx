@@ -91,6 +91,7 @@ export function QueueView() {
           const cls = [
             'row',
             isCur ? 'current' : '',
+            curPos >= 0 && pos < curPos ? 'played' : '',
             dragId === qi.queue_item_id ? 'dragging' : '',
             drop?.id === qi.queue_item_id ? (drop.below ? 'drop-below' : 'drop-above') : ''
           ].join(' ')
@@ -98,7 +99,7 @@ export function QueueView() {
             <div
               key={qi.queue_item_id}
               className={cls}
-              style={{ gridTemplateColumns: '28px 44px minmax(0,1fr) minmax(0,0.8fr) 64px 140px', opacity: curPos >= 0 && pos < curPos ? 0.5 : 1 }}
+              style={{ gridTemplateColumns: '28px 44px minmax(0,1fr) minmax(0,0.8fr) 64px 140px' }}
               draggable={can}
               onDragStart={(e) => {
                 setDragId(qi.queue_item_id)
@@ -131,7 +132,7 @@ export function QueueView() {
                 ])
               }
             >
-              <div className="row-idx">{isCur ? <Eq playing={playing} /> : can ? <GripVertical size={14} style={{ opacity: 0.4, cursor: 'grab' }} /> : (qi.index ?? pos) + 1}</div>
+              <div className="row-idx">{isCur ? <Eq playing={playing} /> : can ? <GripVertical size={14} style={{ cursor: 'grab' }} /> : (qi.index ?? pos) + 1}</div>
               <div style={{ width: 44 }}>
                 <Art image={pickImage(qi)} size={80} />
               </div>

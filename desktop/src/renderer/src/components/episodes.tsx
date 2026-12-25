@@ -53,7 +53,7 @@ export function EpisodeRow({
         </div>
       )}
       <div className="row-main">
-        <div className="row-title" title={e.name} style={{ opacity: e.fully_played ? 0.55 : 1 }}>
+        <div className="row-title" title={e.name} style={{ color: e.fully_played ? 'var(--text-3)' : undefined }}>
           {current && (
             <span style={{ marginRight: 8 }}>
               <Eq playing />
