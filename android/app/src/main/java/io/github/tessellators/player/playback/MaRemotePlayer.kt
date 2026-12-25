@@ -156,9 +156,16 @@ class MaRemotePlayer(looper: Looper, private val repo: MaRepository) : SimpleBas
     }
 
     override fun handleSetRepeatMode(repeatMode: Int): ListenableFuture<*> {
-        repo.cycleRepeat()
+        repo.setRepeat(maRepeatMode(repeatMode))
         return done
     }
 
     override fun handleRelease(): ListenableFuture<*> = done
+}
+
+/** Media3's repeat mode in Music Assistant's words. */
+internal fun maRepeatMode(mode: Int): String = when (mode) {
+    Player.REPEAT_MODE_ONE -> "one"
+    Player.REPEAT_MODE_ALL -> "all"
+    else -> "off"
 }

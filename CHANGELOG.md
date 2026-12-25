@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- Android: when the system or a connected device asks for a repeat mode, the app sets exactly that mode. Before, it went to the next one.
+- Android: the app stops its regular position refresh while nothing plays or while it is in the background, which saves battery.
+
 ## [0.5.0-beta] - 2026-12-25
 
 ### Added

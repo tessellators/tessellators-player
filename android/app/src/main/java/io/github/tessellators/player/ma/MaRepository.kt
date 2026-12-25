@@ -638,8 +638,13 @@ class MaRepository(private val context: Context) {
     fun cycleRepeat() {
         val q = _state.value.selectedQueue ?: return
         val order = listOf("off", "all", "one")
-        val next = order[(order.indexOf(q.repeatMode).coerceAtLeast(0) + 1) % order.size]
-        optimistic(queuePatch = mapOf("repeatMode" to next), command = "player_queues/repeat", args = buildJsonObject { put("queue_id", q.queueId); put("repeat_mode", next) })
+        setRepeat(order[(order.indexOf(q.repeatMode).coerceAtLeast(0) + 1) % order.size])
+    }
+
+    /** [mode] is one of MA's repeat modes: off, one or all. */
+    fun setRepeat(mode: String) {
+        val q = _state.value.selectedQueue ?: return
+        optimistic(queuePatch = mapOf("repeatMode" to mode), command = "player_queues/repeat", args = buildJsonObject { put("queue_id", q.queueId); put("repeat_mode", mode) })
     }
 
     /** MA's autoplay ("don't stop the music"): adds similar tracks when the queue runs out. */
