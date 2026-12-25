@@ -224,12 +224,12 @@ private fun BrowseHost(repo: MaRepository, app: AppState, tab: Tab, root: @Compo
 private fun MiniPlayer(repo: MaRepository, np: NowPlaying, open: () -> Unit) {
     val c = MaterialTheme.colorScheme
     Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = open),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clip(RoundedCornerShape(24.dp)).clickable(onClick = open),
         color = c.surfaceContainerHigh,
     ) {
         Column {
             Row(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(np.imageUrl?.replace(Regex("size=\\d+"), "size=160"), Modifier.size(48.dp), RoundedCornerShape(10.dp))
+                Artwork(np.imageUrl?.replace(Regex("size=\\d+"), "size=160"), Modifier.size(48.dp), RoundedCornerShape(16.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(np.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)

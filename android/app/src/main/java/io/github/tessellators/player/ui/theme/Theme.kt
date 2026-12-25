@@ -67,7 +67,6 @@ fun AppTheme(seedArgb: Int, dark: Boolean, content: @Composable () -> Unit) {
         isDark = dark,
         style = PaletteStyle.Content,
         typography = AppTypography,
-        animate = true,
         content = content,
     )
 }

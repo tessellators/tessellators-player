@@ -20,4 +20,6 @@ Icons: Lucide outlines with a line width of 1.75 on both platforms. Filled icons
 
 Words: labels are written like sentences, never in capitals. An error says what happened and what to do, without codes or the server's own text; both apps share the wording (`ma/errors.ts`, `ma/ErrorText.kt`).
 
+Shapes, weights, motion: corner sizes 8, 12, 16, 24 and 28 or fully round; font weights 400, 500, 600 and 700; durations 120, 180 and 350 ms, and 1200 ms only for the backdrop. Only opacity and transform move, so nothing is laid out or painted again on the way. Endless loops, such as the spinner, have their own pace. On desktop `test/style.test.mjs` checks this.
+
 Themes (Android): the same three choices in Settings, stored in DataStore. The Material 3 expressive scheme is built from the cover in either mode (MaterialKolor `isDark`); hi-res gold turns deep amber on light surfaces, and status and navigation bar icons follow the theme.

@@ -195,7 +195,7 @@ fun MediaCard(title: String, supporting: String, artUrl: String?, kind: String, 
             if (badge != null) {
                 Text(
                     badge, style = MaterialTheme.typography.labelSmall, color = c.onSecondaryContainer,
-                    modifier = Modifier.padding(8.dp).clip(RoundedCornerShape(6.dp)).background(c.secondaryContainer).padding(horizontal = 6.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(8.dp).clip(RoundedCornerShape(8.dp)).background(c.secondaryContainer).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
         }
