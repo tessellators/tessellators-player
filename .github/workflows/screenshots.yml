@@ -60,7 +60,7 @@ jobs:
             node android/scripts/screenshots.mjs shots
       - name: Round corners, WebP
         run: |
-          python3 -m pip install --quiet pillow
+          python3 -m pip install --quiet pillow==13.0.0
           python3 - <<'EOF'
           import glob, os
           from PIL import Image, ImageDraw

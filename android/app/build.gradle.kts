@@ -96,4 +96,8 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
     debugImplementation("io.coil-kt.coil3:coil-svg:3.7.0")
     testImplementation("junit:junit:4.13.2")
+    constraints {
+        // comes with Media3; versions before 33.7.2 have a known weakness (CVE-2026-102554)
+        implementation("com.google.guava:guava:33.7.2-android")
+    }
 }

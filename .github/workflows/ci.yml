@@ -29,9 +29,8 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
-      - name: npm audit (report only)
-        run: npm audit --audit-level=high
-        continue-on-error: true
+      - name: Dependency scan (fails on high findings in shipped packages)
+        run: node scripts/audit-shipped.mjs
       - run: npm run test:unit
       - run: npm run build
       - name: Size budget (renderer)
@@ -70,3 +69,7 @@ jobs:
           "$sdk" --install "platforms;android-37.1" "build-tools;37.0.0" > /dev/null
       - name: Build, test and lint (debug, unsigned)
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --stacktrace
+      - name: Dependency scan (fails on high findings)
+        run: |
+          ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/deps.txt"
+          node scripts/audit.mjs "$RUNNER_TEMP/deps.txt"
