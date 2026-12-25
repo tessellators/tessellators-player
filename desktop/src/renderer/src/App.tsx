@@ -210,6 +210,7 @@ export function App() {
       )}
       <Toasts />
       <UpdateNotices />
+      <LinkTarget />
       {help && <Shortcuts close={() => setHelp(false)} />}
     </div>
   )
@@ -475,6 +476,29 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
       </div>
     </div>
   )
+}
+
+/** The full address of a web link while it is hovered or focused, as in a browser. */
+function LinkTarget() {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    const show = (e: Event): void => {
+      const link = (e.target as Element | null)?.closest?.('a[href^="http"], [data-href]')
+      setUrl(link ? (link.getAttribute('data-href') ?? (link as HTMLAnchorElement).href) : null)
+    }
+    const hide = (): void => setUrl(null)
+    document.addEventListener('pointerover', show)
+    document.addEventListener('focusin', show)
+    document.addEventListener('focusout', hide)
+    document.documentElement.addEventListener('pointerleave', hide)
+    return () => {
+      document.removeEventListener('pointerover', show)
+      document.removeEventListener('focusin', show)
+      document.removeEventListener('focusout', hide)
+      document.documentElement.removeEventListener('pointerleave', hide)
+    }
+  }, [])
+  return url ? <div className="link-target">Opens {url}</div> : null
 }
 
 function Toasts() {

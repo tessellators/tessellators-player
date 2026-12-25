@@ -248,7 +248,7 @@ export function SettingsView() {
           <p>{OPEN_SOURCE}</p>
           <div className="about-links">
             {ABOUT_LINKS.map(([label, url]) => (
-              <button key={url} className="btn ghost" onClick={() => window.open(url)}>
+              <button key={url} className="btn ghost" data-href={url} onClick={() => window.open(url)}>
                 {label} <ExternalLink size={14} aria-hidden />
               </button>
             ))}

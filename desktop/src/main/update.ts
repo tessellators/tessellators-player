@@ -1,5 +1,6 @@
 import { app, net } from 'electron'
 import type { UpdateStatus } from '../shared/ipc'
+import { readLimited } from './limit'
 import { loadSettings, saveSettings } from './store'
 
 // Opt-in update check: one GET to GitHub's releases API, nothing else. No token, no query,
@@ -74,9 +75,7 @@ export async function checkNow(): Promise<UpdateStatus> {
     const checkedAt = Date.now()
     let latest = s.updateLatest
     if (res.status === 200) {
-      const buf = await res.arrayBuffer()
-      if (buf.byteLength > MAX_BYTES) throw new Error('response too large')
-      const r = JSON.parse(new TextDecoder().decode(buf)) as Record<string, unknown>
+      const r = JSON.parse(await readLimited(res, MAX_BYTES)) as Record<string, unknown>
       const version = typeof r.tag_name === 'string' ? r.tag_name.replace(/^v/, '') : ''
       latest = null
       if (!r.draft && !r.prerelease && SEMVER.test(version)) {
