@@ -144,7 +144,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
             AppIcon(R.drawable.ic_external_link, null, Modifier.size(18.dp))
         }
         if (found.isNotEmpty()) {
-            Text("Found on your network", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+            Text("On your network", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
             found.forEach { srv ->
                 ListItem(
                     modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { url = srv.url },
