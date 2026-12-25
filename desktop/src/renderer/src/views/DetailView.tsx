@@ -3,6 +3,7 @@ import { ArrowLeft, ListEnd, ListPlus, Play, Radio, Shuffle } from 'lucide-react
 import { closeDetail, ma, playMedia, selectedQueue, useStore, type BrowseView, type Detail } from '../store'
 import { artistNames, fmtTime, pickImage } from '../ma/media'
 import type { Album, MediaItem, Track } from '../ma/types'
+import { errorText } from '../ma/errors'
 import { Art, useMenu } from '../components/common'
 import { PodcastView } from './PodcastView'
 import { MediaCard, SkeletonGrid, SkeletonRows, SourceChips, TrackRow, containerMenu, trackMenu } from '../components/media'
@@ -60,7 +61,7 @@ export function DetailView({ where, detail }: { where: BrowseView; detail: Detai
     }
     load()
       .then((d) => !cancelled && setData(d))
-      .catch((e: Error) => !cancelled && setError(e.message))
+      .catch((e: unknown) => !cancelled && setError(errorText(e)))
     return () => {
       cancelled = true
     }
@@ -69,7 +70,7 @@ export function DetailView({ where, detail }: { where: BrowseView; detail: Detai
   const shown = data?.item ?? item
   const tracks = data?.tracks ?? []
   const totalSecs = tracks.reduce((n, t) => n + (t.duration ?? 0), 0)
-  const kindLabel = kind === 'album' ? ((shown as Album).album_type && (shown as Album).album_type !== 'unknown' ? (shown as Album).album_type : 'Album') : kind === 'playlist' ? 'Playlist' : 'Artist'
+  const kindLabel: string = kind === 'album' ? ((shown as Album).album_type && (shown as Album).album_type !== 'unknown' ? (shown as Album).album_type! : 'Album') : kind === 'playlist' ? 'Playlist' : 'Artist'
   const subParts =
     kind === 'artist'
       ? []
@@ -88,7 +89,7 @@ export function DetailView({ where, detail }: { where: BrowseView; detail: Detai
       <div className={`detail-head${kind === 'artist' ? ' round' : ''}`}>
         <Art image={pickImage(shown)} size={512} kind={kind} />
         <div style={{ minWidth: 0 }}>
-          <div className="detail-kind">{kindLabel}</div>
+          <div className="detail-kind">{kindLabel.charAt(0).toUpperCase() + kindLabel.slice(1)}</div>
           <div className="detail-title">{shown.name}</div>
           <div className="detail-sub">
             {subParts.join(' · ')}
@@ -114,7 +115,7 @@ export function DetailView({ where, detail }: { where: BrowseView; detail: Detai
         </div>
       </div>
 
-      {error && <div className="error-box">Could not load: {error}</div>}
+      {error && <div className="error-box">This didn't load. {error}</div>}
       {!data && !error && <SkeletonRows n={10} />}
 
       {data && kind === 'artist' && tracks.length > 0 && <h2 className="section">Popular</h2>}

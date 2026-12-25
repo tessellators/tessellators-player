@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Changed
+- Error messages say what happened and what to do, in plain words and the same on desktop and Android. No more codes or raw server text.
+- Labels such as "Playing from album", "Album" or "Local" are no longer written in capitals.
 - Both apps use the same icons, drawn with the same line width. Filled icons are only for the playing controls and for something that is on.
 
 ### Fixed

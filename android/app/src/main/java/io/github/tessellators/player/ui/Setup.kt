@@ -121,7 +121,8 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
                     token = ""
                 } catch (e: Exception) {
                     busy = false
-                    error = e.message
+                    // our own reasons (address rule) are plain; anything else comes from the phone's keystore
+                    error = if (e is IllegalArgumentException) e.message else "The phone couldn't save the token safely. Restart it, then try again."
                 }
             }
         }

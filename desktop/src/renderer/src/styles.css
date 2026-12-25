@@ -181,7 +181,7 @@ img { -webkit-user-drag: none; }
   animation: pop 0.18s var(--ease);
 }
 @keyframes pop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
-.popover-title { padding: 10px 12px 6px; font-size: 12px; font-weight: 650; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); }
+.popover-title { padding: 10px 12px 6px; font-size: 12px; font-weight: 650; color: var(--text-3); }
 .player-option {
   width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
   padding: 10px 12px; border-radius: var(--r-md);
@@ -271,8 +271,8 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .now-album { margin-top: 12px; font-size: 14px; color: var(--text-3); }
 .badges { display: flex; gap: 6px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .badge {
-  font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-  /* capitals have no descenders: trim the line box to cap height so the text sits in the middle */
+  font-size: 12px; font-weight: 700;
+  /* trim the line box to cap height so the text sits in the middle */
   line-height: 1; text-box: trim-both cap alphabetic; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line-2); color: var(--text-2);
 }
 .badge.hires { color: #ffd36b; border-color: rgb(255 211 107 / 0.4); background: rgb(255 211 107 / 0.08); }
@@ -369,7 +369,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .icon-btn.accent { color: var(--accent-text); }
 .ep-progress { height: 3px; border-radius: 3px; background: rgb(var(--fg-rgb) / 0.12); margin-top: 6px; max-width: 260px; overflow: hidden; }
 .ep-progress > div { height: 100%; background: var(--accent-text); }
-.src-chip { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-3); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: 1px; }
+.src-chip { font-size: 12px; font-weight: 700; color: var(--text-3); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; margin-left: 6px; vertical-align: 1px; }
 .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 12px; }
 .eq i { width: 3px; background: var(--accent-text); border-radius: 2px; animation: eq 1s infinite ease-in-out; }
 .eq i:nth-child(2) { animation-delay: -0.4s; }
@@ -486,7 +486,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .detail-head { display: flex; gap: 30px; align-items: flex-end; padding: 8px 0 26px; }
 .detail-head .art { width: 220px; flex: none; border-radius: var(--r-lg); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.7); }
 .detail-head.round .art { border-radius: 50%; }
-.detail-kind { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-3); }
+.detail-kind { font-size: 12px; font-weight: 700; color: var(--text-3); }
 .detail-title { font-size: clamp(28px, 4.2vw, 54px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.02; margin: 8px 0 10px; }
 .detail-sub { color: var(--text-2); font-size: 14px; }
 .detail-actions { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
@@ -539,7 +539,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
   font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--accent-text);
 }
 .field { display: grid; gap: 6px; margin-bottom: 16px; }
-.field label { font-size: 12px; font-weight: 650; color: var(--text-3); letter-spacing: 0.04em; text-transform: uppercase; }
+.field label { font-size: 12px; font-weight: 650; color: var(--text-3); }
 .field input {
   height: 46px; padding: 0 14px; border-radius: 12px; background: rgb(var(--sink-rgb) / 0.25); border: 1px solid var(--outline);
   user-select: text;

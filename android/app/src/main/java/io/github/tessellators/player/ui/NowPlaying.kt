@@ -100,7 +100,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 verticalArrangement = Arrangement.Center,
             ) {
                 if (context != null) {
-                    Text(if (np.isEpisode) "PLAYING FROM SHOW" else "PLAYING FROM ALBUM", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                    Text(if (np.isEpisode) "Playing from podcast" else "Playing from album", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                     Text(context.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }

@@ -18,4 +18,6 @@ Themes (desktop): System (default), Light and Dark. Both share one structure: th
 
 Icons: Lucide outlines with a line width of 1.75 on both platforms. Filled icons are only for play, pause, previous, next and an active state, such as a liked heart. Desktop uses `lucide-react`; Android has the same drawings as vector files, written by `node scripts/icons.mjs` in `android/`.
 
+Words: labels are written like sentences, never in capitals. An error says what happened and what to do, without codes or the server's own text; both apps share the wording (`ma/errors.ts`, `ma/ErrorText.kt`).
+
 Themes (Android): the same three choices in Settings, stored in DataStore. The Material 3 expressive scheme is built from the cover in either mode (MaterialKolor `isDark`); hi-res gold turns deep amber on light surfaces, and status and navigation bar icons follow the theme.

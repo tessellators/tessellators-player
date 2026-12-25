@@ -150,8 +150,8 @@ class Updates(private val context: Context) {
                         304 -> context.updatePrefs.edit { it[lastKey] = now }
                         // private repository or no release yet: nothing to report
                         404 -> context.updatePrefs.edit { it.remove(etagKey); it.remove(latestKey); it[lastKey] = now }
-                        403, 429 -> error("GitHub limit reached, try again later")
-                        else -> error("GitHub answered ${res.code}")
+                        403, 429 -> error("GitHub allows no more checks right now. Try again in an hour.")
+                        else -> error("GitHub has a problem. Try again later.")
                     }
                 }
             }
@@ -162,7 +162,7 @@ class Updates(private val context: Context) {
         } catch (e: Exception) {
             settle()
             // automatic checks fail silently; a manual one says so in Settings
-            _state.update { it.copy(checking = false, checkedAt = now, error = if (!manual) null else e.message?.takeIf { it.startsWith("GitHub ") } ?: "offline or unreachable") }
+            _state.update { it.copy(checking = false, checkedAt = now, error = if (!manual) null else e.message?.takeIf { it.startsWith("GitHub ") } ?: "GitHub doesn't answer. Check your internet connection.") }
         }
         if (!manual) onForeground()
     }

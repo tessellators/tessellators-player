@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tessellators.player.R
+import io.github.tessellators.player.ma.errorText
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
@@ -91,6 +92,8 @@ import io.github.tessellators.player.ui.components.bestImage
 import io.github.tessellators.player.ui.components.fmtTime
 import io.github.tessellators.player.ui.components.img
 import io.github.tessellators.player.ui.components.releaseDate
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.serialization.json.JsonArray
@@ -252,7 +255,8 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
             // the last results stay on screen until these replace them
             repo.setSearchResults(repo.search(query, if (kind == "all") listOf("artist", "album", "track", "playlist", "podcast") else listOf(kind)), key)
         } catch (e: Exception) {
-            error = e.message
+            currentCoroutineContext().ensureActive() // replaced by a newer request: not an error
+            error = errorText(e)
         } finally {
             loading = false
         }
@@ -278,7 +282,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         val r = res
         LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp), modifier = Modifier.fillMaxSize()) {
             when {
-                error != null -> full { EmptyState("Search failed", error) }
+                error != null -> full { EmptyState("The search didn't work", error) }
                 query.isBlank() && field.text.isBlank() && st.recentSearches.isNotEmpty() -> {
                     full {
                         Row(Modifier.padding(start = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -391,7 +395,8 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
             items = if (more) items + page else page
             done = smart || page.size < PAGE
         } catch (e: Exception) {
-            error = e.message
+            currentCoroutineContext().ensureActive() // replaced by a newer request: not an error
+            error = errorText(e)
         } finally {
             loading = false
         }
@@ -466,7 +471,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                         }
                     }
                 }
-            } else if (error != null) full { EmptyState("Could not load", error) }
+            } else if (error != null) full { EmptyState("This didn't load", error) }
             else if (items.isEmpty() && !loading) full {
                 EmptyState(
                     if (smart) "This list is empty in Pocket Casts" else "Nothing here yet",
@@ -525,7 +530,8 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                 }
             }
         } catch (e: Exception) {
-            error = e.message
+            currentCoroutineContext().ensureActive() // replaced by a newer request: not an error
+            error = errorText(e)
         }
     }
 
@@ -570,7 +576,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                     Spacer(Modifier.height(12.dp))
                 }
             }
-            if (error != null) full { EmptyState("Could not load", error) }
+            if (error != null) full { EmptyState("This didn't load", error) }
             else if (tracks == null) full { Loading() }
             if (ref.kind == "artist" && list.isNotEmpty()) full { SectionTitle("Popular") }
             items(list, span = { GridItemSpan(maxLineSpan) }) { t ->

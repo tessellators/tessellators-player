@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, RefreshCw, Search as SearchIcon, X } from 'lucide-react'
 import { localProviderIds, ma, playMedia, rescanLocal, selectedQueue, useStore } from '../store'
 import type { MediaItem, PodcastEpisode, Track } from '../ma/types'
+import { errorText } from '../ma/errors'
 import { Segmented, Spinner, useDebounced, useMenu } from '../components/common'
 import { MediaCard, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
 import { EpisodeRow, episodeMenu } from '../components/episodes'
@@ -103,7 +104,10 @@ export function LibraryView({ active }: { active: boolean }) {
       let page: MediaItem[]
       let limit = PAGE
       if (smartList) {
-        if (!pocketCasts) throw new Error('The Pocket Casts provider is not set up in Music Assistant.')
+        if (!pocketCasts) {
+          setError("Pocket Casts isn't set up in Music Assistant. Add it there to see these lists.")
+          return
+        }
         page = (await c.call<MediaItem[]>('music/browse', { path: `${pocketCasts.instance_id}://${podList}` }, 60000)) ?? []
         if (my !== seq.current) return
         setItems(page)
@@ -122,7 +126,7 @@ export function LibraryView({ active }: { active: boolean }) {
       setItems((prev) => (mode === 'more' ? [...prev, ...page] : page))
       setDone(page.length < limit)
     } catch (e) {
-      if (my === seq.current) setError((e as Error).message)
+      if (my === seq.current) setError(`${smartList ? 'This list' : 'The library'} didn't load. ${errorText(e)}`)
     } finally {
       if (my === seq.current) setLoading(false)
     }
@@ -213,7 +217,7 @@ export function LibraryView({ active }: { active: boolean }) {
 
       {!forYou && (
         <>
-          {error && <div className="error-box">{smartList ? error : `Could not load the library: ${error}`}</div>}
+          {error && <div className="error-box">{error}</div>}
 
           {!items.length && loading && (tab === 'tracks' || smartList ? <SkeletonRows n={12} /> : <SkeletonGrid n={18} />)}
           {!items.length && !loading && !error && started && (

@@ -586,8 +586,8 @@ class MaRepository(private val context: Context) {
     }
 
     private fun notify(e: Exception) {
-        val msg = e.message ?: e.javaClass.simpleName
-        _messages.tryEmit(if (msg.length > 160) msg.take(159) + "…" else msg)
+        android.util.Log.w("MaRepository", "command failed: ${e.javaClass.simpleName}: ${e.message}")
+        _messages.tryEmit(errorText(e))
     }
 
     private fun pid() = _state.value.selectedPlayerId
