@@ -38,6 +38,19 @@ const step = async (name, fn) => { try { await fn(); console.log('ok  ', name) }
 await page.waitForSelector('.setup-card', { timeout: 15000 })
 await page.waitForSelector('text=Music Assistant 2.10.16-mock found', { timeout: 5000 }).catch(() => errors.push('server probe text missing'))
 await shot('01-setup')
+await step('setup checks the address before any request', async () => {
+  const asked = []
+  const listen = (r) => /^http/.test(r.url()) && asked.push(r.url())
+  page.on('request', listen)
+  await page.fill('#url', 'http://music.example.com:8095')
+  await page.waitForSelector('text=Plain http is only allowed on your home network', { timeout: 3000 })
+  await page.waitForTimeout(900)
+  if (asked.length) throw new Error('request to a public http address: ' + asked)
+  await page.fill('#url', 'http://127.0.0.1:8099')
+  await page.waitForSelector('text=Music Assistant 2.10.16-mock found', { timeout: 5000 })
+  if (!asked.length) throw new Error('the allowed address was not checked')
+  page.off('request', listen)
+})
 await step('wrong token rejected', async () => {
   await page.fill('#token', 'wrong')
   await page.click('button[type=submit]')

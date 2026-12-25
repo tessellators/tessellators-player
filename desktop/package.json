@@ -19,6 +19,7 @@
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
     "size": "node scripts/check-size.mjs",
+    "test:unit": "node --experimental-strip-types --test test/*.test.mjs",
     "test:ui": "node scripts/ui-test.mjs .uitest/profile .uitest/shots"
   },
   "devDependencies": {

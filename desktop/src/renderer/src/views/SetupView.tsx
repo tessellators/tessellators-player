@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink, KeyRound } from 'lucide-react'
+import { checkServerUrl } from '../../../shared/netpolicy'
 import { connect, useStore } from '../store'
 import { Spinner } from '../components/common'
 import { BrandMark } from '../components/BrandMark'
@@ -39,9 +40,15 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
       setReachable(null)
       return
     }
+    // the address rule comes before any request: plain http never goes to a public host
+    const problem = checkServerUrl(u)
+    if (problem) {
+      setReachable({ ok: false, text: problem })
+      return
+    }
     const ctl = new AbortController()
     const id = setTimeout(() => {
-      fetch(u + '/info', { signal: ctl.signal })
+      fetch(u + '/info', { signal: ctl.signal, redirect: 'error' })
         .then((r) => r.json())
         .then((info: { server_version?: string; schema_version?: number }) =>
           setReachable(

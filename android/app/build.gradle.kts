@@ -68,6 +68,9 @@ android {
     }
 }
 
+// the address rule is tested with the same list as on the desktop
+tasks.withType<Test>().configureEach { inputs.file(rootProject.file("../testdata/address-rule.json")) }
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)

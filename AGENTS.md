@@ -29,14 +29,14 @@ Details are in `docs/ARCHITECTURE.md`, the reasons for unusual choices in `DECIS
 
 ## Build and test
 
-Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
+Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
 
 Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 
 ## Principles
 
 1. **No personal data, ever.** No real server addresses, hostnames, player names, provider accounts, tokens, library contents or screenshots of a real library in code, tests, docs, commits or issues. The app learns all of that at runtime from the user's MA. Use the demo server (`desktop/mock`, token `mock-token`) for development, tests and screenshots.
-2. **Security first.** Tokens only encrypted at rest (OS keystore / Android Keystore), never logged or printed. Plain http only to private-network/VPN hosts (`netpolicy.ts`, `NetworkPolicy.kt`); keep both in step. No telemetry, no third-party services. Signing keys and `keystore.properties` never enter the repo.
+2. **Security first.** Tokens only encrypted at rest (OS keystore / Android Keystore), never logged or printed. Plain http only to private-network/VPN hosts (`netpolicy.ts`, `NetworkPolicy.kt`); keep both in step (`testdata/address-rule.json` tests both). No telemetry, no third-party services. Signing keys and `keystore.properties` never enter the repo.
 3. **Intentional design.** Every element must earn its place on its screen; when in doubt, cut. Native on each platform (Material 3 expressive on Android). See `docs/DESIGN.md`.
 4. **Never restart or reconfigure a user's Music Assistant or Home Assistant** from the app or from development scripts. The app only sends player, queue and library commands (and `music/sync` when the user asks for a rescan).
 5. **Transparency.** The README states that the project is built with agentic AI and comes without guarantee. Keep that notice.
@@ -69,7 +69,7 @@ The app stays small and the work stays cheap, without trading away quality or se
   - Settings: `AppSettings` in `src/shared/ipc.ts`, default in `src/main/store.ts`, whitelist and validation in `settings:update`.
   - IPC: typed in `DeskApi`, exposed in `src/preload/index.ts`, arguments validated in main.
 - One issue, one small PR on its own branch; desktop and Android parts may be separate PRs.
-- Gates before merge, not after every edit: `npm run build` (includes typecheck), `npm run test:ui` once per fresh mock, Android `:app:assembleDebug` (CI). After a failure re-run only what failed.
+- Gates before merge, not after every edit: `npm run build` (includes typecheck), `npm run test:ui` once per fresh mock, Android `:app:assembleDebug :app:testDebugUnitTest` (CI). After a failure re-run only what failed.
 - Security check on every PR: no token, server address or player name in logs, URLs, tests or docs; new IPC arguments validated; no new outbound host (only api.github.com, opt-in); `netpolicy.ts` and `NetworkPolicy.kt` in step; untrusted text (server data, release notes) never rendered as HTML.
 - Keep large output out of context: `tail` or `grep` build logs and bundles.
 

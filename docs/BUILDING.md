@@ -98,6 +98,7 @@ Only from the demo server. Desktop: start `npm run mock`, run `npm run build`, t
 ```powershell
 # Desktop, in desktop/
 npm run typecheck
+npm run test:unit
 npm run build
 npm run size -- renderer
 npm run mock         # leave it running, then in a second terminal:
