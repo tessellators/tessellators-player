@@ -14,7 +14,7 @@ export function trackMenu(t: Track, ctx?: { container?: MediaItem }): MenuItem[]
     { label: 'Play now', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(t.uri, 'play') },
     { label: 'Play next', icon: <ListPlus size={15} />, onClick: () => void playMedia(t.uri, 'next') },
     { label: 'Add to queue', icon: <ListEnd size={15} />, onClick: () => void playMedia(t.uri, 'add') },
-    { label: 'Start radio from this track', icon: <Radio size={15} />, onClick: () => void playMedia(t.uri, 'replace', { radio_mode: true }), divider: true },
+    { label: 'Start radio', icon: <Radio size={15} />, onClick: () => void playMedia(t.uri, 'replace', { radio_mode: true }), divider: true },
     favItem(t)
   ]
   const album = t.album as Album | undefined

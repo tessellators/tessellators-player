@@ -145,7 +145,7 @@ fun containerActions(repo: MaRepository, app: AppState, item: MediaItem): Action
         Action("Open episodes", R.drawable.ic_list_music) { app.open(DetailRef("podcast", item)) },
         favAction(repo, item),
     ) else listOf(
-        Action("Play", R.drawable.ic_play_filled) { repo.playMedia(item.uri, "replace") },
+        Action("Play now", R.drawable.ic_play_filled) { repo.playMedia(item.uri, "replace") },
         Action("Shuffle", R.drawable.ic_shuffle) { repo.playMedia(item.uri, "replace", shuffle = true) },
         Action("Play next", R.drawable.ic_list_plus) { repo.playMedia(item.uri, "next") },
         Action("Add to queue", R.drawable.ic_list_end) { repo.playMedia(item.uri, "add") },
@@ -343,6 +343,8 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
 
 private val LIB_TABS = listOf("foryou" to "For you", "albums" to "Albums", "playlists" to "Playlists", "artists" to "Artists", "tracks" to "Tracks", "podcasts" to "Podcasts")
 private val SCOPES = listOf("all" to "All", "local" to "Local", "online" to "Online")
+/** The same orders as on desktop. */
+private val ORDERS = listOf("sort_name" to "Name A–Z", "sort_name_desc" to "Name Z–A", "timestamp_added_desc" to "Recently added", "last_played_desc" to "Recently played", "play_count_desc" to "Most played")
 private val POD_LISTS = listOf("shows" to "Shows", "up_next" to "Up Next", "new_releases" to "New", "in_progress" to "In progress", "starred" to "Starred", "history" to "History")
 private const val PAGE = 60
 private val OPENS = setOf("album", "playlist", "artist", "podcast")
@@ -353,6 +355,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
     val s by repo.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf("albums") }
     var scope by rememberSaveable { mutableStateOf("all") }
+    var order by rememberSaveable { mutableStateOf("sort_name") }
     var podList by rememberSaveable { mutableStateOf("shows") }
     var fav by rememberSaveable { mutableStateOf(false) }
     var items by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
@@ -383,7 +386,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                 repo.list("music/browse", buildJsonObject { put("path", "${pc.instanceId}://$podList") })
             } else {
                 val args = buildJsonObject {
-                    put("limit", PAGE); put("offset", if (more) items.size else 0); put("order_by", "sort_name")
+                    put("limit", PAGE); put("offset", if (more) items.size else 0); put("order_by", order)
                     if (fav) put("favorite", true)
                     if (showScope && scope != "all") {
                         val ids = if (scope == "local") s.localProviderIds else s.onlineProviderIds
@@ -402,7 +405,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
         }
     }
 
-    LaunchedEffect(tab, scope, podList, fav, s.status, showScope, s.libraryVersion) {
+    LaunchedEffect(tab, scope, order, podList, fav, s.status, showScope, s.libraryVersion) {
         if (s.status != MaClient.Status.Connected || forYou) return@LaunchedEffect
         items = emptyList()
         load(false)
@@ -422,7 +425,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                     BadgedBox(badge = { if (app.updateDot) Badge() }) { AppIcon(R.drawable.ic_ellipsis_vertical, if (app.updateDot) "More, update available" else "More") }
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    if (s.localProviderIds.isNotEmpty()) DropdownMenuItem(
+                    if (s.localProviderIds.isNotEmpty() && tab != "podcasts") DropdownMenuItem(
                         text = { Text(if (s.syncing) "Rescanning local music…" else "Rescan local music") },
                         leadingIcon = { AppIcon(R.drawable.ic_refresh_cw, null) }, enabled = !s.syncing,
                         onClick = { menu = false; repo.rescanLocal() },
@@ -444,6 +447,21 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                         SCOPES.forEachIndexed { i, (k, label) ->
                             // no check mark: the filled segment already says which one is on, and the row must fit
                             SegmentedButton(selected = scope == k, onClick = { scope = k }, shape = SegmentedButtonDefaults.itemShape(i, SCOPES.size), icon = {}, label = { Text(label) })
+                        }
+                    }
+                }
+                if (!forYou && !smart) Box {
+                    var choosing by remember { mutableStateOf(false) }
+                    // an icon, so the row fits a phone; tinted while another order than A to Z is on
+                    IconToggleButton(checked = order != "sort_name", onCheckedChange = { choosing = true }) {
+                        AppIcon(R.drawable.ic_arrow_down_up, "Sort: ${ORDERS.first { it.first == order }.second}")
+                    }
+                    DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+                        ORDERS.forEach { (k, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) }, onClick = { choosing = false; order = k },
+                                trailingIcon = if (order == k) { { AppIcon(R.drawable.ic_check, "Selected") } } else null,
+                            )
                         }
                     }
                 }

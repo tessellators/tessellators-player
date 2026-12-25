@@ -191,7 +191,7 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
         }
         if (app.tab != Tab.Now && np.title != null) MiniPlayer(repo, np) { app.tab = Tab.Now }
         ShortNavigationBar {
-            listOf(Triple(Tab.Now, "Playing", R.drawable.ic_disc_3), Triple(Tab.Search, "Search", R.drawable.ic_search), Triple(Tab.Library, "Library", R.drawable.ic_library))
+            listOf(Triple(Tab.Now, "Now playing", R.drawable.ic_disc_3), Triple(Tab.Search, "Search", R.drawable.ic_search), Triple(Tab.Library, "Library", R.drawable.ic_library))
                 .forEach { (t, label, icon) ->
                     ShortNavigationBarItem(
                         selected = app.tab == t,
