@@ -376,6 +376,8 @@ await step('about: sentence, notice and fixed links that open only on a click', 
   await page.evaluate(() => { window.__opened = []; window.__open = window.open; window.open = (u) => (window.__opened.push(u), null) })
   for (const [name, url] of Object.entries(want)) {
     const b = about.getByRole('button', { name, exact: true })
+    await b.hover()
+    if ((await page.textContent('.link-target')) !== 'Opens ' + url) throw new Error('address not shown before opening: ' + name)
     if ((await b.boundingBox()).height < 32) throw new Error('target too small: ' + name)
     await b.click()
     const opened = await page.evaluate(() => window.__opened.splice(0))
@@ -384,7 +386,10 @@ await step('about: sentence, notice and fixed links that open only on a click', 
   await page.evaluate(() => { window.open = window.__open })
   await page.click('.segmented[aria-label="Theme"] button:has-text("Dark")')
   await about.scrollIntoViewIfNeeded()
+  await about.getByRole('button', { name: 'Privacy policy' }).hover()
   await shot('27-about')
+  await page.hover('.rail')
+  if (await page.locator('.link-target').count()) throw new Error('address stays after leaving the link')
 })
 await step('light theme', async () => {
   const theme = () => page.evaluate(() => document.documentElement.dataset.theme)
@@ -392,6 +397,7 @@ await step('light theme', async () => {
   await page.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 })
   await shot('19-light-settings')
   await page.locator('.about').scrollIntoViewIfNeeded()
+  await page.locator('.about').getByRole('button', { name: 'Privacy policy' }).hover()
   await shot('28-light-about')
   await page.locator('.settings .view-title').scrollIntoViewIfNeeded()
   await page.click('.rail-btn[aria-label="Now playing"]')

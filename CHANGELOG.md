@@ -12,6 +12,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Desktop: the setup screen checks an address before it contacts it, so plain http never goes to a public address, not even while you type.
 - The address rule no longer mistakes a few unusual IP addresses for private ones. Desktop and Android.
 - Android: Google's Guava library, which comes with the media library, is updated because of a known weakness. The app didn't use the affected part.
+- Desktop: pointing at a web link, or reaching it with the keyboard, shows its full address before you open it.
+- Desktop: the update check stops a download that is larger than 256 kB while it runs, not after it.
 - Every change is checked for known weaknesses in the libraries the apps ship. A serious one stops the build.
 
 ### Changed
