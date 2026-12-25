@@ -249,32 +249,37 @@ await step('for you: provider rows, loaded as they come near (#62)', async () =>
   await page.click('.tab:has-text("Albums")')
   await page.waitForSelector('.view:not(.hidden) .lib-tools', { timeout: 2000 })
 })
+/** The number of cards once the list has loaded, however slow the machine is. */
+const cards = async () => {
+  await page.waitForTimeout(200)
+  await page.waitForSelector('.view:not(.hidden) .skeleton', { state: 'detached', timeout: 10000 })
+  await page.waitForSelector('.view:not(.hidden) .card', { timeout: 10000 })
+  for (let last = -1, n = 0; ; last = n) {
+    n = await page.locator('.view:not(.hidden) .card').count()
+    if (n === last) return n
+    await page.waitForTimeout(400)
+  }
+}
 await step('library local/online toggle', async () => {
   await page.click('.rail-btn[aria-label="Library"]')
   await page.click('.rail-btn[aria-label="Library"]') // back to the top level
   await page.click('.tab:has-text("Albums")')
-  await page.waitForTimeout(600)
-  const count = () => page.locator('.view:not(.hidden) .card').count()
-  const all = await count()
+  const all = await cards()
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("Local")')
-  await page.waitForTimeout(700)
-  const local = await count()
+  const local = await cards()
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("Online")')
-  await page.waitForTimeout(700)
-  const online = await count()
+  const online = await cards()
   if (!(local > 0 && online > 0 && local + online === all)) throw new Error(`all ${all}, local ${local}, online ${online}`)
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("All")')
 })
 await shot('13-library-toggle')
 await step('rescan local adds new albums live', async () => {
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("Local")')
-  await page.waitForTimeout(700)
-  const before = await page.locator('.view:not(.hidden) .card').count()
+  const before = await cards()
   await page.click('button:has-text("Rescan local music")')
   await page.waitForSelector('button:has-text("Rescanning")', { timeout: 3000 })
   await page.waitForSelector('button:has-text("Rescan local music"):not([disabled])', { timeout: 10000 })
-  await page.waitForTimeout(800)
-  const after = await page.locator('.view:not(.hidden) .card').count()
+  const after = await cards()
   if (after !== before + 3) throw new Error(`before ${before}, after ${after}`)
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("All")')
 })
