@@ -32,7 +32,25 @@ const page = await app.firstWindow()
 const errors = []
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
-const shot = async (name) => { await page.waitForTimeout(900); await page.screenshot({ path: join(shots, name + '.png') }); console.log('shot', name) }
+/** Problems on this screen: text below 12 px, and controls that a pointer 15 px off their centre misses (32 px targets). */
+const tooSmall = () => page.evaluate(() => {
+  const bad = []
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  while (walk.nextNode()) {
+    const el = walk.currentNode.parentElement
+    if (walk.currentNode.textContent.trim() && el.checkVisibility() && parseFloat(getComputedStyle(el).fontSize) < 12) bad.push('text ' + walk.currentNode.textContent.trim().slice(0, 30))
+  }
+  for (const el of document.querySelectorAll('button, select, [role=button], [role=slider], input')) {
+    if (!el.checkVisibility({ opacityProperty: false }) || el.matches(':disabled, .disabled')) continue
+    const r = el.getBoundingClientRect()
+    const x = r.left + r.width / 2, y = r.top + r.height / 2
+    const hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return !t || el.contains(t)  }
+    if (r.width === 0 || !hit(0, 0) || (el.closest('.view') && (r.top < 50 || r.bottom > innerHeight - 110))) continue // covered or cut off by the scroll area
+    for (const [dx, dy] of [[0, -15], [0, 15], [-15, 0], [15, 0]]) if (!hit(dx, dy)) { bad.push(`target ${el.className || el.id} "${(el.title || el.textContent || '').slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`); break }
+  }
+  return [...new Set(bad)]
+})
+const shot = async (name) => { await page.waitForTimeout(900); await page.screenshot({ path: join(shots, name + '.png') }); console.log('shot', name); for (const b of await tooSmall()) { console.log('FAIL size', name, b); errors.push(`${name}: too small: ${b}`) } }
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name) } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name + ': ' + e.message.split('\n')[0]) } }
 
 await page.waitForSelector('.setup-card', { timeout: 15000 })

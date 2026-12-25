@@ -17,6 +17,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Every change is checked for known weaknesses in the libraries the apps ship. A serious one stops the build.
 
 ### Accessibility
+- Text is larger: at least 12 px on desktop (14 px for body text) and 14 sp on Android.
+- Desktop: every button and control has a click target of at least 32 px, also in the mini player.
 - Desktop: text reaches a contrast of at least 4.5:1, icons, field outlines and focus rings 3:1, in both themes and with any cover colour. The accent colour from the cover is adjusted by measured contrast.
 - Desktop: error messages and the sort menu are readable in the light theme.
 

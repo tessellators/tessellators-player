@@ -189,7 +189,7 @@ export function LibraryView({ active }: { active: boolean }) {
               <SearchIcon size={16} style={{ opacity: 0.5 }} />
               <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={`Filter ${tab}`} spellCheck={false} />
               {filter && (
-                <button className="icon-btn" style={{ width: 24, height: 24 }} onClick={() => setFilter('')} title="Clear filter">
+                <button className="icon-btn" onClick={() => setFilter('')} title="Clear filter">
                   <X size={14} />
                 </button>
               )}
@@ -219,8 +219,8 @@ export function LibraryView({ active }: { active: boolean }) {
           {!items.length && !loading && !error && started && (
             <div className="empty">
               {smartList ? 'This list is empty in Pocket Casts.' : `Nothing here${filtersActive ? ' with these filters' : ''}.`}
-              {tab === 'podcasts' && !pocketCasts && <div style={{ fontSize: 13 }}>Add the Pocket Casts provider in Music Assistant to see your shows here.</div>}
-              {scope === 'local' && showScope && !filtersActive && <div style={{ fontSize: 13 }}>New files show up after Music Assistant rescans. Use “Rescan local music” above.</div>}
+              {tab === 'podcasts' && !pocketCasts && <div>Add the Pocket Casts provider in Music Assistant to see your shows here.</div>}
+              {scope === 'local' && showScope && !filtersActive && <div>New files show up after Music Assistant rescans. Use “Rescan local music” above.</div>}
             </div>
           )}
 
