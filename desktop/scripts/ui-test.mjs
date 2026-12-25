@@ -25,7 +25,9 @@ mkdirSync(shots, { recursive: true })
 writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false }))
 
 const exe = process.env.PLAYER_EXE
-const app = await electron.launch(exe ? { executablePath: exe, args: [], env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } } : { args: ['.'], env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } })
+// macOS stops drawing a window it takes for covered; clicks then wait for a frame that never comes
+const flags = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding']
+const app = await electron.launch(exe ? { executablePath: exe, args: flags, env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } } : { args: ['.', ...flags], env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } })
 const page = await app.firstWindow()
 const errors = []
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -383,7 +385,7 @@ await step('mini player minimises like any window', async () => {
   await page.click('.mini-win button[title="Minimize"]')
   await page.waitForTimeout(500)
   if (!(await state()).minimized) throw new Error('mini window not minimised')
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore())
+  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows()[0]; w.restore(); w.show() })
   await page.waitForTimeout(400)
   const after = await state()
   if (after.minimized || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
