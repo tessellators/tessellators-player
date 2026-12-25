@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -163,7 +164,7 @@ fun TrackListItem(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (played) {
-                            AppIcon(R.drawable.ic_check, "Played", Modifier.size(14.dp), tint = c.primary)
+                            AppIcon(R.drawable.ic_check, stringResource(R.string.played), Modifier.size(14.dp), tint = c.primary)
                             Spacer(Modifier.width(4.dp))
                         }
                         Text(listOfNotNull(supporting.ifBlank { null }, trailing).joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -175,7 +176,7 @@ fun TrackListItem(
                 }
             }
         },
-        trailingContent = { IconButton(onClick = onMore) { AppIcon(R.drawable.ic_ellipsis_vertical, "More actions") } },
+        trailingContent = { IconButton(onClick = onMore) { AppIcon(R.drawable.ic_ellipsis_vertical, stringResource(R.string.more_actions)) } },
     )
 }
 
@@ -209,7 +210,7 @@ fun MediaCard(title: String, supporting: String, artUrl: String?, kind: String, 
             IconButton(onClick = onMore, modifier = Modifier.align(Alignment.TopEnd).layout { m, _ ->
                 val p = m.measure(Constraints.fixed(48.dp.roundToPx(), 48.dp.roundToPx()))
                 layout(p.width, 20.dp.roundToPx()) { p.place(12.dp.roundToPx(), -14.dp.roundToPx()) }
-            }) { AppIcon(R.drawable.ic_ellipsis_vertical, "More for $title", Modifier.size(20.dp)) }
+            }) { AppIcon(R.drawable.ic_ellipsis_vertical, stringResource(R.string.more_for, title), Modifier.size(20.dp)) }
         }
     }
 }

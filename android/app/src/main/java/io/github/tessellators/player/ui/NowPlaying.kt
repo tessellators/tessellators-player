@@ -54,6 +54,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -100,14 +102,14 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 verticalArrangement = Arrangement.Center,
             ) {
                 if (context != null) {
-                    Text(if (np.isEpisode) "Playing from podcast" else "Playing from album", style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                    Text(if (np.isEpisode) stringResource(R.string.now_from_podcast) else stringResource(R.string.now_from_album), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
                     Text(context.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
 
             if (np.player == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    EmptyState("No player chosen", "Pick where to play below.")
+                    EmptyState(stringResource(R.string.now_no_player), stringResource(R.string.now_no_player_text))
                 }
             } else {
                 Spacer(Modifier.weight(0.4f))
@@ -116,13 +118,13 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 Spacer(Modifier.weight(0.5f))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(np.title ?: "Nothing playing", style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(np.title ?: stringResource(R.string.now_nothing), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     // like the current track; podcast episodes are starred in Pocket Casts instead
                     val track = np.track
                     if (track != null && track.uri.isNotBlank() && !np.isEpisode) {
                         val liked = st.isFav(track)
                         IconToggleButton(checked = liked, onCheckedChange = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.toggleFavorite(track) }) {
-                            AppIcon(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (liked) "Remove from favourites" else "Add to favourites")
+                            AppIcon(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (liked) stringResource(R.string.action_unlike) else stringResource(R.string.action_like))
                         }
                     }
                 }
@@ -134,7 +136,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 if (np.qualityParts.isNotEmpty()) {
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (np.hiRes) {
-                            AppIcon(R.drawable.ic_audio_lines, "Hi-Res", Modifier.size(18.dp), tint = HiResGold)
+                            AppIcon(R.drawable.ic_audio_lines, stringResource(R.string.now_hires), Modifier.size(18.dp), tint = HiResGold)
                             Spacer(Modifier.width(6.dp))
                         }
                         Text(np.qualityParts.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = if (np.hiRes) HiResGold else c.onSurfaceVariant)
@@ -161,25 +163,25 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 val queue = np.queue
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     IconToggleButton(checked = queue?.shuffleEnabled == true, onCheckedChange = { repo.toggleShuffle() }, enabled = enabled && queue != null) {
-                        AppIcon(R.drawable.ic_shuffle, "Shuffle")
+                        AppIcon(R.drawable.ic_shuffle, stringResource(R.string.action_shuffle))
                     }
                     FilledTonalIconButton(
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.previous() },
                         enabled = enabled, modifier = Modifier.size(width = 64.dp, height = 56.dp),
-                    ) { AppIcon(R.drawable.ic_skip_back_filled, "Previous", Modifier.size(28.dp)) }
+                    ) { AppIcon(R.drawable.ic_skip_back_filled, stringResource(R.string.action_previous), Modifier.size(28.dp)) }
                     // expressive: the play button is round while paused and squarer while playing
                     FilledIconButton(
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.playPause() },
                         enabled = enabled, shape = if (np.playing) RoundedCornerShape(24.dp) else CircleShape,
                         modifier = Modifier.size(width = 104.dp, height = 80.dp),
-                    ) { AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) "Pause" else "Play", Modifier.size(36.dp)) }
+                    ) { AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) stringResource(R.string.action_pause) else stringResource(R.string.action_play), Modifier.size(36.dp)) }
                     FilledTonalIconButton(
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.next() },
                         enabled = enabled, modifier = Modifier.size(width = 64.dp, height = 56.dp),
-                    ) { AppIcon(R.drawable.ic_skip_forward_filled, "Next", Modifier.size(28.dp)) }
+                    ) { AppIcon(R.drawable.ic_skip_forward_filled, stringResource(R.string.action_next), Modifier.size(28.dp)) }
                     val repeat = queue?.repeatMode ?: "off"
                     IconToggleButton(checked = repeat == "one" || repeat == "all", onCheckedChange = { repo.cycleRepeat() }, enabled = enabled && queue != null) {
-                        AppIcon(if (repeat == "one") R.drawable.ic_repeat_1 else R.drawable.ic_repeat, "Repeat $repeat")
+                        AppIcon(if (repeat == "one") R.drawable.ic_repeat_1 else R.drawable.ic_repeat, stringResource(when (repeat) { "one" -> R.string.repeat_one; "all" -> R.string.repeat_all; else -> R.string.repeat_off }))
                     }
                 }
                 Spacer(Modifier.weight(0.3f))
@@ -194,13 +196,13 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                     Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                         AppIcon(R.drawable.ic_speaker, null, tint = c.primary)
                         Spacer(Modifier.width(12.dp))
-                        Text(np.player?.name ?: "Choose a player", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Text(np.player?.name ?: stringResource(R.string.now_choose_player), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         AppIcon(R.drawable.ic_chevron_down, null, tint = c.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.width(12.dp))
                 FilledTonalIconButton(onClick = { app.queue = true }, modifier = Modifier.size(56.dp), enabled = np.queue != null) {
-                    AppIcon(R.drawable.ic_list_music, "Queue")
+                    AppIcon(R.drawable.ic_list_music, stringResource(R.string.queue))
                 }
             }
         }
@@ -221,18 +223,18 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
     // only players MA says can sync with this one, and that are reachable (same rule as MA's own UI)
     fun canJoin(p: Player) = p.playerId != s.selectedPlayerId && p.available && current?.canGroupWith?.contains(p.playerId) == true
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text("Play on", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        Text(stringResource(R.string.play_on), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         LazyColumn(Modifier.padding(bottom = 16.dp)) {
             items(s.visiblePlayers, key = { it.playerId }) { p ->
                 val selected = p.playerId == s.selectedPlayerId
                 val q = p.activeSource?.let { s.queues[it] } ?: s.queues[p.playerId]
                 val what = q?.currentItem?.mediaItem?.name ?: p.currentMedia?.title
                 val state = when {
-                    !p.available -> "Unavailable"
-                    p.powered == false -> "Off"
-                    p.playbackState == "playing" -> "Playing" + (what?.let { " · $it" } ?: "")
-                    p.playbackState == "paused" -> "Paused" + (what?.let { " · $it" } ?: "")
-                    else -> "Idle"
+                    !p.available -> stringResource(R.string.player_unavailable)
+                    p.powered == false -> stringResource(R.string.player_off)
+                    p.playbackState == "playing" -> stringResource(R.string.player_playing) + (what?.let { " · $it" } ?: "")
+                    p.playbackState == "paused" -> stringResource(R.string.player_paused) + (what?.let { " · $it" } ?: "")
+                    else -> stringResource(R.string.player_idle)
                 }
                 ListItem(
                     modifier = Modifier.clickable(enabled = p.available) { repo.selectPlayer(p.playerId); dismiss() },
@@ -240,19 +242,19 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
                     leadingContent = { AppIcon(R.drawable.ic_speaker, null, tint = if (p.available) (if (selected) c.onSecondaryContainer else c.onSurfaceVariant) else c.outline) },
                     headlineContent = { Text(p.name, color = if (p.available) Color.Unspecified else c.outline) },
                     supportingContent = { Text(state, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    trailingContent = if (selected) { { AppIcon(R.drawable.ic_check, "Selected") } } else { {
+                    trailingContent = if (selected) { { AppIcon(R.drawable.ic_check, stringResource(R.string.selected)) } } else { {
                         val joined = current?.groupMembers?.contains(p.playerId) == true
                         // Group on the left, Move here / Replace always at the right edge, one button style
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (canJoin(p)) PlayOnButton(
-                                label = if (joined) "Grouped" else "Group", icon = if (joined) R.drawable.ic_check else R.drawable.ic_plus, on = joined,
+                                label = if (joined) stringResource(R.string.player_grouped) else stringResource(R.string.player_group), icon = if (joined) R.drawable.ic_check else R.drawable.ic_plus, on = joined,
                                 onClick = { repo.setMember(p.playerId, !joined) },
                             )
                             if (canMoveFrom && p.available && !joined) {
                                 // a player with its own music asks once before it is replaced
                                 val busy = p.playbackState == "playing" || p.playbackState == "paused"
                                 PlayOnButton(
-                                    label = if (confirm == p.playerId) "Replace?" else if (busy) "Replace" else "Move here",
+                                    label = if (confirm == p.playerId) stringResource(R.string.player_replace_ask) else if (busy) stringResource(R.string.player_replace) else stringResource(R.string.player_move_here),
                                     icon = R.drawable.ic_arrow_right, on = confirm == p.playerId,
                                     onClick = {
                                         if (busy && confirm != p.playerId) confirm = p.playerId
@@ -288,13 +290,13 @@ private fun VolumeRow(repo: MaRepository, player: Player) {
     val c = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!player.canSetVolume) {
-            Text("${player.name} has a fixed volume (bit-perfect output).", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp))
+            Text(stringResource(R.string.volume_fixed, player.name), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp))
             return@Row
         }
         val level = (if (player.isGroup) player.groupVolume else player.volumeLevel) ?: 0
         var pending by remember(level) { mutableStateOf<Float?>(null) }
         IconButton(onClick = { repo.setMuted(player.volumeMuted != true) }, enabled = player.has("volume_mute")) {
-            AppIcon(if (player.volumeMuted == true) R.drawable.ic_volume_x else R.drawable.ic_volume_2, if (player.volumeMuted == true) "Unmute" else "Mute")
+            AppIcon(if (player.volumeMuted == true) R.drawable.ic_volume_x else R.drawable.ic_volume_2, if (player.volumeMuted == true) stringResource(R.string.action_unmute) else stringResource(R.string.action_mute))
         }
         Slider(
             value = pending ?: level.toFloat(), valueRange = 0f..100f, modifier = Modifier.weight(1f),
@@ -316,21 +318,21 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Row(Modifier.padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Queue", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.queue), style = MaterialTheme.typography.titleLarge)
                 val left = if (curPos >= 0) items.drop(curPos + 1).sumOf { it.duration ?: 0 } else 0
-                Text("${queue?.items ?: 0} tracks" + (if (left > 0) " · ${fmtTime(left.toDouble())} left" else ""), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(pluralStringResource(R.plurals.queue_tracks, queue?.items ?: 0, queue?.items ?: 0) + (if (left > 0) " · " + stringResource(R.string.queue_left, fmtTime(left.toDouble())) else ""), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (confirmClear) {
-                TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
-                TextButton(onClick = { repo.clearQueue(); confirmClear = false }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Clear all") }
-            } else IconButton(onClick = { confirmClear = true }, enabled = (queue?.items ?: 0) > 0) { AppIcon(R.drawable.ic_trash_2, "Clear queue") }
+                TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.action_cancel)) }
+                TextButton(onClick = { repo.clearQueue(); confirmClear = false }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(stringResource(R.string.action_clear_all)) }
+            } else IconButton(onClick = { confirmClear = true }, enabled = (queue?.items ?: 0) > 0) { AppIcon(R.drawable.ic_trash_2, stringResource(R.string.queue_clear)) }
         }
         if (queue != null) {
             // MA refuses autoplay while repeat is on
             val blocked = !queue.keepGoing && queue.repeatMode != "off"
             ListItem(
-                headlineContent = { Text("Keep the music going") },
-                supportingContent = { Text(if (blocked) "Turn repeat off first" else "When the queue ends, Music Assistant adds similar tracks") },
+                headlineContent = { Text(stringResource(R.string.queue_keep_going)) },
+                supportingContent = { Text(if (blocked) stringResource(R.string.queue_repeat_first) else stringResource(R.string.queue_keep_going_text)) },
                 leadingContent = { AppIcon(R.drawable.ic_infinity, null) },
                 trailingContent = { Switch(checked = queue.keepGoing, onCheckedChange = { repo.toggleKeepGoing() }, enabled = !blocked) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -347,13 +349,13 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
                     app.sheet = ActionSheet(
                         t?.name ?: qi.name, t?.artistLine(), art,
                         buildList {
-                            add(Action("Play now", R.drawable.ic_play_filled) { repo.playIndex(qi.queueItemId) })
+                            add(Action(R.string.action_play_now, R.drawable.ic_play_filled) { repo.playIndex(qi.queueItemId) })
                             if (upcoming) {
-                                add(Action("Play next", R.drawable.ic_list_plus) { repo.moveInQueue(qi.queueItemId, 0) })
-                                if (pos > curPos + 1) add(Action("Move up", R.drawable.ic_arrow_up) { repo.moveInQueue(qi.queueItemId, -1) })
-                                if (pos < items.lastIndex) add(Action("Move down", R.drawable.ic_arrow_down) { repo.moveInQueue(qi.queueItemId, 1) })
+                                add(Action(R.string.action_play_next, R.drawable.ic_list_plus) { repo.moveInQueue(qi.queueItemId, 0) })
+                                if (pos > curPos + 1) add(Action(R.string.action_move_up, R.drawable.ic_arrow_up) { repo.moveInQueue(qi.queueItemId, -1) })
+                                if (pos < items.lastIndex) add(Action(R.string.action_move_down, R.drawable.ic_arrow_down) { repo.moveInQueue(qi.queueItemId, 1) })
                             }
-                            if (!isCur) add(Action("Remove from queue", R.drawable.ic_x) { repo.removeFromQueue(qi.queueItemId) })
+                            if (!isCur) add(Action(R.string.action_remove_from_queue, R.drawable.ic_x) { repo.removeFromQueue(qi.queueItemId) })
                         },
                     )
                 }
