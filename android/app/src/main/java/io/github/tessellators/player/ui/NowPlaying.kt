@@ -1,9 +1,8 @@
 package io.github.tessellators.player.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
@@ -111,7 +111,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 }
             } else {
                 Spacer(Modifier.weight(0.4f))
-                val scale by animateFloatAsState(if (np.playing) 1f else 0.92f, label = "cover")
+                val scale by animateFloatAsState(if (np.playing) 1f else 0.92f, tween(350), label = "cover")
                 Artwork(np.imageUrl, Modifier.fillMaxWidth().aspectRatio(1f).scale(scale), RoundedCornerShape(28.dp))
                 Spacer(Modifier.weight(0.5f))
 
@@ -168,12 +168,10 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                         enabled = enabled, modifier = Modifier.size(width = 64.dp, height = 56.dp),
                     ) { AppIcon(R.drawable.ic_skip_back_filled, "Previous", Modifier.size(28.dp)) }
                     // expressive: the play button is round while paused and squarer while playing
-                    val corner by animateIntAsState(if (np.playing) 30 else 50, label = "playShape")
-                    val width by animateDpAsState(if (np.playing) 104.dp else 88.dp, label = "playWidth")
                     FilledIconButton(
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.playPause() },
-                        enabled = enabled, shape = RoundedCornerShape(corner),
-                        modifier = Modifier.size(width = width, height = 80.dp),
+                        enabled = enabled, shape = if (np.playing) RoundedCornerShape(24.dp) else CircleShape,
+                        modifier = Modifier.size(width = 104.dp, height = 80.dp),
                     ) { AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) "Pause" else "Play", Modifier.size(36.dp)) }
                     FilledTonalIconButton(
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.next() },
