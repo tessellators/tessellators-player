@@ -78,7 +78,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.datastore:datastore-preferences:1.3.0")
@@ -97,6 +97,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     constraints {
         // comes with Media3; versions before 33.7.2 have a known weakness (CVE-2026-102554)
-        implementation("com.google.guava:guava:33.7.2-android")
+        implementation("com.google.guava:guava:33.8.0-android")
     }
 }
