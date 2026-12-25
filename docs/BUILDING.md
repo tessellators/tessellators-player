@@ -113,3 +113,13 @@ Never commit tokens, keystores, `keystore.properties`, `local.properties` or `.e
 ## Continuous integration
 
 `.github/workflows/ci.yml` type-checks, builds and tests the desktop app on Windows and macOS, and builds, tests and lints the Android debug app, on every push to `main` and every pull request.
+
+It also scans the dependencies and fails on high or critical findings in the packages that the apps ship. Findings in build tools are only listed. To run the scans yourself:
+
+```powershell
+# in desktop/
+node scripts/audit-shipped.mjs
+# in android/
+.\gradlew.bat -q :app:dependencies --configuration releaseRuntimeClasspath > app/build/deps.txt
+node scripts/audit.mjs app/build/deps.txt
+```
