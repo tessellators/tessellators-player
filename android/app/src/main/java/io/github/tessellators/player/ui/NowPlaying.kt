@@ -140,7 +140,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(np.title ?: "Nothing playing", style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    // like the current track (#49); podcast episodes are starred in Pocket Casts instead
+                    // like the current track; podcast episodes are starred in Pocket Casts instead
                     val track = np.track
                     if (track != null && track.uri.isNotBlank() && !np.isEpisode) {
                         val liked = st.isFav(track)
@@ -267,7 +267,7 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
                     supportingContent = { Text(state, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     trailingContent = if (selected) { { Icon(Icons.Rounded.Check, "Selected") } } else { {
                         val joined = current?.groupMembers?.contains(p.playerId) == true
-                        // Group on the left, Move here / Replace always at the right edge, one button style (#56)
+                        // Group on the left, Move here / Replace always at the right edge, one button style
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (canJoin(p)) PlayOnButton(
                                 label = if (joined) "Grouped" else "Group", icon = if (joined) Icons.Rounded.Check else Icons.Rounded.Add, on = joined,

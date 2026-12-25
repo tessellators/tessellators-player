@@ -86,7 +86,7 @@ export interface DeskApi {
   mediaKeyStatus(): Promise<MediaKeyStatus>
   /** TCP reachability of the server: null when it answers, else the error code (EHOSTUNREACH, …) */
   probeServer(serverUrl: string): Promise<string | null>
-  /** The address to connect to: a `.local` name becomes the IPv4 address that answers (#42) */
+  /** The address to connect to: a `.local` name becomes the IPv4 address that answers */
   resolveServer(serverUrl: string): Promise<string>
   /** macOS: System Settings > Privacy & Security > Local Network */
   openLocalNetworkSettings(): Promise<void>

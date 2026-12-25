@@ -136,8 +136,8 @@ await step('search', async () => {
   await page.waitForSelector('.top-card', { timeout: 6000 })
   await page.waitForTimeout(600)
   const n = await page.locator('.view:not(.hidden) .top-card').count()
-  if (n !== 3) throw new Error('top results ' + n) // #58
-  // MA's user settings hide the other Deezer account from this user (#59)
+  if (n !== 3) throw new Error('top results ' + n)
+  // MA's user settings hide the other Deezer account from this user
   if (await page.locator('.view:not(.hidden) .chip:has-text("Deezer B")').count()) throw new Error('hidden provider offered as a source')
   if (!(await page.locator('.view:not(.hidden) .chip:has-text("Deezer")').count())) throw new Error('allowed provider missing')
 })
@@ -230,7 +230,7 @@ await step('playlist detail (partial chunks)', async () => {
   const n = await page.locator('.view:not(.hidden) .row').count()
   if (n < 6) throw new Error('only ' + n + ' rows')
 })
-await step('for you: provider rows, loaded as they come near (#62)', async () => {
+await step('for you: provider rows, loaded as they come near', async () => {
   await page.click('.rail-btn[aria-label="Library"]')
   await page.click('.rail-btn[aria-label="Library"]')
   await page.click('.tab:has-text("For you")')
@@ -373,7 +373,7 @@ await step('mini player minimises like any window', async () => {
     const w = BrowserWindow.getAllWindows()[0]
     return { minimized: w.isMinimized(), bounds: w.getBounds() }
   })
-  // a search to find again after the mini player round trip (#36)
+  // a search to find again after the mini player round trip
   await page.click('.rail-btn[aria-label^="Search"]')
   await page.fill('.search-box input', 'neon')
   await page.waitForSelector('.view:not(.hidden) .top-card', { timeout: 6000 })
@@ -404,7 +404,7 @@ await step('mini player minimises like any window', async () => {
   await shot('18-mini-unpinned')
   await page.click('.mini-win button[title^="Keep mini player on top"]')
   await page.evaluate(() => window.desk.setMini(false))
-  // the search from before survives the mini player round trip (#36)
+  // the search from before survives the mini player round trip
   await page.click('.rail-btn[aria-label^="Search"]')
   if ((await page.inputValue('.search-box input')) !== 'neon') throw new Error('search text lost')
   await page.waitForSelector('.view:not(.hidden) .top-card', { timeout: 3000 })
@@ -469,11 +469,11 @@ await step('move here and join', async () => {
   await page.waitForFunction(() => document.querySelector('.picker-pill .name')?.textContent === 'Living Room', null, { timeout: 5000 })
   if ((await page.textContent('.now-title'))?.trim() !== title) throw new Error('track did not move along')
   if ((await selected()) !== 'kitchen') throw new Error('target not selected')
-  // Living Room (Sonos) can sync with Office (Sonos), not with Studio: a Group button on Office's own row (#31, #57)
+  // Living Room (Sonos) can sync with Office (Sonos), not with Studio: a Group button on Office's own row
   await page.click('.picker-pill')
   await page.waitForSelector('.picker-row:has-text("Office") .group-btn', { state: 'visible' })
   if (await page.locator('.picker-row:has-text("Studio") .group-btn').count()) throw new Error('offered a player that cannot be grouped')
-  // Group sits left of Move here, as on Android (#56)
+  // Group sits left of Move here, as on Android
   const order = await page.$$eval('.picker-row:has-text("Office") .pill-btn', (b) => b.map((x) => x.textContent?.trim()))
   if (order.join('|') !== 'Group|Move here') throw new Error('buttons ' + order.join('|'))
   await page.click('.picker-row:has-text("Office") .group-btn')
@@ -492,7 +492,7 @@ await step('check now finds an update; skip hides it', async () => {
   await page.click('.rail-btn[aria-label="Settings"]')
   if (updateRequests !== 0) throw new Error('automatic check while off')
   await page.click('button:has-text("Check now")')
-  // a manual check shows that it runs, however fast GitHub answers (#54)
+  // a manual check shows that it runs, however fast GitHub answers
   if (!(await page.textContent('.update-line'))?.includes('Checking')) throw new Error('no visible check')
   await page.waitForSelector('.notice-card[aria-label="Update available"]', { timeout: 5000 })
   const card = await page.textContent('.notice-card')

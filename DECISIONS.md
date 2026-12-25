@@ -1,0 +1,19 @@
+# Decisions
+
+Choices that are not obvious from the code, one line each, with where to look.
+
+- **Plain http only to private hosts.** Music Assistant at home usually has no TLS, so http is allowed to private, link-local, VPN and local-name hosts and refused everywhere else (`netpolicy.ts`, `NetworkPolicy.kt`).
+- **The Android rule is enforced in code.** Android's network security configuration cannot limit plain http to private address ranges (`network_security_config.xml`).
+- **Cover art only through the Music Assistant server.** The apps never load images from a music service's own host, so that service does not see the device (`client.ts`, `MaClient.kt`).
+- **The update check is opt-in and never installs.** It sends one request to GitHub, and the user downloads the new version by hand (`update.ts`, `Updates.kt`).
+- **0.x betas are not marked as pre-releases.** The update check and the download link skip pre-releases, so a marked beta would reach nobody (`release.yml`).
+- **One version for all apps.** Android reads it from `desktop/package.json`, and a beta gets a lower version code than its stable release (`build.gradle.kts`).
+- **React components, Preact at runtime.** This keeps the interface code near 130 kB instead of 330 kB (`electron.vite.config.ts`).
+- **macOS media keys run through a silent media session.** Global shortcuts would need the Accessibility permission (`macNowPlaying.ts`).
+- **Main resolves `.local` names to an IPv4 address that answers.** Such a name can also point to addresses that never answer (`main/index.ts`).
+- **Server discovery asks on every network adapter.** A PC with VPN or virtual adapters would otherwise ask on the wrong one (`discovery.ts`).
+- **The media session shows three items.** Previous, current and next are always there, so the system always offers both skip buttons (`MaRemotePlayer.kt`).
+- **Only trusted controllers reach the media session.** Other installed apps can neither see what plays nor control it (`PlaybackService.kt`).
+- **macOS builds run on an Intel runner.** The Apple silicon runners are often out of capacity (`ci.yml`, `release.yml`).
+- **The release build uses no dependency cache.** It installs from the lockfile only, so a changed cache cannot reach a release (`release.yml`).
+- **Android Auto is not supported.** The app is a remote, and Music Assistant's own mobile app covers the car (`README.md`).

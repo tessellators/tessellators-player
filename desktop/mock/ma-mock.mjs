@@ -59,7 +59,7 @@ const playlists = Array.from({ length: 5 }, (_, i) => ({
   _tracks: tracks.filter((_, k) => (k + i) % (3 + i) === 0)
 }))
 
-// For you (#62): Deezer-like rows of virtual playlists (Flow, mood and genre Flows), served like MA 2.10:
+// For you: Deezer-like rows of virtual playlists (Flow, mood and genre Flows), served like MA 2.10:
 // the list without items, then each row's items on request
 const flow = (id, name, i) => ({
   item_id: id, provider: 'deezer--d', name, uri: `deezer--d://playlist/${id}`, media_type: 'playlist', owner: 'Deezer', is_playable: true,
@@ -73,7 +73,7 @@ const forYou = {
 }
 const flows = Object.values(forYou).flatMap(([, l]) => l)
 
-// streaming-only tracks for the search ranking test (#35), in the provider's order: decoys first
+// streaming-only tracks for the search ranking test, in the provider's order: decoys first
 const searchOnly = [
   ['Rain', 'Cloud Office', ''],
   ['Waiting For The Rain (Karaoke Version)', 'Sing Along Stars', 'Karaoke Hits 7'],
@@ -162,7 +162,7 @@ function setIndex(q, i) {
   q.state = 'playing'
   syncQueue(q)
 }
-// like a real speaker that still buffers: MA reports the new track, the old one once more, then the new one (#41)
+// like a real speaker that still buffers: MA reports the new track, the old one once more, then the new one
 function skip(q, i) {
   const old = q.current_item
   setIndex(q, i)
@@ -297,7 +297,7 @@ const handlers = {
     { instance_id: 'filesystem_smb--y', domain: 'filesystem_smb', name: 'Music share', type: 'music', available: true, supported_features: ['library_tracks'] },
     { instance_id: 'pocketcasts--p', domain: 'pocketcasts', name: 'Pocket Casts', type: 'music', available: true, supported_features: ['search', 'library_podcasts'] },
     { instance_id: 'deezer--d', domain: 'deezer', name: 'Deezer', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
-    // another household member's account: MA's user settings hide it from this user (#59)
+    // another household member's account: MA's user settings hide it from this user
     { instance_id: 'deezer--b', domain: 'deezer', name: 'Deezer B', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
     { instance_id: 'squeezelite', domain: 'squeezelite', name: 'Squeezelite', type: 'player', available: true }
   ],

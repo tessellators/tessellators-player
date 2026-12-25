@@ -10,7 +10,7 @@ plugins {
 // file named in KEYSTORE_PROPERTIES (the release workflow writes it to the runner's temp folder).
 // Without either, release builds are unsigned.
 val signingFile = System.getenv("KEYSTORE_PROPERTIES")?.let { file(it) } ?: rootProject.file("keystore.properties")
-// One version for all apps: desktop/package.json, "X.Y.Z" or a beta "X.Y.Z-beta" (#40).
+// One version for all apps: desktop/package.json, "X.Y.Z" or a beta "X.Y.Z-beta".
 // versionCode = (X*10000 + Y*100 + Z) * 10, plus 9 for a stable release: a beta sorts below its
 // stable release, and every code is above v0.2.0's 200, so updates install over it.
 val appVersion = Regex("\"version\"\\s*:\\s*\"(\\d+)\\.(\\d+)\\.(\\d+)(-beta)?\"")

@@ -227,7 +227,7 @@ const KEYS: Array<[string, string]> = [
   ['?', 'This list']
 ]
 
-/** `?` lists the keyboard shortcuts (#49). */
+/** `?` lists the keyboard shortcuts. */
 function Shortcuts({ close }: { close: () => void }) {
   return (
     <div className="shortcuts" onClick={close}>

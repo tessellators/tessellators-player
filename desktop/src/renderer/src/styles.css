@@ -182,7 +182,7 @@ img { -webkit-user-drag: none; }
 .picker-actions { display: flex; gap: 6px; flex: none; padding-right: 8px; }
 .picker-actions:empty { display: none; }
 .play-on { min-width: 420px; }
-/* Group and Move here: one pill style, accent on hover, tonal when grouped (#57) */
+/* Group and Move here: one pill style, accent on hover, tonal when grouped */
 .pill-btn {
   display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px 0 9px;
   border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
@@ -614,7 +614,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 
-/* pressed state shows at once (#44); the hover fade stays for pointer-out */
+/* pressed state shows at once; the hover fade stays for pointer-out */
 :is(.t-btn, .icon-btn, .mini-win button, .rail-btn, .tab, .chip, .pill-btn):active:not(:disabled) {
   transition-duration: 0s; transform: scale(0.92);
 }
@@ -622,7 +622,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 :is(.win-btn, .btn):active:not(:disabled) { transition-duration: 0s; filter: brightness(1.15); }
 .t-play:active:not(:disabled) { transition-duration: 0s; transform: scale(0.94); }
 
-/* favourites, recently played, recent searches, shortcut list (#37, #49) */
+/* favourites, recently played, recent searches, shortcut list */
 .now-title-row { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .now-title-row .now-title { min-width: 0; }
 .icon-btn.like { flex: none; }
@@ -630,7 +630,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .shelf h2.section { margin-top: 8px; }
 .shelf-sub { font-size: 12px; font-weight: 600; color: var(--text-3); }
 .shelf-wrap { position: relative; margin-bottom: 14px; }
-/* no scroll bar (#60): soft edges and arrows say there is more, and which way */
+/* no scroll bar: soft edges and arrows say there is more, and which way */
 .shelf-row { display: flex; gap: 14px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .shelf-row::-webkit-scrollbar { display: none; }
 .shelf-wrap.fade-start .shelf-row { mask-image: linear-gradient(to right, transparent, #000 56px); }

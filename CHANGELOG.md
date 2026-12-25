@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- New [privacy policy](PRIVACY.md) in one place: what the app stores, what it sends and to whom, and how to delete it.
+
 ## [0.4.1-beta] - 2026-12-19
 
 ### Fixed

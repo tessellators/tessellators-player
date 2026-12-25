@@ -1,32 +1,28 @@
-# Contributing
+# Contributing to Tessellators Player
 
-Thanks for wanting to help. Issues, ideas, design feedback and pull requests are all welcome.
+Thank you for helping. Issues, ideas, design feedback and pull requests are welcome.
 
 ## Before you start
 
-- Read the [design principles](docs/DESIGN.md). The short version: every element has a job, security comes first, and nothing about anyone's personal setup belongs in the code.
-- For anything larger than a small fix, open an issue first so we can agree on the approach.
-- Be kind. This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
+- Open an issue first for anything larger than a small fix, so we can agree on the approach.
+- Every element needs a reason to exist. Changes that keep the app small, private and fast are the most likely to be accepted.
+- Be kind. The [Code of Conduct](CODE_OF_CONDUCT.md) applies.
+- Report security problems privately, see [SECURITY.md](SECURITY.md).
 
-## Development setup
+## Pull requests
 
-See [docs/BUILDING.md](docs/BUILDING.md). Use the bundled demo server (`desktop/mock`) for development, tests and screenshots: it has invented names and generated covers.
+1. One topic per pull request. Say what changed, why and how you tested it.
+2. All tests and checks pass. The README says how to build and test.
+3. No personal data: no real addresses, names, documents, library contents or screenshots of them.
+4. No secrets: no tokens, passwords, keys or signing files.
+5. Show light and dark screenshots for changes to the interface.
+6. Add a line to `CHANGELOG.md` if users notice the change.
+7. You may use AI tools. You must understand, review and test every line, and you answer for it.
 
-## Rules for pull requests
+## Commits
 
-1. **No personal data.** No real server addresses, player names, tokens, library contents or screenshots of a real library. Screenshots come from the demo server only.
-2. **No secrets.** Never commit tokens, keystores, `keystore.properties`, `local.properties` or `.env` files.
-3. **Tests and checks pass.**
-   - Desktop: `npm run typecheck`, `npm run build`, and with `npm run mock` running, `npm run test:ui`.
-   - Android: `.\gradlew.bat :app:assembleDebug :app:assembleRelease`.
-4. **Explain the why.** Describe what changed, why, and how you tested it. For UI changes, add before/after screenshots from the demo server.
-5. **Keep it intentional.** New controls need a reason to exist on the screen they are on.
-6. **Agentic coding is welcome, with disclosure.** If an AI assistant wrote part of your change, say so in the pull request. You are responsible for understanding, testing and standing behind every line you submit.
-
-## Commit messages
-
-A short summary line (imperative, under 72 characters), a blank line, then what and why. Reference issues with `#number`.
+A short summary in the imperative, under 72 characters. Then, if needed, an empty line and the reason.
 
 ## Licence of contributions
 
-By contributing you agree that your contribution is licensed under the Apache License 2.0 (see [LICENSE](LICENSE)), as described in its section 5.
+By contributing you agree that your contribution is licensed under the [Apache License 2.0](LICENSE), as its section 5 describes.

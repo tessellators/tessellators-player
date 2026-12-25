@@ -1,10 +1,9 @@
-Tessellators Player for Music Assistant
+Tessellators Player
 Copyright 2026 Tessellators contributors
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
-
-It was developed with the help of agentic AI coding tools and is provided "AS IS",
-without warranties or conditions of any kind (see LICENSE, sections 7 and 8).
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+Agentic AI was used to build this project. It is provided "AS IS", without
+warranties or conditions of any kind (see LICENSE, sections 7 and 8).
 
 This product includes software developed by the Music Assistant project
 (sendspin-kmp, https://github.com/music-assistant/mobile-app), licensed under the

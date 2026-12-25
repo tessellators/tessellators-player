@@ -198,7 +198,7 @@ class MaClient(
         }
     }
 
-    /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all (#59). */
+    /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all. */
     @Volatile var providerFilter: List<String>? = null
         private set
 
@@ -208,7 +208,7 @@ class MaClient(
             val res = send("auth", buildJsonObject { put("token", kotlinx.serialization.json.JsonPrimitive(token)) }, 15_000)
             val ok = (res as? JsonObject)?.get("authenticated")?.jsonPrimitive?.contentOrNull
             if (ok == "false") throw MaException(23, "Token rejected")
-            // music providers this MA user may use; empty = all (#59)
+            // music providers this MA user may use; empty = all
             providerFilter = ((res as? JsonObject)?.get("user") as? JsonObject)?.get("provider_filter")
                 ?.let { it as? kotlinx.serialization.json.JsonArray }
                 ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
@@ -266,7 +266,7 @@ class MaClient(
     /** Artwork through MA's image proxy (no auth needed). */
     fun imageUrl(img: MediaItemImage?, size: Int = 256): String? {
         if (img == null) return null
-        // always through MA's image proxy, never straight from a third-party CDN (#48);
+        // always through MA's image proxy, never straight from a third-party CDN;
         // MA serves only these sizes (0 = original), anything else is a 400
         val id = img.proxyId ?: return null
         val fit = listOf(80, 160, 256, 512, 1024).firstOrNull { it >= size } ?: 1024

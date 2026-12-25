@@ -177,7 +177,7 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
                 ) {
                     Text(
                         when {
-                            // a .local name often doesn't resolve or answer on a phone (#42)
+                            // a .local name often doesn't resolve or answer on a phone
                             s.status == MaClient.Status.Disconnected && Regex("^https?://[^/:]+\\.local(:|/|$)", RegexOption.IGNORE_CASE).containsMatchIn(s.serverUrl) ->
                                 "Can't reach the .local address. Try the server's IP address in Settings."
                             s.status == MaClient.Status.Disconnected -> "Reconnecting to Music Assistant…"

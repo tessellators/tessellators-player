@@ -134,7 +134,7 @@ export function Transport({ np, size = 'full' }: { np: NowPlaying; size?: 'full'
   )
 }
 
-/** Heart for the current track (#49). Episodes have their own Starred list in Pocket Casts. */
+/** Heart for the current track. Episodes have their own Starred list in Pocket Casts. */
 export function LikeButton({ item, size = 20 }: { item: MediaItem | null; size?: number }) {
   const favs = useStore((s) => s.favs)
   if (!item?.uri || item.media_type === 'podcast_episode') return null
@@ -278,7 +278,7 @@ export function PlayerPicker() {
                   {p.group_members?.length > 1 && <span className="badge">Group</span>}
                 </button>
                 <div className="picker-actions">
-                  {/* Group left, Move here / Replace always at the right edge, as on Android (#56, #57) */}
+                  {/* Group left, Move here / Replace always at the right edge, as on Android */}
                   {canJoin(p) && (
                     <button
                       className={`pill-btn group-btn${joined ? ' on' : ''}`}

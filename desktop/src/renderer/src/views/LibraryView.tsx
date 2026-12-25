@@ -64,7 +64,7 @@ export function LibraryView({ active }: { active: boolean }) {
   )
   const pocketCasts = useMemo(() => Object.values(providers).find((p) => p.domain === 'pocketcasts' && p.available !== false) ?? null, [providers])
 
-  // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …), #62
+  // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …)
   const hasForYou = useMemo(() => Object.values(providers).some((p) => p.type === 'music' && p.domain !== 'builtin' && !!p.supported_features?.includes('recommendations')), [providers])
   const [tab, setTab] = useState<Tab>('playlists')
   const [scope, setScope] = useState<Scope>('all')
@@ -173,7 +173,7 @@ export function LibraryView({ active }: { active: boolean }) {
         )}
       </div>
       <RecentlyPlayed active={active} />
-      {/* one line (#61): what you look at, then how: filter, where it lives, favourites, order */}
+      {/* one line: what you look at, then how: filter, where it lives, favourites, order */}
       <div className="lib-bar">
         <div className="tabs" role="tablist">
           {TABS.filter(([t]) => t !== 'foryou' || hasForYou).map(([t, label]) => (

@@ -1,7 +1,7 @@
 import type { MediaItem, SearchResults } from './types'
 
 /**
- * Search ranking (#35). Music Assistant merges library and providers round robin and only lifts
+ * Search ranking. Music Assistant merges library and providers round robin and only lifts
  * exact full-name matches, so a partial query rarely puts the wanted item on top. This re-ranks
  * each list on the client: every typed word should start a word of the name, artist or album, in
  * any order. MA's own order stays the tie breaker, so a provider's popularity still counts.
@@ -63,7 +63,7 @@ export function rankResults(res: SearchResults, query: string): SearchResults {
   }
 }
 
-/** The best few across types (#58), with a slight lean to artist, then track, album, playlist.
+/** The best few across types, with a slight lean to artist, then track, album, playlist.
  *  Each type offers its two best, the second a little lower, so one type rarely fills all places. */
 export function pickTop(res: SearchResults | null, query: string, n = 3): MediaItem[] {
   if (!res) return []

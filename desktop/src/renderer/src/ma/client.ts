@@ -55,7 +55,7 @@ export class MAClient {
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private stopped = true
   private authed = false
-  /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all (#59). */
+  /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all. */
   providerFilter: string[] | null = null
   status: ConnectionStatus = 'idle'
   serverInfo: ServerInfo | null = null
@@ -250,7 +250,7 @@ export class MAClient {
   }
 
   /** Image URL for an MA image, via the server's image proxy when possible. */
-  /** Cover art always through MA's image proxy, never straight from a third-party CDN (#48). */
+  /** Cover art always through MA's image proxy, never straight from a third-party CDN. */
   imageUrl(img: { proxy_id?: string | null } | null | undefined, size = 256): string | null {
     if (!img?.proxy_id) return null
     // MA serves only these sizes (0 = original); anything else is a 400

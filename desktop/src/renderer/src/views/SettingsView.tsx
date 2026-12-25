@@ -26,7 +26,7 @@ export function SettingsView() {
   const [editing, setEditing] = useState(false)
   const updateStatus = useUpdateStatus()
   const offered = useOfferedUpdate()
-  // a manual check says what it found, even when nothing changed (#54)
+  // a manual check says what it found, even when nothing changed
   const [checking, setChecking] = useState(false)
   const [checked, setChecked] = useState<string | null>(null)
   const checkNow = async (): Promise<void> => {

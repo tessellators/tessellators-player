@@ -61,7 +61,7 @@ interface State {
   /** a local rescan we asked for is still running */
   syncing: boolean
   search: SearchState
-  /** last searches, newest first, kept on this device only (#37) */
+  /** last searches, newest first, kept on this device only */
   recent: string[]
   /** favourite changes seen in this session, by uri: lists loaded earlier still carry the old flag */
   favs: Record<string, boolean>
@@ -165,7 +165,7 @@ export async function connect(): Promise<void> {
     set({ status: 'auth_failed', statusDetail: 'No token stored.' })
     return
   }
-  // a .local name can resolve to an address that never answers (#42): main picks one that does
+  // a .local name can resolve to an address that never answers: main picks one that does
   const url = await window.desk.resolveServer(config.settings.serverUrl).catch(() => config.settings.serverUrl)
   const c = new MAClient(url, token, {
     onStatus: (status, detail) => set({ status, statusDetail: detail ?? null }),
@@ -183,7 +183,7 @@ export function disconnect(): void {
   set({ status: 'idle', players: {}, queues: {}, queueItems: [], queueItemsFor: null })
 }
 
-/** Providers by id, without the music providers MA hides from this user (#59). */
+/** Providers by id, without the music providers MA hides from this user. */
 function providerMap(list: ProviderInstance[] | null | undefined): Record<string, ProviderInstance> {
   const allowed = client?.providerFilter
   const prov: Record<string, ProviderInstance> = {}
@@ -328,7 +328,7 @@ function handleEvent(ev: MAEvent): void {
   }
 }
 
-// ---------- instant controls (#44) and steady track changes (#41) ----------
+// ---------- instant controls and steady track changes ----------
 
 /** Local values shown before MA confirms them: `${id}:${field}` -> value and expiry. */
 const pending = new Map<string, { value: unknown; until: number }>()
@@ -743,7 +743,7 @@ export function saveRecent(recent: string[]): void {
   }
 }
 
-// ---------- favourites (#49) ----------
+// ---------- favourites ----------
 
 export function isFav(item: MediaItem | null | undefined, favs: Record<string, boolean> = get().favs): boolean {
   return !!item && (favs[item.uri] ?? !!item.favorite)

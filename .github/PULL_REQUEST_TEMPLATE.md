@@ -1,6 +1,6 @@
 ## What and why
 
-<!-- What does this change, and why is it needed? Link the issue: Fixes #123 -->
+<!-- What does this change, and why is it needed? Link the issue if there is one. -->
 
 ## How it was tested
 
@@ -12,4 +12,4 @@
 - [ ] Desktop: `npm run typecheck`, `npm run build` and `npm run test:ui` pass (if touched)
 - [ ] Android: `assembleDebug` and `assembleRelease` pass (if touched)
 - [ ] Docs and CHANGELOG updated where it matters
-- [ ] AI assistance used for this change: yes / no (if yes, I have reviewed and tested every line)
+- [ ] I have reviewed and tested every line

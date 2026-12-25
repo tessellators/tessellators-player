@@ -22,7 +22,7 @@ export function SearchView({ active }: { active: boolean }) {
   const status = useStore((s) => s.status)
   const providers = useStore((s) => s.providers)
   const hasRecent = useStore((s) => s.recent.length > 0)
-  // kept in the store so the search survives view changes and the mini player (#36)
+  // kept in the store so the search survives view changes and the mini player
   const { q, kind, source, res } = useStore((s) => s.search)
   const setQ = (v: string) => setSearch({ q: v })
   const setKind = (v: SearchKind) => setSearch({ kind: v })
@@ -269,7 +269,7 @@ function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEve
   )
 }
 
-/** The last searches under the empty field, only on this device (#37). */
+/** The last searches under the empty field, only on this device. */
 function RecentSearches({ onPick }: { onPick: (q: string) => void }) {
   const recent = useStore((s) => s.recent)
   if (!recent.length) return null

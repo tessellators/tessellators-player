@@ -3,7 +3,7 @@ package io.github.tessellators.player.ma
 import java.text.Normalizer
 
 /**
- * Search ranking (#35), same rules and weights as the desktop app (`ma/rank.ts`). Music Assistant
+ * Search ranking, same rules and weights as the desktop app (`ma/rank.ts`). Music Assistant
  * merges library and providers round robin and only lifts exact full-name matches, so this
  * re-ranks each list: every typed word should start a word of the name, artist or album, in any
  * order. MA's own order stays the tie breaker, so a provider's popularity still counts.
@@ -49,7 +49,7 @@ object SearchRank {
         podcasts = rank(r.podcasts, query),
     )
 
-    /** The best few across types (#58), with a slight lean to artist, then track, album, playlist.
+    /** The best few across types, with a slight lean to artist, then track, album, playlist.
      *  Each type offers its two best, the second a little lower, so one type rarely fills all places. */
     fun top(r: SearchResults?, query: String, n: Int = 3): List<MediaItem> {
         if (r == null) return emptyList()
