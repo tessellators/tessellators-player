@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Settings ends with an About section: version, Check now, and links to the source code, release notes, privacy policy, licence and issue form. Desktop and Android.
+
 ### Changed
 - New [privacy policy](PRIVACY.md) in one place: what the app stores, what it sends and to whom, and how to delete it.
 
