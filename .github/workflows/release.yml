@@ -36,6 +36,7 @@ jobs:
             os: macos-26-intel
             args: --mac --arm64 --x64
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: desktop
@@ -61,6 +62,7 @@ jobs:
         run: npm run size -- renderer && npm run size -- installers dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          retention-days: 7
           name: desktop-${{ matrix.name }}
           path: |
             desktop/dist/*.exe
@@ -71,6 +73,7 @@ jobs:
     name: Build (Android)
     if: ${{ !inputs.tag }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # The signing secrets live in the protected `release` environment, which only v* tags may use.
     # A manual run on a branch uses no environment, gets no secrets and builds unsigned.
     environment: ${{ github.ref_type == 'tag' && 'release' || '' }}
@@ -140,6 +143,7 @@ jobs:
         run: node ../desktop/scripts/check-size.mjs installers dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          retention-days: 7
           name: android
           path: android/dist/*.apk
           if-no-files-found: error
@@ -148,6 +152,7 @@ jobs:
     name: Build (macOS) for ${{ inputs.tag }}
     if: ${{ inputs.tag }}
     runs-on: macos-26-intel
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: desktop
@@ -178,6 +183,7 @@ jobs:
         run: npm run size -- renderer && npm run size -- installers dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
+          retention-days: 7
           name: desktop-macOS
           path: desktop/dist/*.dmg
           if-no-files-found: error
@@ -187,6 +193,7 @@ jobs:
     # swaps the "follows shortly" row in the notes for the two download links.
     needs: mac-for-tag
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     env:
@@ -221,6 +228,7 @@ jobs:
     if: ${{ always() && startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' }}
     needs: [build, android]
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:
