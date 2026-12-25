@@ -25,7 +25,9 @@ mkdirSync(shots, { recursive: true })
 writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false }))
 
 const exe = process.env.PLAYER_EXE
-const app = await electron.launch(exe ? { executablePath: exe, args: [], env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } } : { args: ['.'], env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } })
+// macOS stops drawing a window it takes for covered; clicks then wait for a frame that never comes
+const flags = ['--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding']
+const app = await electron.launch(exe ? { executablePath: exe, args: flags, env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } } : { args: ['.', ...flags], env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } })
 const page = await app.firstWindow()
 const errors = []
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
@@ -249,32 +251,37 @@ await step('for you: provider rows, loaded as they come near (#62)', async () =>
   await page.click('.tab:has-text("Albums")')
   await page.waitForSelector('.view:not(.hidden) .lib-tools', { timeout: 2000 })
 })
+/** The number of cards once the list has loaded, however slow the machine is. */
+const cards = async () => {
+  await page.waitForTimeout(200)
+  await page.waitForSelector('.view:not(.hidden) .skeleton', { state: 'detached', timeout: 10000 })
+  await page.waitForSelector('.view:not(.hidden) .card', { timeout: 10000 })
+  for (let last = -1, n = 0; ; last = n) {
+    n = await page.locator('.view:not(.hidden) .card').count()
+    if (n === last) return n
+    await page.waitForTimeout(400)
+  }
+}
 await step('library local/online toggle', async () => {
   await page.click('.rail-btn[aria-label="Library"]')
   await page.click('.rail-btn[aria-label="Library"]') // back to the top level
   await page.click('.tab:has-text("Albums")')
-  await page.waitForTimeout(600)
-  const count = () => page.locator('.view:not(.hidden) .card').count()
-  const all = await count()
+  const all = await cards()
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("Local")')
-  await page.waitForTimeout(700)
-  const local = await count()
+  const local = await cards()
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("Online")')
-  await page.waitForTimeout(700)
-  const online = await count()
+  const online = await cards()
   if (!(local > 0 && online > 0 && local + online === all)) throw new Error(`all ${all}, local ${local}, online ${online}`)
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("All")')
 })
 await shot('13-library-toggle')
 await step('rescan local adds new albums live', async () => {
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("Local")')
-  await page.waitForTimeout(700)
-  const before = await page.locator('.view:not(.hidden) .card').count()
+  const before = await cards()
   await page.click('button:has-text("Rescan local music")')
   await page.waitForSelector('button:has-text("Rescanning")', { timeout: 3000 })
   await page.waitForSelector('button:has-text("Rescan local music"):not([disabled])', { timeout: 10000 })
-  await page.waitForTimeout(800)
-  const after = await page.locator('.view:not(.hidden) .card').count()
+  const after = await cards()
   if (after !== before + 3) throw new Error(`before ${before}, after ${after}`)
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("All")')
 })
@@ -378,7 +385,14 @@ await step('mini player minimises like any window', async () => {
   await page.click('.mini-win button[title="Minimize"]')
   await page.waitForTimeout(500)
   if (!(await state()).minimized) throw new Error('mini window not minimised')
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore())
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows()[0]
+    w.restore()
+    w.show()
+    // Electron lowers a pinned window while it is minimised and raises it again when macOS reports it
+    // as restored. GitHub's Mac has no screen and never sends that event, so the test raises it.
+    if (process.platform === 'darwin') w.setAlwaysOnTop(true, 'floating')
+  })
   await page.waitForTimeout(400)
   const after = await state()
   if (after.minimized || !(await page.isVisible('.mini'))) throw new Error('did not come back as the mini player')
