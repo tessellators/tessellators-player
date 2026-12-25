@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
 import io.github.tessellators.player.R
@@ -33,7 +34,10 @@ val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
 private val base = Typography()
 private fun TextStyle.inter() = copy(fontFamily = Inter)
 
-/** The Material 3 type scale, unchanged in size and line height, set in Inter. */
+/** The three smallest styles are raised to 14 sp, so no text in the app is smaller. */
+private fun TextStyle.atLeast14() = inter().copy(fontSize = 14.sp, lineHeight = 20.sp)
+
+/** The Material 3 type scale, set in Inter. */
 val AppTypography = Typography(
     displayLarge = base.displayLarge.inter(),
     displayMedium = base.displayMedium.inter(),
@@ -46,10 +50,10 @@ val AppTypography = Typography(
     titleSmall = base.titleSmall.inter(),
     bodyLarge = base.bodyLarge.inter(),
     bodyMedium = base.bodyMedium.inter(),
-    bodySmall = base.bodySmall.inter(),
+    bodySmall = base.bodySmall.atLeast14(),
     labelLarge = base.labelLarge.inter(),
-    labelMedium = base.labelMedium.inter(),
-    labelSmall = base.labelSmall.inter(),
+    labelMedium = base.labelMedium.atLeast14(),
+    labelSmall = base.labelSmall.atLeast14(),
 )
 
 /** Gold for hi-res, the one colour that does not come from the cover; darker on light surfaces. */
