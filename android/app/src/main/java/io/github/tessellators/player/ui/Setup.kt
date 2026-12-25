@@ -1,8 +1,5 @@
 package io.github.tessellators.player.ui
 
-import io.github.tessellators.player.data.Updates
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.tessellators.player.data.AppThemeMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,21 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material.icons.rounded.Lan
-import androidx.compose.material.icons.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -67,14 +53,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
-import io.github.tessellators.player.data.discoverServers
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tessellators.player.R
+import io.github.tessellators.player.data.AppThemeMode
+import io.github.tessellators.player.data.Updates
+import io.github.tessellators.player.data.discoverServers
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
+import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.BrandMark
 import kotlinx.coroutines.launch
 
@@ -85,7 +76,7 @@ fun LocalNetworkScreen(request: () -> Unit) {
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Rounded.Lan, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+        AppIcon(R.drawable.ic_network, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(24.dp))
         Text("Allow the home network", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(12.dp))
@@ -138,7 +129,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
         if (onCancel != null) {
-            IconButton(onClick = onCancel, modifier = Modifier.padding(top = 4.dp)) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+            IconButton(onClick = onCancel, modifier = Modifier.padding(top = 4.dp)) { AppIcon(R.drawable.ic_arrow_left, "Back") }
         } else Spacer(Modifier.height(48.dp))
         Spacer(Modifier.height(24.dp))
         BrandMark()
@@ -149,7 +140,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
         TextButton(onClick = { runCatching { uri.openUri(url.trimEnd('/') + "/#/settings/profile") } }, enabled = url.startsWith("http"), modifier = Modifier.padding(top = 8.dp)) {
             Text("Open my Music Assistant profile")
             Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.OpenInNew, null, Modifier.size(18.dp))
+            AppIcon(R.drawable.ic_external_link, null, Modifier.size(18.dp))
         }
         if (found.isNotEmpty()) {
             Text("Found on your network", style = MaterialTheme.typography.labelLarge, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
@@ -157,7 +148,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
                 ListItem(
                     modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { url = srv.url },
                     colors = ListItemDefaults.colors(containerColor = if (url == srv.url) c.secondaryContainer else Color.Transparent),
-                    leadingContent = { Icon(Icons.Rounded.Dns, null) },
+                    leadingContent = { AppIcon(R.drawable.ic_server, null) },
                     headlineContent = { Text(srv.name) },
                     supportingContent = { Text(srv.url) },
                 )
@@ -168,7 +159,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
             url, { url = it }, label = { Text("Server address") }, placeholder = { Text("http://homeassistant.local:8095") }, singleLine = true,
-            leadingIcon = { Icon(Icons.Rounded.Dns, null) },
+            leadingIcon = { AppIcon(R.drawable.ic_server, null) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -176,7 +167,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
         OutlinedTextField(
             token, { token = it }, singleLine = true,
             label = { Text(if (s.hasToken && !rejected) "Token (leave empty to keep the stored one)" else "Token") },
-            leadingIcon = { Icon(Icons.Rounded.Key, null) },
+            leadingIcon = { AppIcon(R.drawable.ic_key_round, null) },
             visualTransformation = PasswordVisualTransformation(),
             // a password keyboard keeps the token out of suggestions and learned words
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Go),
@@ -212,7 +203,7 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
             title = { Text("Settings") },
-            navigationIcon = { IconButton(onClick = close) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+            navigationIcon = { IconButton(onClick = close) { AppIcon(R.drawable.ic_arrow_left, "Back") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
         val status = when (s.status) {
@@ -225,19 +216,19 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             ListItem(
                 colors = tc, modifier = Modifier.clickable { editing = true },
-                leadingContent = { Icon(Icons.Rounded.Dns, null) },
+                leadingContent = { AppIcon(R.drawable.ic_server, null) },
                 headlineContent = { Text("Music Assistant") },
                 supportingContent = { Text("${s.serverUrl} · $status") },
                 trailingContent = { Text("Change", color = c.primary, style = MaterialTheme.typography.labelLarge) },
             )
             ListItem(
                 colors = tc, modifier = Modifier.clickable { repo.reconnectNow() },
-                leadingContent = { Icon(Icons.Rounded.Refresh, null) },
+                leadingContent = { AppIcon(R.drawable.ic_refresh_cw, null) },
                 headlineContent = { Text("Reconnect now") },
             )
             ListItem(
                 colors = tc,
-                leadingContent = { Icon(Icons.Rounded.Palette, null) },
+                leadingContent = { AppIcon(R.drawable.ic_palette, null) },
                 headlineContent = { Text("Theme") },
                 supportingContent = {
                     val modes = AppThemeMode.entries
@@ -254,7 +245,7 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
             )
             ListItem(
                 colors = tc, modifier = Modifier.clickable { confirmForget = !confirmForget },
-                leadingContent = { Icon(Icons.AutoMirrored.Rounded.Logout, null, tint = c.error) },
+                leadingContent = { AppIcon(R.drawable.ic_log_out, null, tint = c.error) },
                 headlineContent = { Text("Forget token", color = c.error) },
                 supportingContent = { Text("Deletes the token and its keystore key from this phone. Revoke it in Music Assistant too if the phone is lost.") },
             )
@@ -266,7 +257,7 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
             }
             ListItem(
                 colors = tc, modifier = Modifier.clickable { confirmDelete = true },
-                leadingContent = { Icon(Icons.Rounded.DeleteForever, null, tint = c.error) },
+                leadingContent = { AppIcon(R.drawable.ic_trash_2, null, tint = c.error) },
                 headlineContent = { Text("Delete all app data", color = c.error) },
                 supportingContent = { Text("Deletes the token, the server address, recent searches and all settings from this phone.") },
             )

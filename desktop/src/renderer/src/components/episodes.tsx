@@ -15,7 +15,7 @@ const DATE_FMT = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'sh
 
 export function episodeMenu(e: PodcastEpisode): MenuItem[] {
   return [
-    { label: 'Play now', icon: <Play size={15} />, onClick: () => void playMedia(e.uri, 'play') },
+    { label: 'Play now', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(e.uri, 'play') },
     { label: 'Play next', icon: <ListPlus size={15} />, onClick: () => void playMedia(e.uri, 'next') },
     { label: 'Add to queue', icon: <ListEnd size={15} />, onClick: () => void playMedia(e.uri, 'add') }
   ]

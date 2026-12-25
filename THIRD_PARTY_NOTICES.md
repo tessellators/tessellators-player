@@ -8,6 +8,7 @@ This project builds on the work of others. Their licences continue to apply to t
 |---|---|---|
 | sendspin-kmp (Music Assistant) | `android/sendspin-kmp/` (vendored, unchanged sources; see `VENDORED.md`) | Apache License 2.0, `android/sendspin-kmp/LICENSE` |
 | Inter typeface (The Inter Project Authors) | `android/app/src/main/res/font/inter.ttf` | SIL Open Font License 1.1, `licenses/Inter-OFL-1.1.txt` |
+| Lucide icons (Lucide Icons and Contributors) | `android/app/src/main/res/drawable/ic_*.xml`, converted by `android/scripts/icons.mjs` | ISC License, `licenses/Lucide-ISC.txt` |
 
 ## Desktop dependencies (bundled into the installer)
 

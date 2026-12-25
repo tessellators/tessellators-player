@@ -5,6 +5,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,15 +28,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -61,20 +55,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.tessellators.player.R
+import io.github.tessellators.player.data.AppThemeMode
+import io.github.tessellators.player.data.Updates
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.NowPlaying
+import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
-import io.github.tessellators.player.data.AppThemeMode
-import io.github.tessellators.player.data.Updates
 import io.github.tessellators.player.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 
@@ -84,7 +79,7 @@ enum class Tab { Now, Search, Library }
 data class DetailRef(val kind: String, val item: MediaItem)
 
 /** One action in a long-press / "more" sheet. */
-data class Action(val label: String, val icon: ImageVector, val run: () -> Unit)
+data class Action(val label: String, @param:DrawableRes val icon: Int, val run: () -> Unit)
 data class ActionSheet(val title: String, val subtitle: String?, val artUrl: String?, val actions: List<Action>)
 
 class AppState {
@@ -196,7 +191,7 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
         }
         if (app.tab != Tab.Now && np.title != null) MiniPlayer(repo, np) { app.tab = Tab.Now }
         ShortNavigationBar {
-            listOf(Triple(Tab.Now, "Playing", Icons.Rounded.Album), Triple(Tab.Search, "Search", Icons.Rounded.Search), Triple(Tab.Library, "Library", Icons.Rounded.LibraryMusic))
+            listOf(Triple(Tab.Now, "Playing", R.drawable.ic_disc_3), Triple(Tab.Search, "Search", R.drawable.ic_search), Triple(Tab.Library, "Library", R.drawable.ic_library))
                 .forEach { (t, label, icon) ->
                     ShortNavigationBarItem(
                         selected = app.tab == t,
@@ -205,7 +200,7 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
                             if (app.tab == t) app.stacks[t]?.clear()
                             app.tab = t
                         },
-                        icon = { Icon(icon, null) },
+                        icon = { AppIcon(icon, null) },
                         label = { Text(label) },
                     )
                 }
@@ -241,7 +236,7 @@ private fun MiniPlayer(repo: MaRepository, np: NowPlaying, open: () -> Unit) {
                     Text(np.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 IconButton(onClick = { repo.playPause() }, modifier = Modifier.size(56.dp)) {
-                    Icon(if (np.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.playing) "Pause" else "Play", Modifier.size(28.dp))
+                    AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) "Pause" else "Play", Modifier.size(28.dp))
                 }
             }
             val frac = if (np.durationSec > 0) (np.elapsedSec / np.durationSec).toFloat().coerceIn(0f, 1f) else 0f
@@ -267,7 +262,7 @@ private fun ActionSheetView(sheet: ActionSheet, dismiss: () -> Unit) {
                 ListItem(
                     modifier = Modifier.clickable { dismiss(); a.run() },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    leadingContent = { Icon(a.icon, null) },
+                    leadingContent = { AppIcon(a.icon, null) },
                     headlineContent = { Text(a.label) },
                 )
             }

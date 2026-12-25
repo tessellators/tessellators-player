@@ -126,7 +126,7 @@ export function QueueView() {
               onDoubleClick={() => queueOps.playIndex(qi.queue_item_id)}
               onContextMenu={(e) =>
                 menu.open(e, [
-                  { label: 'Play now', icon: <Play size={15} />, onClick: () => queueOps.playIndex(qi.queue_item_id) },
+                  { label: 'Play now', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => queueOps.playIndex(qi.queue_item_id) },
                   ...(can ? [{ label: 'Play next', icon: <ListPlus size={15} />, onClick: () => queueOps.playNext(qi.queue_item_id) }] : []),
                   ...(!isCur ? [{ label: 'Remove from queue', icon: <X size={15} />, onClick: () => queueOps.remove(qi.queue_item_id), divider: true }] : [])
                 ])

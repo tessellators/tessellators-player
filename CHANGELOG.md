@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Both apps use the same icons, drawn with the same line width. Filled icons are only for the playing controls and for something that is on.
+
 ### Fixed
 - Android: when the system or a connected device asks for a repeat mode, the app sets exactly that mode. Before, it went to the next one.
 - Android: the app stops its regular position refresh while nothing plays or while it is in the background, which saves battery.

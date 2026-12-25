@@ -16,4 +16,6 @@ Typography: Inter, used on both platforms; on Android set to the Material 3 type
 
 Themes (desktop): System (default), Light and Dark. Both share one structure: the blurred cover backdrop, glass panels and the accent from the cover. Dark sits on `#07070b` with white text and tints; Light sits on `#f4f3f8` with near-black text (`#15151f`), white glass and a brighter, less saturated backdrop. On Light, pale accents are darkened until they hold 3:1 against the background, and hi-res gold turns deep amber. All colours are tokens in `:root` and `:root[data-theme='light']` in `styles.css`; new styles use the tokens (`--fg-rgb`, `--bg-rgb`, `--sink-rgb`, `--menu-bg`), never literal white or black, except over cover art.
 
+Icons: Lucide outlines with a line width of 1.75 on both platforms. Filled icons are only for play, pause, previous, next and an active state, such as a liked heart. Desktop uses `lucide-react`; Android has the same drawings as vector files, written by `node scripts/icons.mjs` in `android/`.
+
 Themes (Android): the same three choices in Settings, stored in DataStore. The Material 3 expressive scheme is built from the cover in either mode (MaterialKolor `isDark`); hi-res gold turns deep amber on light surfaces, and status and navigation bar icons follow the theme.

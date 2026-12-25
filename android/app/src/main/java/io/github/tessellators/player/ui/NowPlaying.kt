@@ -1,5 +1,6 @@
 package io.github.tessellators.player.ui
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -7,8 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -23,47 +24,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.AllInclusive
-import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PlaylistPlay
-import androidx.compose.material.icons.rounded.Repeat
-import androidx.compose.material.icons.rounded.RepeatOne
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -77,16 +52,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.tessellators.player.R
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
 import io.github.tessellators.player.ma.NowPlaying
 import io.github.tessellators.player.ma.Player
+import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.ui.components.Backdrop
 import io.github.tessellators.player.ui.components.EmptyState
@@ -145,7 +122,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                     if (track != null && track.uri.isNotBlank() && !np.isEpisode) {
                         val liked = st.isFav(track)
                         IconToggleButton(checked = liked, onCheckedChange = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.toggleFavorite(track) }) {
-                            Icon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, if (liked) "Remove from favourites" else "Add to favourites")
+                            AppIcon(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (liked) "Remove from favourites" else "Add to favourites")
                         }
                     }
                 }
@@ -157,7 +134,7 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 if (np.qualityParts.isNotEmpty()) {
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (np.hiRes) {
-                            Icon(Icons.Rounded.HighQuality, "Hi-Res", Modifier.size(18.dp), tint = HiResGold)
+                            AppIcon(R.drawable.ic_audio_lines, "Hi-Res", Modifier.size(18.dp), tint = HiResGold)
                             Spacer(Modifier.width(6.dp))
                         }
                         Text(np.qualityParts.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = if (np.hiRes) HiResGold else c.onSurfaceVariant)
@@ -184,12 +161,12 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                 val queue = np.queue
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     IconToggleButton(checked = queue?.shuffleEnabled == true, onCheckedChange = { repo.toggleShuffle() }, enabled = enabled && queue != null) {
-                        Icon(Icons.Rounded.Shuffle, "Shuffle")
+                        AppIcon(R.drawable.ic_shuffle, "Shuffle")
                     }
                     FilledTonalIconButton(
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.previous() },
                         enabled = enabled, modifier = Modifier.size(width = 64.dp, height = 56.dp),
-                    ) { Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp)) }
+                    ) { AppIcon(R.drawable.ic_skip_back_filled, "Previous", Modifier.size(28.dp)) }
                     // expressive: the play button is round while paused and squarer while playing
                     val corner by animateIntAsState(if (np.playing) 30 else 50, label = "playShape")
                     val width by animateDpAsState(if (np.playing) 104.dp else 88.dp, label = "playWidth")
@@ -197,14 +174,14 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.playPause() },
                         enabled = enabled, shape = RoundedCornerShape(corner),
                         modifier = Modifier.size(width = width, height = 80.dp),
-                    ) { Icon(if (np.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (np.playing) "Pause" else "Play", Modifier.size(36.dp)) }
+                    ) { AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) "Pause" else "Play", Modifier.size(36.dp)) }
                     FilledTonalIconButton(
                         onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.next() },
                         enabled = enabled, modifier = Modifier.size(width = 64.dp, height = 56.dp),
-                    ) { Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp)) }
+                    ) { AppIcon(R.drawable.ic_skip_forward_filled, "Next", Modifier.size(28.dp)) }
                     val repeat = queue?.repeatMode ?: "off"
                     IconToggleButton(checked = repeat == "one" || repeat == "all", onCheckedChange = { repo.cycleRepeat() }, enabled = enabled && queue != null) {
-                        Icon(if (repeat == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Repeat $repeat")
+                        AppIcon(if (repeat == "one") R.drawable.ic_repeat_1 else R.drawable.ic_repeat, "Repeat $repeat")
                     }
                 }
                 Spacer(Modifier.weight(0.3f))
@@ -217,15 +194,15 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                     modifier = Modifier.weight(1f).height(56.dp),
                 ) {
                     Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Speaker, null, tint = c.primary)
+                        AppIcon(R.drawable.ic_speaker, null, tint = c.primary)
                         Spacer(Modifier.width(12.dp))
                         Text(np.player?.name ?: "Choose a player", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        Icon(Icons.Rounded.ExpandMore, null, tint = c.onSurfaceVariant)
+                        AppIcon(R.drawable.ic_chevron_down, null, tint = c.onSurfaceVariant)
                     }
                 }
                 Spacer(Modifier.width(12.dp))
                 FilledTonalIconButton(onClick = { app.queue = true }, modifier = Modifier.size(56.dp), enabled = np.queue != null) {
-                    Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue")
+                    AppIcon(R.drawable.ic_list_music, "Queue")
                 }
             }
         }
@@ -262,15 +239,15 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
                 ListItem(
                     modifier = Modifier.clickable(enabled = p.available) { repo.selectPlayer(p.playerId); dismiss() },
                     colors = ListItemDefaults.colors(containerColor = if (selected) c.secondaryContainer else Color.Transparent),
-                    leadingContent = { Icon(Icons.Rounded.Speaker, null, tint = if (p.available) (if (selected) c.onSecondaryContainer else c.onSurfaceVariant) else c.outline) },
+                    leadingContent = { AppIcon(R.drawable.ic_speaker, null, tint = if (p.available) (if (selected) c.onSecondaryContainer else c.onSurfaceVariant) else c.outline) },
                     headlineContent = { Text(p.name, color = if (p.available) Color.Unspecified else c.outline) },
                     supportingContent = { Text(state, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    trailingContent = if (selected) { { Icon(Icons.Rounded.Check, "Selected") } } else { {
+                    trailingContent = if (selected) { { AppIcon(R.drawable.ic_check, "Selected") } } else { {
                         val joined = current?.groupMembers?.contains(p.playerId) == true
                         // Group on the left, Move here / Replace always at the right edge, one button style
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             if (canJoin(p)) PlayOnButton(
-                                label = if (joined) "Grouped" else "Group", icon = if (joined) Icons.Rounded.Check else Icons.Rounded.Add, on = joined,
+                                label = if (joined) "Grouped" else "Group", icon = if (joined) R.drawable.ic_check else R.drawable.ic_plus, on = joined,
                                 onClick = { repo.setMember(p.playerId, !joined) },
                             )
                             if (canMoveFrom && p.available && !joined) {
@@ -278,7 +255,7 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
                                 val busy = p.playbackState == "playing" || p.playbackState == "paused"
                                 PlayOnButton(
                                     label = if (confirm == p.playerId) "Replace?" else if (busy) "Replace" else "Move here",
-                                    icon = Icons.AutoMirrored.Rounded.ArrowForward, on = confirm == p.playerId,
+                                    icon = R.drawable.ic_arrow_right, on = confirm == p.playerId,
                                     onClick = {
                                         if (busy && confirm != p.playerId) confirm = p.playerId
                                         else { repo.transfer(p.playerId); dismiss() }
@@ -297,10 +274,10 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
 
 /** Group and Move here share one compact outlined style; "on" (grouped, or asking to replace) is tonal. */
 @Composable
-private fun PlayOnButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, on: Boolean, onClick: () -> Unit) {
+private fun PlayOnButton(label: String, @DrawableRes icon: Int, on: Boolean, onClick: () -> Unit) {
     val pad = PaddingValues(start = 10.dp, end = 12.dp)
     val content: @Composable RowScope.() -> Unit = {
-        Icon(icon, null, Modifier.size(16.dp))
+        AppIcon(icon, null, Modifier.size(16.dp))
         Spacer(Modifier.width(4.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
@@ -319,7 +296,7 @@ private fun VolumeRow(repo: MaRepository, player: Player) {
         val level = (if (player.isGroup) player.groupVolume else player.volumeLevel) ?: 0
         var pending by remember(level) { mutableStateOf<Float?>(null) }
         IconButton(onClick = { repo.setMuted(player.volumeMuted != true) }, enabled = player.has("volume_mute")) {
-            Icon(if (player.volumeMuted == true) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp, if (player.volumeMuted == true) "Unmute" else "Mute")
+            AppIcon(if (player.volumeMuted == true) R.drawable.ic_volume_x else R.drawable.ic_volume_2, if (player.volumeMuted == true) "Unmute" else "Mute")
         }
         Slider(
             value = pending ?: level.toFloat(), valueRange = 0f..100f, modifier = Modifier.weight(1f),
@@ -348,7 +325,7 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
             if (confirmClear) {
                 TextButton(onClick = { confirmClear = false }) { Text("Cancel") }
                 TextButton(onClick = { repo.clearQueue(); confirmClear = false }, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Clear all") }
-            } else IconButton(onClick = { confirmClear = true }, enabled = (queue?.items ?: 0) > 0) { Icon(Icons.Rounded.DeleteSweep, "Clear queue") }
+            } else IconButton(onClick = { confirmClear = true }, enabled = (queue?.items ?: 0) > 0) { AppIcon(R.drawable.ic_trash_2, "Clear queue") }
         }
         if (queue != null) {
             // MA refuses autoplay while repeat is on
@@ -356,7 +333,7 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
             ListItem(
                 headlineContent = { Text("Keep the music going") },
                 supportingContent = { Text(if (blocked) "Turn repeat off first" else "When the queue ends, Music Assistant adds similar tracks") },
-                leadingContent = { Icon(Icons.Rounded.AllInclusive, null) },
+                leadingContent = { AppIcon(R.drawable.ic_infinity, null) },
                 trailingContent = { Switch(checked = queue.keepGoing, onCheckedChange = { repo.toggleKeepGoing() }, enabled = !blocked) },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
@@ -372,13 +349,13 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
                     app.sheet = ActionSheet(
                         t?.name ?: qi.name, t?.artistLine(), art,
                         buildList {
-                            add(Action("Play now", Icons.Rounded.PlayArrow) { repo.playIndex(qi.queueItemId) })
+                            add(Action("Play now", R.drawable.ic_play_filled) { repo.playIndex(qi.queueItemId) })
                             if (upcoming) {
-                                add(Action("Play next", Icons.Rounded.PlaylistPlay) { repo.moveInQueue(qi.queueItemId, 0) })
-                                if (pos > curPos + 1) add(Action("Move up", Icons.Rounded.ArrowUpward) { repo.moveInQueue(qi.queueItemId, -1) })
-                                if (pos < items.lastIndex) add(Action("Move down", Icons.Rounded.ArrowDownward) { repo.moveInQueue(qi.queueItemId, 1) })
+                                add(Action("Play next", R.drawable.ic_list_plus) { repo.moveInQueue(qi.queueItemId, 0) })
+                                if (pos > curPos + 1) add(Action("Move up", R.drawable.ic_arrow_up) { repo.moveInQueue(qi.queueItemId, -1) })
+                                if (pos < items.lastIndex) add(Action("Move down", R.drawable.ic_arrow_down) { repo.moveInQueue(qi.queueItemId, 1) })
                             }
-                            if (!isCur) add(Action("Remove from queue", Icons.Rounded.Close) { repo.removeFromQueue(qi.queueItemId) })
+                            if (!isCur) add(Action("Remove from queue", R.drawable.ic_x) { repo.removeFromQueue(qi.queueItemId) })
                         },
                     )
                 }
