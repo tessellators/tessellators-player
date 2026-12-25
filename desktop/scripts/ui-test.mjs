@@ -44,7 +44,9 @@ const tooSmall = () => page.evaluate(() => {
     if (!el.checkVisibility({ opacityProperty: false }) || el.matches(':disabled, .disabled')) continue
     const r = el.getBoundingClientRect()
     const x = r.left + r.width / 2, y = r.top + r.height / 2
-    const hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return !t || el.contains(t)  }
+    // an open overlay may cover part of a control below it; that says nothing about the control's size
+    const covered = (t) => { const o = t.closest('.popover, .menu, .notice-card'); return o && !o.contains(el) }
+    const hit = (dx, dy) => { const t = document.elementFromPoint(x + dx, y + dy); return !t || el.contains(t) || covered(t) }
     if (r.width === 0 || !hit(0, 0) || (el.closest('.view') && (r.top < 50 || r.bottom > innerHeight - 110))) continue // covered or cut off by the scroll area
     for (const [dx, dy] of [[0, -15], [0, 15], [-15, 0], [15, 0]]) if (!hit(dx, dy)) { bad.push(`target ${el.className || el.id} "${(el.title || el.textContent || '').slice(0, 24)}" ${Math.round(r.width)}x${Math.round(r.height)}`); break }
   }
