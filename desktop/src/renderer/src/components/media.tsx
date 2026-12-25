@@ -45,6 +45,22 @@ export function containerMenu(item: MediaItem): MenuItem[] {
   ]
 }
 
+/** The menu for whatever a mixed row holds. */
+export function itemMenu(item: MediaItem): MenuItem[] {
+  if (item.media_type === 'track') return trackMenu(item as Track)
+  if (item.media_type === 'radio') return [{ label: 'Play now', icon: <Play size={15} />, onClick: () => void playMedia(item.uri, 'play') }, favItem(item)]
+  return containerMenu(item)
+}
+
+/** The visible way to a card's menu; right-click opens the same one. */
+export function MoreButton({ name, onMenu }: { name: string; onMenu: (e: React.MouseEvent) => void }) {
+  return (
+    <button className="icon-btn card-more" title="More" aria-label={`More for ${name}`} onClick={onMenu}>
+      <MoreHorizontal size={17} />
+    </button>
+  )
+}
+
 export function SourceChips({ item }: { item: MediaItem }) {
   const providers = useStore((s) => s.providers)
   const list = sourceDomains(item, providers)
@@ -134,16 +150,7 @@ export function MediaCard({ item, onMenu, sub, showSource = true }: { item: Medi
             : '')
   const open = () => openDetail({ kind, item })
   return (
-    <div
-      className={`card${kind === 'artist' ? ' round' : ''}`}
-      role="button"
-      tabIndex={0}
-      onClick={open}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') open()
-      }}
-      onContextMenu={onMenu}
-    >
+    <div className={`card${kind === 'artist' ? ' round' : ''}`} onContextMenu={onMenu}>
       <div className="card-art">
         <Art image={pickImage(item)} size={512} kind={kind} />
         {showSource && (
@@ -154,18 +161,19 @@ export function MediaCard({ item, onMenu, sub, showSource = true }: { item: Medi
         <button
           className="card-play"
           title="Play"
-          onClick={(e) => {
-            e.stopPropagation()
-            void playMedia(item.uri, kind === 'podcast' ? 'play' : 'replace')
-          }}
+          aria-label={`Play ${item.name}`}
+          onClick={() => void playMedia(item.uri, kind === 'podcast' ? 'play' : 'replace')}
         >
           <Play size={20} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />
         </button>
       </div>
-      <div className="card-title" title={item.name}>
-        {item.name}
+      <div className="card-text">
+        <button className="card-open" title={item.name} onClick={open}>
+          <span className="card-title">{item.name}</span>
+          <span className="card-sub">{subtitle}</span>
+        </button>
+        <MoreButton name={item.name} onMenu={onMenu} />
       </div>
-      <div className="card-sub">{subtitle}</div>
     </div>
   )
 }

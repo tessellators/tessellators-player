@@ -3,7 +3,7 @@ import { ArrowRightToLine, Check, ChevronDown, Heart, Plus, Pause, Play, Power, 
 import { isFav, ma, playback, selectPlayer, selectedPlayer, selectedQueue, toggleFavorite, useStore, visiblePlayers } from '../store'
 import { artistNames, fmtTime, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
 import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, PodcastEpisode, QueueItem, Track } from '../ma/types'
-import { Slider, useTicker } from './common'
+import { Slider, useTicker, useMenuKeys } from './common'
 
 export interface NowPlaying {
   player: Player | null
@@ -224,6 +224,7 @@ export function PlayerPicker() {
   const canMoveFrom = !!sourceQueue && sourceQueue.items > 0 && sourceQueue.current_item != null
   // only players MA says can sync with this one, and that are reachable (same rule as MA's own UI)
   const canJoin = (p: Player) => p.player_id !== selectedId && p.available && !!current?.can_group_with?.includes(p.player_id)
+  useMenuKeys(ref, open, '.player-option', () => setOpen(false))
   useEffect(() => {
     if (!open) setConfirm(null)
   }, [open])
@@ -231,15 +232,13 @@ export function PlayerPicker() {
   useEffect(() => {
     if (!open) return
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent && e.key !== 'Escape') return
-      if (e.type === 'pointerdown' && ref.current?.contains(e.target as Node)) return
-      setOpen(false)
+      if (!ref.current?.contains(e.target as Node)) setOpen(false)
     }
     window.addEventListener('pointerdown', close, true)
-    window.addEventListener('keydown', close, true)
+    window.addEventListener('focusin', close)
     return () => {
       window.removeEventListener('pointerdown', close, true)
-      window.removeEventListener('keydown', close, true)
+      window.removeEventListener('focusin', close)
     }
   }, [open])
 

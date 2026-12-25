@@ -201,7 +201,7 @@ private fun CardItem(repo: MaRepository, app: AppState, m: MediaItem, width: Int
         title = m.name, supporting = cardSupporting(m), artUrl = img(repo.ma, m.bestImage(), 512), kind = m.mediaType,
         badge = if (badge) sourceLabel(m) else null, width = width?.dp,
         onClick = { app.open(DetailRef(m.mediaType, m)) },
-        onLongClick = { app.sheet = containerActions(repo, app, m) },
+        onMore = { app.sheet = containerActions(repo, app, m) },
     )
 }
 
@@ -211,7 +211,7 @@ private fun ShelfCard(repo: MaRepository, app: AppState, m: MediaItem, width: In
     MediaCard(
         title = m.name, supporting = supporting, artUrl = img(repo.ma, m.bestImage(), 256), kind = m.mediaType, badge = null, width = width.dp,
         onClick = { if (m.mediaType in OPENS) (if (tab != null) app.open(DetailRef(m.mediaType, m), tab) else app.open(DetailRef(m.mediaType, m))) else repo.playMedia(m.uri, "play") },
-        onLongClick = { app.sheet = if (m.mediaType == "track") trackActions(repo, app, m) else containerActions(repo, app, m) },
+        onMore = { app.sheet = if (m.mediaType == "track") trackActions(repo, app, m) else containerActions(repo, app, m) },
     )
 }
 
@@ -466,7 +466,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                 full { SectionTitle("Recently played") }
                 full {
                     LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
-                        items(recent, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 120, tab = AppTab.Library) }
+                        items(recent, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 140, tab = AppTab.Library) }
                     }
                 }
             }
