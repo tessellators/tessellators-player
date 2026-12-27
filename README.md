@@ -196,7 +196,7 @@ See [docs/BUILDING.md](docs/BUILDING.md) for the full guide. In short:
 ```powershell
 # Desktop (Node.js 22+)
 cd desktop
-npm install
+npm ci
 npm run dev            # run with hot reload
 npm run dist:win       # build the Windows installer
 npm run dist:mac       # build the macOS app (on a Mac)

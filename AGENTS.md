@@ -32,7 +32,7 @@ Details are in `docs/ARCHITECTURE.md`, the reasons for unusual choices in `DECIS
 
 All checks at once: `scripts\check.ps1` (`-Only desktop` or `-Only android` for one half). No check runs on GitHub.
 
-Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
+Desktop (`desktop/`): `npm ci`, `npm run dev`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
 
 Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 
@@ -59,7 +59,7 @@ Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat 
 The app stays small and the work stays cheap, without trading away quality or security.
 
 **App weight**
-- Budgets (enforced by `scripts/check.ps1` and the release build): renderer JS ≤ 330 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
+- Budgets (enforced by `scripts/check.ps1` and the release build): renderer JS ≤ 330 kB minified, each desktop installer ≤ 115 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
 - Prefer platform APIs over packages (Electron `net.fetch`, `nativeTheme`, `navigator.mediaSession`; Android framework and Media3). Add a dependency only when it replaces substantial or security-sensitive code; pin it exactly and record its licence.
 - Icons as named `lucide-react` imports. No UI kits, CSS frameworks, extra state or utility libraries.
 - A hidden window does no work beyond WebSocket events: no polling, timers or animations.

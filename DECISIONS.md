@@ -19,3 +19,5 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **macOS builds run on an Intel runner.** The Apple silicon runners are often out of capacity (`macos.yml`).
 - **The release build uses no dependency cache.** It installs from the lockfile only, so a changed cache cannot reach a release (`scripts/release.ps1`, `macos.yml`).
 - **Android Auto is not supported.** The app is a remote, and Music Assistant's own mobile app covers the car (`README.md`).
+- **An installer may have up to 115 MB.** Electron alone is over 105 MB of it, the app's own code is below 1 MB, and unused languages are already left out (`check-size.mjs`).
+- **The desktop texts are written in the code.** Android keeps them in resource files. The app is English only, so moving them would add code without a use (`LAN-13`).
