@@ -6,7 +6,7 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **The Android rule is enforced in code.** Android's network security configuration cannot limit plain http to private address ranges (`network_security_config.xml`).
 - **Cover art only through the Music Assistant server.** The apps never load images from a music service's own host, so that service does not see the device (`client.ts`, `MaClient.kt`).
 - **The update check is opt-in and never installs.** It sends one request to GitHub, and the user downloads the new version by hand (`update.ts`, `Updates.kt`).
-- **0.x betas are not marked as pre-releases.** The update check and the download link skip pre-releases, so a marked beta would reach nobody (`release.yml`).
+- **0.x betas are not marked as pre-releases.** The update check and the download link skip pre-releases, so a marked beta would reach nobody (`scripts/release.ps1`).
 - **One version for all apps.** Android reads it from `desktop/package.json`, and a beta gets a lower version code than its stable release (`build.gradle.kts`).
 - **React components, Preact at runtime.** This keeps the interface code near 130 kB instead of 330 kB (`electron.vite.config.ts`).
 - **macOS media keys run through a silent media session.** Global shortcuts would need the Accessibility permission (`macNowPlaying.ts`).
@@ -14,6 +14,8 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **Server discovery asks on every network adapter.** A PC with VPN or virtual adapters would otherwise ask on the wrong one (`discovery.ts`).
 - **The media session shows three items.** Previous, current and next are always there, so the system always offers both skip buttons (`MaRemotePlayer.kt`).
 - **Only trusted controllers reach the media session.** Other installed apps can neither see what plays nor control it (`PlaybackService.kt`).
-- **macOS builds run on an Intel runner.** The Apple silicon runners are often out of capacity (`ci.yml`, `release.yml`).
-- **The release build uses no dependency cache.** It installs from the lockfile only, so a changed cache cannot reach a release (`release.yml`).
+- **Checks and releases run on the maintainer's PC, not on GitHub, except the macOS disk images, which need a Mac.** That workflow starts by hand only (`scripts/`, `macos.yml`; `DEV-25`, `DEV-30`).
+- **Dependencies are scanned and updated by hand** before each release, at least once a month (`docs/BUILDING.md`; `DEV-15`, `SEC-22`).
+- **macOS builds run on an Intel runner.** The Apple silicon runners are often out of capacity (`macos.yml`).
+- **The release build uses no dependency cache.** It installs from the lockfile only, so a changed cache cannot reach a release (`scripts/release.ps1`, `macos.yml`).
 - **Android Auto is not supported.** The app is a remote, and Music Assistant's own mobile app covers the car (`README.md`).

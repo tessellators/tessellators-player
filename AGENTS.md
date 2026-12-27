@@ -23,11 +23,14 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 | `desktop/mock/` | Demo server for development, tests and screenshots |
 | `desktop/scripts/` | Interface test, screenshots, icons, size budgets |
 | `android/app/src/main/java/io/github/tessellators/player/` | `ma/` (client, repository, address rule), `data/` (token, settings, updates, discovery), `playback/` (media session), `ui/` (screens) |
-| `.github/workflows/` | `ci.yml` (checks), `release.yml` (tagged builds), `screenshots.yml` (Android pictures) |
+| `scripts/` | `check.ps1` (all checks), `release.ps1` (Windows and Android release), both run on the maintainer's PC |
+| `.github/workflows/macos.yml` | The only workflow: macOS disk images, started by hand |
 
 Details are in `docs/ARCHITECTURE.md`, the reasons for unusual choices in `DECISIONS.md`.
 
 ## Build and test
+
+All checks at once: `scripts\check.ps1` (`-Only desktop` or `-Only android` for one half). No check runs on GitHub.
 
 Desktop (`desktop/`): `npm install`, `npm run dev`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
 
@@ -56,7 +59,7 @@ Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat 
 The app stays small and the work stays cheap, without trading away quality or security.
 
 **App weight**
-- Budgets (enforced in CI): renderer JS ≤ 330 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
+- Budgets (enforced by `scripts/check.ps1` and the release build): renderer JS ≤ 330 kB minified, each desktop installer ≤ 110 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
 - Prefer platform APIs over packages (Electron `net.fetch`, `nativeTheme`, `navigator.mediaSession`; Android framework and Media3). Add a dependency only when it replaces substantial or security-sensitive code; pin it exactly and record its licence.
 - Icons as named `lucide-react` imports. No UI kits, CSS frameworks, extra state or utility libraries.
 - A hidden window does no work beyond WebSocket events: no polling, timers or animations.
@@ -69,20 +72,24 @@ The app stays small and the work stays cheap, without trading away quality or se
   - Settings: `AppSettings` in `src/shared/ipc.ts`, default in `src/main/store.ts`, whitelist and validation in `settings:update`.
   - IPC: typed in `DeskApi`, exposed in `src/preload/index.ts`, arguments validated in main.
 - One issue, one small PR on its own branch; desktop and Android parts may be separate PRs.
-- Gates before merge, not after every edit: `npm run build` (includes typecheck), `npm run test:ui` once per fresh mock, Android `:app:assembleDebug :app:testDebugUnitTest` (CI). After a failure re-run only what failed.
+- Gates before merge, not after every edit: `scripts\check.ps1`, or one half of it when only `desktop/` or `android/` changed. After a failure re-run only what failed, then the script once more.
+- Never add a workflow, a trigger to `macos.yml` or a Dependabot configuration, and never start a workflow: only the maintainer does.
 - Security check on every PR: no token, server address or player name in logs, URLs, tests or docs; new IPC arguments validated; no new outbound host (only api.github.com, opt-in); `netpolicy.ts` and `NetworkPolicy.kt` in step; untrusted text (server data, release notes) never rendered as HTML.
 - Keep large output out of context: `tail` or `grep` build logs and bundles.
 
 ## Release
 
-Windows, macOS and Android from one tag.
+Windows, macOS and Android from one tag. Windows and Android are built on the maintainer's PC, only the macOS disk images on GitHub.
 
 Versions follow SemVer: stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no number; a fixed beta gets a new patch number). First stable is `1.0.0`. Tag, release title and CHANGELOG heading are the same version.
 
 1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z[-beta] --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = (X*10000 + Y*100 + Z) * 10, + 9 for stable, so a beta sorts before its stable release; `versionName` keeps `-beta`).
 2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z-beta] - YYYY-MM-DD`); the release notes are taken from that section.
-3. Push the tag `vX.Y.Z` or `vX.Y.Z-beta`. The release title is the tag. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them. `.github/workflows/release.yml` checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` (Windows) and `Tessellators-Player-X.Y.Z-arm64.dmg` / `-x64.dmg` (macOS, ad-hoc signed, not notarised) and `Tessellators-Player-X.Y.Z.apk` (Android, signed from the four `ANDROID_*` secrets of the `release` environment; the job fails on a tag without them), writes `SHA256SUMS.txt` and opens a **draft** release with the APK certificate SHA-256.
-4. Check the draft, then publish it.
+3. Scan and update the dependencies (`docs/BUILDING.md`, at least once a month), merge, and run `scripts\check.ps1` on `main`.
+4. Push the tag `vX.Y.Z` or `vX.Y.Z-beta`. Nothing on GitHub reacts to it.
+5. Run `scripts\release.ps1 -Tag vX.Y.Z` (try it with `-DryRun` first). It checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` and the signed `Tessellators-Player-X.Y.Z.apk` from a fresh clone, checks the certificate, writes `SHA256SUMS.txt` and opens a **draft** release. The release title is the tag. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them.
+6. The maintainer starts `macos.yml` with the tag. It builds `Tessellators-Player-X.Y.Z-arm64.dmg` and `-x64.dmg` (ad-hoc signed, not notarised) and adds them to the draft, the checksums and the notes.
+7. Check the draft, then publish it. A published release is never changed.
 
 ## Roadmap (in order)
 
