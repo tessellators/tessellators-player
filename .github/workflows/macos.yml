@@ -17,9 +17,9 @@ permissions:
 jobs:
   build:
     name: Build and test
-    # GitHub's Intel Mac: the Apple silicon runners are often out of capacity. electron-builder
-    # builds the Apple silicon app there too (same arm64 Electron, not Rosetta).
-    runs-on: macos-26-intel
+    # GitHub's Apple silicon Mac: two runs in a row got no Intel Mac. electron-builder builds the
+    # Intel app there too, but the interface test only runs on Apple silicon.
+    runs-on: macos-26
     timeout-minutes: 30
     defaults:
       run:
