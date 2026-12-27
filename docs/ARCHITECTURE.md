@@ -66,7 +66,6 @@ app/src/main/java/io/github/tessellators/player/
                  drives the notification, lock screen and Quick Settings player and maps
                  the volume buttons to the player's volume (remote playback)
   ui/            Compose screens (Material 3 expressive), theme from the current cover
-sendspin-kmp/    vendored Sendspin client (Apache-2.0) for the upcoming phone player
 ```
 
 Only trusted controllers may connect to the media session (`ControllerInfo.isTrusted`: the app itself, the system and apps with notification access); `PlaybackService` rejects the rest.

@@ -221,7 +221,6 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 
 ### Roadmap
 
-- Android: play on the phone itself (Music Assistant's Sendspin protocol), maybe.
 - Signed Windows installer and notarised macOS app.
 - Lyrics.
 - Home Assistant controls, maybe, if they can be added without clutter.
