@@ -13,7 +13,7 @@ Requirements: Node.js 22 or newer, npm.
 
 ```powershell
 cd desktop
-npm install
+npm ci
 npm run dev          # development build with hot reload
 npm run typecheck
 npm run build        # type-check and bundle into out/
@@ -28,7 +28,7 @@ Releases are built on the maintainer's PC, see [Releases](#releases). The deskto
 
 ### Size budgets
 
-`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 110 MB, Android release APK 10 MB. `scripts/check.ps1` checks the renderer and the APK, `scripts/release.ps1` and `macos.yml` check the installers. The renderer writes React components and builds them with Preact (`preact/compat`, aliased in `electron.vite.config.ts`), which keeps it near 130 kB instead of 330 kB with React DOM. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
+`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 115 MB, Android release APK 10 MB. `scripts/check.ps1` checks the renderer and the APK, `scripts/release.ps1` and `macos.yml` check the installers. The renderer writes React components and builds them with Preact (`preact/compat`, aliased in `electron.vite.config.ts`), which keeps it near 130 kB instead of 330 kB with React DOM. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
 
 ## Android
 
