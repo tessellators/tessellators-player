@@ -116,7 +116,7 @@ The Android app is a lean remote with the same design and most features, and add
 <td><img src="docs/screenshots/android-settings-light.webp" alt="Android: settings" width="220"><br><sub>Settings</sub></td>
 </tr></table>
 
-`desktop/scripts/screenshots.mjs` and the *Android screenshots* workflow make them again.
+`desktop/scripts/screenshots.mjs` and `android/scripts/screenshots.mjs` make them again.
 
 ## Install
 
@@ -210,6 +210,8 @@ npm run test:ui
 cd android
 .\gradlew.bat :app:assembleDebug
 ```
+
+`scripts/check.ps1` runs every check on Windows. Checks and releases run on the maintainer's PC, not on GitHub; only the macOS disk images are built there.
 
 A demo Music Assistant server with invented data is included for development and screenshots (`desktop/mock`), so you can work on the app without touching a real library.
 

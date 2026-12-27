@@ -1,4 +1,5 @@
-// README screenshots of the Android app against the demo server, on an emulator (CI: screenshots.yml).
+// README screenshots of the Android app against the demo server, on an emulator.
+// round-corners.mjs next to it makes the README pictures from them.
 // Needs adb on PATH, the debug APK installed and `npm run mock` running on the host (10.0.2.2 in
 // the emulator). Never run it against a real server: the pictures end up in the public README.
 //   node android/scripts/screenshots.mjs <outDir>
@@ -26,7 +27,7 @@ async function find(re, timeout = 40000) {
     const all = nodes()
     const hit = all.find((n) => re.test(n.label))
     if (hit) return hit
-    // a slow CI emulator shows "… isn't responding" for the launcher now and then
+    // a slow emulator shows "… isn't responding" for the launcher now and then
     const wait = all.some((n) => /isn't responding/.test(n.label)) && all.find((n) => n.label === 'Wait')
     if (wait) adb('shell', 'input', 'tap', String(wait.x), String(wait.y))
     if (Date.now() > end) throw new Error('not found: ' + re + '\n' + nodes().map((n) => n.label).filter(Boolean).join(' | '))

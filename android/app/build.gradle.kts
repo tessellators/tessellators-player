@@ -7,7 +7,8 @@ plugins {
 }
 
 // Release signing: android/keystore.properties (never committed, see docs/BUILDING.md), or the
-// file named in KEYSTORE_PROPERTIES (the release workflow writes it to the runner's temp folder).
+// file named in KEYSTORE_PROPERTIES (scripts/release.ps1 builds in a fresh clone and points here).
+// storeFile is absolute or relative to the folder of that file.
 // Without either, release builds are unsigned.
 val signingFile = System.getenv("KEYSTORE_PROPERTIES")?.let { file(it) } ?: rootProject.file("keystore.properties")
 // One version for all apps: desktop/package.json, "X.Y.Z" or a beta "X.Y.Z-beta".
@@ -38,7 +39,7 @@ android {
     signingConfigs {
         if (signing.isNotEmpty()) {
             create("release") {
-                storeFile = rootProject.file(signing.getProperty("storeFile"))
+                storeFile = signingFile.resolveSibling(signing.getProperty("storeFile"))
                 storePassword = signing.getProperty("storePassword")
                 keyAlias = signing.getProperty("keyAlias")
                 keyPassword = signing.getProperty("keyPassword")

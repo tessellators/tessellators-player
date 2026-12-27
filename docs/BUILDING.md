@@ -24,17 +24,17 @@ npm run icon         # re-render the icons from SVG (uses Electron)
 
 The token is stored with Electron `safeStorage` in the app's user-data folder. For tests, `PLAYER_USER_DATA` points the app at a separate profile and `PLAYER_FAKE_DISCOVERY` makes server discovery return the given URL instead of scanning the network.
 
-Release builds come from GitHub Actions: pushing a tag `vX.Y.Z` (or a beta `vX.Y.Z-beta`, see the release steps in `AGENTS.md`) runs `.github/workflows/release.yml`, which builds the Windows installer, the macOS disk images (Apple silicon and Intel) and the signed Android APK, and opens a draft release with `SHA256SUMS.txt`. *Actions > Release > Run workflow* builds the same files as downloadable artifacts without a release. Both macOS disk images are built on GitHub's Intel Mac runner, because the Apple silicon runners are often out of capacity; if the macOS job of a tag run is cancelled anyway, the release ships Windows and Android, and *Run workflow* with that tag builds the macOS apps and adds them to the release. The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
+Releases are built on the maintainer's PC, see [Releases](#releases). The desktop apps are not code-signed yet: the macOS app carries an ad-hoc signature and is not notarised.
 
 ### Size budgets
 
-`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 110 MB, Android release APK 10 MB. CI checks the renderer and the APK on every push; the release workflow checks the installers. The renderer writes React components and builds them with Preact (`preact/compat`, aliased in `electron.vite.config.ts`), which keeps it near 130 kB instead of 330 kB with React DOM. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
+`npm run size -- renderer` (after `npm run build`) and `npm run size -- installers dist` (after packaging) print sizes and fail above budget: renderer JS 330 kB, each installer 110 MB, Android release APK 10 MB. `scripts/check.ps1` checks the renderer and the APK, `scripts/release.ps1` and `macos.yml` check the installers. The renderer writes React components and builds them with Preact (`preact/compat`, aliased in `electron.vite.config.ts`), which keeps it near 130 kB instead of 330 kB with React DOM. Only the `en-US` and `de` Chromium locales ship (`electronLanguages` in `electron-builder.yml`).
 
 ## Android
 
 Requirements: JDK 21, the Android SDK with **platform 37.1** and **build-tools 37** (Android Studio installs these, or use the command-line tools and `sdkmanager "platforms/android-37.1" "build-tools/37.0.0"`).
 
-CI (`.github/workflows/ci.yml`, job *Android*) builds and lints the debug app on every push and pull request, unsigned and without secrets.
+Without a signing key every build works, the release APK is then unsigned.
 
 Tell Gradle where the SDK is, either with the `ANDROID_HOME` environment variable or a `android/local.properties` file (never committed):
 
@@ -71,9 +71,7 @@ keyAlias=player
 keyPassword=...
 ```
 
-`storeFile` is relative to the `android/` folder.
-
-The release workflow signs from four secrets in the protected `release` environment (Settings > Environments; deployment limited to `v*` tags) instead: `ANDROID_KEYSTORE_BASE64` (the `.jks` file, base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. It writes the keystore and a `keystore.properties` to the runner's temp folder (`KEYSTORE_PROPERTIES` points Gradle there), deletes both after the build, checks the signature with `apksigner` and prints the certificate SHA-256 into the log and the release notes. Without the secrets (forks, manual runs elsewhere) it builds `Tessellators-Player-X.Y.Z-unsigned.apk`, and a tagged release fails.
+`storeFile` is relative to the folder of `keystore.properties`, or an absolute path. To keep the file elsewhere, name it in the `KEYSTORE_PROPERTIES` environment variable.
 
 The app version comes from `desktop/package.json` for all three apps: Android's `versionName` is the same `X.Y.Z` and `versionCode` is `(X*10000 + Y*100 + Z) * 10`, plus 9 for a stable release, so a beta sorts before its stable release.
 
@@ -91,9 +89,17 @@ The Android emulator reaches it at `http://10.0.2.2:8099`. Debug builds of the A
 
 ### README screenshots
 
-Only from the demo server. Desktop: start `npm run mock`, run `npm run build`, then `node scripts/screenshots.mjs .shots/profile ../docs/screenshots` in `desktop/` (2x, framed with the window's rounded corners, WebP). On Linux without Playwright's own browser, set `CHROMIUM_PATH` to a Chrome or Chromium binary. Android: run *Actions > Android screenshots*, which drives the debug app on an emulator with `android/scripts/screenshots.mjs` and uploads the WebP files.
+Only from the demo server. Desktop: start `npm run mock`, run `npm run build`, then `node scripts/screenshots.mjs .shots/profile ../docs/screenshots` in `desktop/` (2x, framed with the window's rounded corners, WebP). On Linux without Playwright's own browser, set `CHROMIUM_PATH` to a Chrome or Chromium binary. Android: start an emulator (Pixel 7, API 35 or newer), install the debug APK, start `npm run mock`, then run `node android/scripts/screenshots.mjs shots` and `node android/scripts/round-corners.mjs shots docs/screenshots` (rounded corners, WebP).
 
 ## Checks before a pull request
+
+No check runs on GitHub. `scripts/check.ps1` runs all of them on Windows and stops at the first failure: tests, builds, size budgets, the interface test against a fresh demo server and the dependency scans. `-Only desktop` and `-Only android` run one half.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\check.ps1
+```
+
+The single steps, for example on another system:
 
 ```powershell
 # Desktop, in desktop/
@@ -112,16 +118,24 @@ npm run test:ui      # once per fresh start of the demo server
 
 Never commit tokens, keystores, `keystore.properties`, `local.properties` or `.env` files.
 
-## Continuous integration
+## Dependencies
 
-`.github/workflows/ci.yml` type-checks, builds and tests the desktop app on Windows and macOS, and builds, tests and lints the Android app, on every push to `main` and every pull request. It also builds the minified Android release and checks its size. A pull request without changes in `desktop/` skips the macOS tests; its check still reports. A new push cancels the outdated run of the same pull request. Every job has a time limit, and build files are kept for 7 days.
-
-It also scans the dependencies and fails on high or critical findings in the packages that the apps ship. Findings in build tools are only listed. To run the scans yourself:
+Dependencies are scanned and updated by hand before each release, at least once a month. Dependabot only sends alerts for the npm lockfile. `scripts/check.ps1` scans what the apps ship and fails on high or critical findings; findings in build tools are only listed. To run the scans yourself:
 
 ```powershell
 # in desktop/
 node scripts/audit-shipped.mjs
-# in android/
-.\gradlew.bat -q :app:dependencies --configuration releaseRuntimeClasspath > app/build/deps.txt
+# in android/ (utf8: Windows PowerShell writes UTF-16 with ">")
+.\gradlew.bat -q :app:dependencies --configuration releaseRuntimeClasspath | Out-File -Encoding utf8 app/build/deps.txt
 node scripts/audit.mjs app/build/deps.txt
 ```
+
+## Releases
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Tag vX.Y.Z -DryRun
+```
+
+`scripts/release.ps1` builds the Windows installer and the signed Android APK from a fresh clone of the pushed tag in a temporary folder. It needs `JAVA_HOME` (JDK 21), `ANDROID_HOME`, a signed-in `gh` and the signing key (see above). It checks the sizes, the app ID, the version and the certificate of the APK, writes `SHA256SUMS.txt` and opens a draft release. With `-DryRun` it stops before the release. It never changes a published release.
+
+macOS disk images can only be built on a Mac. The maintainer starts `.github/workflows/macos.yml` by hand with the tag, once per release. It runs the interface test, builds both disk images on GitHub's Intel Mac runner and adds them to the draft, its checksums and its notes. It is the only workflow. All steps are in `AGENTS.md`.

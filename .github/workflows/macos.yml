@@ -1,0 +1,108 @@
+name: macOS disk images
+
+# The only workflow. Disk images can only be built on a Mac, everything else runs on the
+# maintainer's PC (scripts/check.ps1, scripts/release.ps1). The maintainer starts it by hand, once
+# per release, after release.ps1 has opened the draft:
+#   gh workflow run macos.yml -f tag=v1.2.3
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of the draft release, such as v0.7.0-beta'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    # GitHub's Intel Mac: the Apple silicon runners are often out of capacity. electron-builder
+    # builds the Apple silicon app there too (same arm64 Electron, not Rosetta).
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+        working-directory: .
+        run: '[[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta)?$ ]] || { echo "Not a release tag: $TAG"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          persist-credentials: false
+      # no dependency cache: a clean npm ci from the lockfile
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci
+      - name: Check that the tag matches package.json
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          [ "v$v" = "$TAG" ] || { echo "Tag $TAG does not match package.json version $v"; exit 1; }
+      - run: npm run build
+      - name: Interface test against the demo server
+        run: |
+          npm run mock > mock.log 2>&1 &
+          for i in $(seq 30); do curl -s -o /dev/null http://127.0.0.1:8099 && break; sleep 1; done
+          npm run test:ui
+      - run: npx electron-builder --mac --arm64 --x64 --publish never
+        env:
+          # no signing certificate yet: never pick up a stray one from the runner
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Size budgets
+        run: npm run size -- renderer && npm run size -- installers dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: desktop-macOS
+          path: desktop/dist/*.dmg
+          if-no-files-found: error
+          retention-days: 1
+
+  add-to-draft:
+    name: Add to the draft release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: The release must still be a draft
+        run: |
+          [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ] || { echo "$TAG has no draft release. A published release is never changed."; exit 1; }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: desktop-macOS
+          path: assets
+      - name: Add the files, renew the checksums and link them in the notes
+        run: |
+          v="${TAG#v}"
+          arm="Tessellators-Player-$v-arm64.dmg"
+          x64="Tessellators-Player-$v-x64.dmg"
+          for f in "$arm" "$x64"; do
+            [ -f "assets/$f" ] || { echo "missing assets/$f"; ls assets; exit 1; }
+          done
+          gh release download "$TAG" -D assets -p "*.exe" -p "*.apk" -p SHA256SUMS.txt
+          (cd assets && sha256sum --check SHA256SUMS.txt && sha256sum *.exe *.dmg *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          url="https://github.com/$GH_REPO/releases/download/$TAG"
+          gh release view "$TAG" --json body --jq .body | tr -d '\r' > notes.md
+          awk -v a="| Desktop | macOS 12+, Apple silicon (M1 and newer) | [$arm]($url/$arm) |" \
+              -v b="| Desktop | macOS 12+, Intel | [$x64]($url/$x64) |" \
+              '$0 == "| Desktop | macOS 12+ | follows shortly |" {print a; print b; next} {print}' notes.md > notes.new
+          for f in "$arm" "$x64"; do
+            grep -qF "($url/$f)" notes.new || { echo "The notes do not link to $f"; exit 1; }
+          done
+          # again, right before the change: it may have been published during the build
+          [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ] || { echo "$TAG is published by now."; exit 1; }
+          gh release upload "$TAG" "assets/$arm" "assets/$x64" assets/SHA256SUMS.txt --clobber
+          gh release edit "$TAG" --notes-file notes.new

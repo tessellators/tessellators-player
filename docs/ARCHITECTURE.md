@@ -44,6 +44,8 @@ mock/            demo Music Assistant server for development and screenshots
 scripts/         icon rendering, Playwright UI test
 ```
 
+Checks and releases of both apps run on the maintainer's PC with `scripts/` in the repository root. The only GitHub workflow builds the macOS disk images (see [BUILDING.md](BUILDING.md#releases)).
+
 Media keys: Windows registers them with `globalShortcut` in main. macOS would need the Accessibility permission for that, so the renderer runs a media session there instead (`navigator.mediaSession` plus a looping silent WAV, since Chromium only offers Now Playing while a media element plays); the keys, headphone buttons and Control Center then reach the app. Only one of the two is active per platform, so a key press never acts twice.
 
 Update check (`src/main/update.ts`, opt-in): `updateCheck` is `ask` until the user answers the card after setup. When `on`, main fetches `https://api.github.com/repos/tessellators/tessellators-player/releases/latest` with `net.fetch` at most once per 24 h (first a few minutes after start), with `If-None-Match`; 404 means no release info. It ignores drafts and pre-releases, compares strict semver with `app.getVersion()`, keeps the release URL only under this repository's releases page and turns the notes into a few plain-text lines. IPC: `update:status` (both ways), `update:check` (Check now, also when off), `update:skip` (only the offered version). Development builds read `PLAYER_UPDATE_URL` for the UI test's local stub.
