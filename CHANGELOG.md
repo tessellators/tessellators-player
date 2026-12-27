@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.7.0-beta] - 2026-12-27
+
 ### Changed
 - The app is now called Player. Your settings and data stay.
 - macOS: the new Player.app does not replace the old app file. After the update, delete "Tessellators Player for Music Assistant" from Applications. Your settings stay.
