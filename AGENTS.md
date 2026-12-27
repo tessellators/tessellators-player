@@ -96,7 +96,6 @@ Versions follow SemVer: stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no n
 1. **Lyrics** (MA has `metadata/get_track_lyrics`).
 2. **Home Assistant controls**, only if they fit the design principles.
 3. Code signing for Windows and notarisation for macOS.
-4. **Android: play on this phone**, undecided. Wire the vendored `sendspin-kmp` (Sendspin spec 1.0-rc2 for MA 2.10.14+, endpoint `<server>/sendspin` with the MA token, pairing via `sendspin/pair_web_player`; see how MA's official mobile app does it).
 
 Non-goal: **Android Auto.** Intentionally not supported; the README points to the official Music Assistant mobile app for it. Do not add a `MediaLibraryService` browse tree for cars.
 

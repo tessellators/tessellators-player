@@ -6,7 +6,6 @@ This project builds on the work of others. Their licences continue to apply to t
 
 | Component | Where | Licence |
 |---|---|---|
-| sendspin-kmp (Music Assistant) | `android/sendspin-kmp/` (vendored, unchanged sources; see `VENDORED.md`) | Apache License 2.0, `android/sendspin-kmp/LICENSE` |
 | Inter typeface (The Inter Project Authors) | `android/app/src/main/res/font/inter.ttf` | SIL Open Font License 1.1, `licenses/Inter-OFL-1.1.txt` |
 | Lucide icons (Lucide Icons and Contributors) | `android/app/src/main/res/drawable/ic_*.xml`, converted by `android/scripts/icons.mjs` | ISC License, `licenses/Lucide-ISC.txt` |
 
@@ -34,8 +33,6 @@ Build and test tools (electron-vite, Vite, TypeScript, electron-builder, Playwri
 | MaterialKolor | MIT |
 
 JUnit 4 (Eclipse Public License 1.0) is only used by the tests and is not shipped.
-
-The vendored sendspin-kmp module is not part of the build yet. When it is, it adds Ktor client, Kermit and cryptography-kotlin (Apache License 2.0), Bouncy Castle (Bouncy Castle Licence, MIT-style) and Concentus (Opus decoder, BSD 3-Clause).
 
 ## Names
 
