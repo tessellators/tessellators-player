@@ -20,4 +20,7 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **The release build uses no dependency cache.** It installs from the lockfile only, so a changed cache cannot reach a release (`scripts/release.ps1`, `macos.yml`).
 - **Android Auto is not supported.** The app is a remote, and Music Assistant's own mobile app covers the car (`README.md`).
 - **An installer may have up to 115 MB.** Electron alone is over 105 MB of it, the app's own code is below 1 MB, and unused languages are already left out (`check-size.mjs`).
+- **The app is called Player, but `productName` in `desktop/package.json` keeps the old name.** Electron takes the settings folder and the macOS Keychain entry from it, so a new name there would lose the settings and sign people out (`main/index.ts`, `check-name.mjs`).
+- **The Windows app stays in its old install folder.** A folder called just "Player" could belong to another app, and the installer closes programs and deletes files in it (`installer.nsh`).
+- **The update check asks for the repository by its ID.** It refuses redirects, so the address by name would fail in every installed app after a rename of the repository (`update.ts`, `Updates.kt`).
 - **The desktop texts are written in the code.** Android keeps them in resource files. The app is English only, so moving them would add code without a use (`LAN-13`).

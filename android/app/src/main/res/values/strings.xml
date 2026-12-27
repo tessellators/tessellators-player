@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Tessellators Player</string>
+    <string name="app_name">Player</string>
 
     <!-- Setup, settings, about and the update check -->
     <string name="network_title">Allow the home network</string>
@@ -46,7 +46,8 @@
     <string name="about_report">Report a problem</string>
     <string name="about_open_source">Open source. Free for everyone.</string>
     <string name="about_ai">Built with agentic AI. No guarantee.</string>
-    <string name="app_name_full">Tessellators Player for Music Assistant</string>
+    <string name="app_name_full">Player for Music Assistant</string>
+    <string name="about_maker">by Tessellators</string>
     <string name="about_version">Version %1$s</string>
     <string name="update_download">Download</string>
     <string name="update_check_now">Check now</string>

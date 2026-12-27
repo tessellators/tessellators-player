@@ -56,6 +56,11 @@ jobs:
         env:
           # no signing certificate yet: never pick up a stray one from the runner
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # the settings folder and the Keychain entry depend on it; both apps, Apple silicon and Intel
+      - name: The packed Player.app keeps the old productName inside
+        run: |
+          ls -d dist/mac/Player.app dist/mac-arm64/Player.app
+          node scripts/check-name.mjs
       - name: Size budgets
         run: npm run size -- renderer && npm run size -- installers dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

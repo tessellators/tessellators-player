@@ -1,4 +1,4 @@
-# Contributing to Tessellators Player
+# Contributing to Player
 
 Thank you for helping. Issues, ideas, design feedback and pull requests are welcome.
 

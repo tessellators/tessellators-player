@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- The app is now called Player. Your settings and data stay.
+- macOS: the new Player.app does not replace the old app file. After the update, delete "Tessellators Player for Music Assistant" from Applications. Your settings stay.
+- The update check keeps working if the project's page on GitHub is ever renamed.
+
+### Security
+- Desktop: Electron 45.8.2 with the security fixes of newer Chromium versions.
+
 ## [0.6.0-beta] - 2026-12-25
 
 ### Added

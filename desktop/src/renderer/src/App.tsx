@@ -112,7 +112,7 @@ export function App() {
   // tray, taskbar buttons and window title follow the player
   useEffect(() => {
     window.desk.reportNowPlaying({ title: np.title, artist: np.artist, playing: np.playing, hasPlayer: !!np.player?.available })
-    document.title = np.title ? `${np.title}${np.artist ? ' · ' + np.artist : ''} · Tessellators Player` : 'Tessellators Player'
+    document.title = np.title ? `${np.title}${np.artist ? ' · ' + np.artist : ''} · Player` : 'Player'
   }, [np.title, np.artist, np.playing, np.player?.available])
 
   // keyboard shortcuts
@@ -266,7 +266,7 @@ function Shell({ np }: { np: NowPlaying }) {
         )}
         {lanBlocked && status !== 'connected' && (
           <div className="conn-banner conn-hint">
-            macOS is blocking this app from your local network. Under Local Network, turn Tessellators Player on (or off and on again), then restart the app.
+            macOS is blocking this app from your local network. Under Local Network, turn Player on (or off and on again), then restart the app.
             <button className="btn primary conn-hint-btn" onClick={() => void window.desk.openLocalNetworkSettings()}>
               Open Settings
             </button>
@@ -302,7 +302,7 @@ function TitleBar({ win }: { win: WindowState }) {
     <header className="titlebar" onDoubleClick={(e) => e.target === e.currentTarget && window.desk.toggleMaximize()}>
       <div className="brand">
         <BrandMark />
-        Tessellators Player
+        Player
       </div>
       <div className="title-center">
         <PlayerPicker />

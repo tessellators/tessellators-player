@@ -47,7 +47,7 @@ fun AboutSection(updates: Updates, u: UpdateState) {
             colors = tc,
             leadingContent = { AppIcon(R.drawable.ic_info, null) },
             headlineContent = { Text(stringResource(R.string.app_name_full)) },
-            supportingContent = { Text(stringResource(R.string.about_version, BuildConfigInfo.VERSION) + "\n" + updateStatus(u)) },
+            supportingContent = { Text(stringResource(R.string.about_maker) + "\n" + stringResource(R.string.about_version, BuildConfigInfo.VERSION) + "\n" + updateStatus(u)) },
             trailingContent = {
                 Row {
                     if (u.offered != null) TextButton(onClick = { runCatching { uri.openUri(u.offered.url) } }) { Text(stringResource(R.string.update_download)) }

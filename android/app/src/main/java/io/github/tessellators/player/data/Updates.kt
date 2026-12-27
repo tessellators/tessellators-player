@@ -182,7 +182,8 @@ class Updates(private val context: Context) {
 
     companion object {
         const val RELEASES = "https://github.com/tessellators/tessellators-player/releases/"
-        private const val API = "https://api.github.com/repos/tessellators/tessellators-player/releases/latest"
+        // the repository by its ID: this address stays valid, without a redirect, if it is ever renamed
+        private const val API = "https://api.github.com/repositories/1511289783/releases/latest"
         private const val DAY = 24 * 60 * 60 * 1000L
         private const val FIRST_DELAY = 3 * 60 * 1000L
         private const val MAX_BYTES = 256 * 1024L

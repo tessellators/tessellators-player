@@ -1,8 +1,8 @@
 <div align="center">
 
-# Tessellators Player for Music Assistant
+# Player for Music Assistant
 
-**A light, intentional player and remote for [Music Assistant](https://music-assistant.io).**
+**A light, unofficial player and remote for [Music Assistant](https://music-assistant.io), by Tessellators.**
 Browse music and podcasts fluidly, pick a player, and keep a mini player on top of your work.
 
 **Beta** · Windows, macOS and Android · Free and open source (Apache-2.0)
@@ -31,7 +31,7 @@ Browse music and podcasts fluidly, pick a player, and keep a mini player on top 
 
 Music Assistant brings all your music, radio and podcasts together and plays them on every player in your home. Its web interface does everything: providers, players, settings, the whole library.
 
-Tessellators Player does less, on purpose. It is the app you leave open while you work: a calm window for choosing what to hear and where, and a mini player that stays on top while you do something else.
+Player does less, on purpose. It is the app you leave open while you work: a calm window for choosing what to hear and where, and a mini player that stays on top while you do something else.
 
 - **Light.** One small window, no settings maze. It opens fast and stays out of the way.
 - **Intentional.** Every control has to earn its place on screen. If a feature does not help you listen, it is not there.
@@ -43,9 +43,9 @@ Tessellators Player does less, on purpose. It is the app you leave open while yo
 
 The Music Assistant project offers a [desktop companion app](https://music-assistant.io/companion-app/) (currently in early alpha) that wraps the full Music Assistant web interface and can also play audio on the computer itself. It is the right choice when you want everything Music Assistant can do in one window.
 
-Tessellators Player is a focused alternative for everyday listening:
+Player is a focused alternative for everyday listening:
 
-| | Official companion app | Tessellators Player |
+| | Official companion app | Player |
 |---|---|---|
 | Interface | The complete Music Assistant web interface | Its own compact interface for listening only |
 | Server setup and settings | Yes | No; manage your server in Music Assistant |
@@ -146,10 +146,12 @@ Older versions are on the [Releases](../../releases) page.
 **macOS:** download `Tessellators-Player-<version>-arm64.dmg` (Apple silicon) or `-x64.dmg` (Intel), open it and drag the app to Applications. The app is not notarised by Apple yet, so macOS blocks the first start: open it once, then go to *System Settings > Privacy & Security* and choose *Open Anyway*, only if you trust the download. If *Open Anyway* keeps coming back or macOS says the app "is damaged", remove the download quarantine flag in Terminal, then start the app again:
 
 ```
-xattr -cr "/Applications/Tessellators Player for Music Assistant.app"
+xattr -cr "/Applications/Player.app"
 ```
 
-If the app keeps showing "Connection lost, reconnecting" on macOS 15 or newer while Safari opens your Music Assistant page, macOS is blocking the app from the local network. Go to *System Settings > Privacy & Security > Local Network*, turn Tessellators Player off and on again (even if it is already on), then quit the app with Cmd+Q and open it again.
+If the app keeps showing "Connection lost, reconnecting" on macOS 15 or newer while Safari opens your Music Assistant page, macOS is blocking the app from the local network. Go to *System Settings > Privacy & Security > Local Network*, turn Player off and on again (even if it is already on), then quit the app with Cmd+Q and open it again.
+
+**Updating from 0.6.0 or older on macOS:** the app was called "Tessellators Player for Music Assistant" then, so the new Player.app does not replace it. Delete the old app from Applications after the update. Your settings stay.
 
 Each release lists SHA-256 checksums in `SHA256SUMS.txt`.
 
@@ -246,7 +248,7 @@ Open source. Free for everyone. Issues, ideas and pull requests are welcome. Rea
 
 ## Disclaimer
 
-Agentic AI was used to build Tessellators Player, directed by a person. This includes code, tests and documents. Testing does not prove that it is free of errors, security problems or behaviour that differs from the description.
+Agentic AI was used to build Player, directed by a person. This includes code, tests and documents. Testing does not prove that it is free of errors, security problems or behaviour that differs from the description.
 
 Review and verify the code yourself before you install it, build on it or trust it with your data. You use it at your own risk.
 

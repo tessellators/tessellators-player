@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path'
 
 const out = resolve(process.argv[2] ?? 'shots')
 mkdirSync(out, { recursive: true })
+const DEMO = 'http://10.0.2.2:8099'
 const PKG = 'io.github.tessellators.player.debug'
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 << 20 })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -53,6 +54,11 @@ async function shot(name) {
 // clean start, a tidy status bar, no permission dialog
 adb('shell', 'pm', 'clear', PKG)
 adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS')
+try {
+  adb('shell', 'pm', 'grant', PKG, 'android.permission.ACCESS_LOCAL_NETWORK')
+} catch {
+  // older than Android 17: there is no such permission
+}
 adb('shell', 'settings', 'put', 'global', 'sysui_demo_allowed', '1')
 for (const cmd of [['enter'], ['clock', '-e', 'hhmm', '1200'], ['battery', '-e', 'level', '100', '-e', 'plugged', 'false'], ['network', '-e', 'wifi', 'show', '-e', 'level', '4'], ['notifications', '-e', 'visible', 'false']]) {
   adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', ...cmd)
@@ -63,7 +69,14 @@ adb('shell', 'am', 'broadcast', '-a', 'android.intent.action.CLOSE_SYSTEM_DIALOG
 adb('shell', 'am', 'start', '-W', '-n', `${PKG}/io.github.tessellators.player.ui.MainActivity`)
 
 await tap(/^Server address$/)
-type('http://10.0.2.2:8099')
+// a server found on the host's network fills in its address, also while this types: try again then
+for (let i = 0; !nodes().some((n) => n.label === DEMO); i++) {
+  if (i === 5) throw new Error('could not enter the address of the demo server')
+  adb('shell', 'input', 'keycombination', '113', '29') // Ctrl+A
+  adb('shell', 'input', 'keyevent', '67') // delete
+  type(DEMO)
+  await sleep(1500)
+}
 await hideKeyboard()
 await tap(/^Token$/)
 type('mock-token')
@@ -91,6 +104,6 @@ await tap(/^Settings$/)
 await tap(/^Light$/)
 await shot('android-settings-light')
 await back()
-await tap(/^Playing$/)
+await tap(/^Now playing$/)
 await shot('android-now-playing-light')
 adb('shell', 'am', 'broadcast', '-a', 'com.android.systemui.demo', '-e', 'command', 'exit')

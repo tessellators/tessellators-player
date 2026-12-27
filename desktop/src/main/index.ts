@@ -140,7 +140,7 @@ function createWindow(): void {
     frame: false,
     show: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#07070b' : '#f4f3f8',
-    title: 'Tessellators Player',
+    title: 'Player',
     icon: icon('icon.png'),
     alwaysOnTop: settings.pinFull,
     autoHideMenuBar: true,
@@ -265,7 +265,7 @@ function rebuildTrayMenu(): void {
   const label = nowPlaying.title
     ? `${nowPlaying.title}${nowPlaying.artist ? ' · ' + nowPlaying.artist : ''}`
     : 'Nothing playing'
-  tray.setToolTip(('Tessellators Player · ' + label).slice(0, 127))
+  tray.setToolTip(('Player · ' + label).slice(0, 127))
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: label.length > 60 ? label.slice(0, 59) + '…' : label, enabled: false },
@@ -453,6 +453,26 @@ function registerIpc(): void {
   })
 }
 
+// app.name stays "Tessellators Player for Music Assistant", the productName in package.json. The
+// settings folder (userData) and the macOS Keychain entry that decrypts the token come from it, so a
+// new name there would lose the settings and sign people out. The name people see is "Player": it is
+// written out where it shows, and electron-builder.yml names the app and its files.
+const MAC_APP_MENU: Electron.MenuItemConstructorOptions = {
+  label: 'Player',
+  submenu: [
+    { role: 'about', label: 'About Player' },
+    { type: 'separator' },
+    { role: 'services' },
+    { type: 'separator' },
+    { role: 'hide', label: 'Hide Player' },
+    { role: 'hideOthers' },
+    { role: 'unhide' },
+    { type: 'separator' },
+    { role: 'quit', label: 'Quit Player' }
+  ]
+}
+app.setAboutPanelOptions({ applicationName: 'Player' })
+
 // Test hook: a separate profile (settings + token) for automated UI tests against the mock server.
 // Development builds only, so a packaged app can never be pointed at another profile.
 if (!app.isPackaged && process.env['PLAYER_USER_DATA']) app.setPath('userData', process.env['PLAYER_USER_DATA'])
@@ -468,7 +488,7 @@ if (!app.requestSingleInstanceLock()) {
     // Windows: no menu bar (frameless window). macOS needs an app menu, or Cmd+Q and copy/paste stop working.
     Menu.setApplicationMenu(
       process.platform === 'darwin'
-        ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }])
+        ? Menu.buildFromTemplate([MAC_APP_MENU, { role: 'editMenu' }])
         : null
     )
     // the app needs no camera, microphone, notifications or other web permissions
