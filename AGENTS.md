@@ -1,14 +1,14 @@
 # Working on this repository (guide for AI coding assistants and humans)
 
-Tessellators Player for Music Assistant: an unofficial, intentional player and remote for Music Assistant (MA). Desktop (Electron, Windows and macOS) and Android (Kotlin, Compose, Media3) in one repository. Public on GitHub, so everything here is public.
+Player for Music Assistant, by Tessellators: an unofficial, intentional player and remote for Music Assistant (MA). Desktop (Electron, Windows and macOS) and Android (Kotlin, Compose, Media3) in one repository. Public on GitHub, so everything here is public.
 
 Read first: `README.md`, `docs/DESIGN.md`, `docs/ARCHITECTURE.md`, `docs/BUILDING.md`, `SECURITY.md`, `PRIVACY.md`, `DECISIONS.md`.
 
 ## Status
 
-Licence: **Apache-2.0** (`LICENSE`, `NOTICE`), the same as Music Assistant and Home Assistant. Name: **Tessellators Player for Music Assistant** (unofficial; never present it as an official Music Assistant app).
+Licence: **Apache-2.0** (`LICENSE`, `NOTICE`), the same as Music Assistant and Home Assistant. Name: **Player**, under the icon, in windows, menus, settings and running text. The long form "Player for Music Assistant" is only for the README title and opening and the About section, each with "by Tessellators" once. It is unofficial; never present it as an official Music Assistant app.
 
-Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. These IDs, the repository name and the Android signing key never change, or installed apps lose their updates.
+Repository: `tessellators/tessellators-player` on GitHub. App IDs: desktop `io.github.tessellators.player.desktop` (`desktop/electron-builder.yml` `appId` and `setAppUserModelId` in `desktop/src/main/index.ts`, keep both equal), Android `io.github.tessellators.player`. These IDs and the Android signing key never change, or installed apps lose their updates. `productName` in `desktop/package.json` keeps the old name "Tessellators Player for Music Assistant" on purpose: the settings folder and the macOS Keychain entry come from it (`desktop/scripts/check-name.mjs` checks the packed app). Repository, download file and package names keep their old form too.
 
 Commits use the maintainer's GitHub no-reply address; never commit with a personal email address. Commits, pull requests, reviews and comments name no assistant as author or co-author, and contain no session links or tool signatures.
 

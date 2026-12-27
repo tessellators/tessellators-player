@@ -6,7 +6,8 @@ import { loadSettings, saveSettings } from './store'
 // Opt-in update check: one GET to GitHub's releases API, nothing else. No token, no query,
 // no data from Music Assistant. Updating stays manual: the user downloads from GitHub.
 const RELEASES = 'https://github.com/tessellators/tessellators-player/releases/'
-const API = 'https://api.github.com/repos/tessellators/tessellators-player/releases/latest'
+// the repository by its ID: this address stays valid, without a redirect, if it is ever renamed
+const API = 'https://api.github.com/repositories/1511289783/releases/latest'
 // tests point this at a local stub; packaged builds always use the real endpoint
 const URL = !app.isPackaged && process.env.PLAYER_UPDATE_URL ? process.env.PLAYER_UPDATE_URL : API
 const DAY = 24 * 60 * 60 * 1000

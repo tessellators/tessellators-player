@@ -65,6 +65,7 @@ try {
     # not code-signed yet: never pick up a stray certificate from this PC
     $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
     Invoke-Step 'Windows: installer' { npx.cmd electron-builder --win --publish never }
+    Invoke-Step 'Windows: name inside the app' { node scripts/check-name.mjs }
     Invoke-Step 'Windows: sizes' { npm.cmd run size -- renderer; if ($LASTEXITCODE -eq 0) { npm.cmd run size -- installers dist } }
     Copy-Item "dist\$exe" $assets
 } finally { Pop-Location }
@@ -122,7 +123,7 @@ $notes = @(
     ''
     ('`' + $certificate + '`')
     ''
-    '**First start.** The apps are not code-signed yet. Windows SmartScreen: choose *More info*, then *Run anyway*. macOS: open the app once, then *System Settings > Privacy & Security > Open Anyway*; if it keeps coming back, run `xattr -cr "/Applications/Tessellators Player for Music Assistant.app"` in Terminal. Only do this if you trust the download.'
+    '**First start.** The apps are not code-signed yet. Windows SmartScreen: choose *More info*, then *Run anyway*. macOS: open the app once, then *System Settings > Privacy & Security > Open Anyway*; if it keeps coming back, run `xattr -cr "/Applications/Player.app"` in Terminal. Only do this if you trust the download.'
     ''
     "## What's new"
     ''

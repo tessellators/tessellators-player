@@ -110,7 +110,7 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
               .
             </span>
           </li>
-          <li>Under “Long-lived access tokens”, create a token named “Tessellators Player”.</li>
+          <li>Under “Long-lived access tokens”, create a token named “Player”.</li>
           <li>Copy the token and paste it below.</li>
         </ol>
         <div className="field">

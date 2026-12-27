@@ -226,7 +226,8 @@ export function SettingsView() {
       <section className="set-group about" aria-label="About">
         <div className="set-row">
           <div>
-            <h2 className="label">Tessellators Player for Music Assistant</h2>
+            <h2 className="label">Player for Music Assistant</h2>
+            <div className="desc">by Tessellators</div>
             <div className="desc">Version {config.version}</div>
             <div className="desc update-line">
               <span role="status">{checking ? 'Checking…' : (checked ?? updateLine(updateStatus, s.updateSkipped))}</span>

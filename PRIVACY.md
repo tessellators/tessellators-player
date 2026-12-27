@@ -1,6 +1,6 @@
 # Privacy policy
 
-Tessellators Player has no accounts, no telemetry, no analytics and no server of its own. This policy covers the desktop app (Windows, macOS) and the Android app.
+Player has no accounts, no telemetry, no analytics and no server of its own. This policy covers the desktop app (Windows, macOS) and the Android app.
 
 ## What stays on your device
 
@@ -42,7 +42,7 @@ macOS asks once whether the app may use the local network. The desktop app denie
 - **Token:** *Forget token* in Settings deletes it from the device. To make it useless everywhere, also revoke it in your Music Assistant profile.
 - **Android:** uninstall the app or choose *Clear storage* in the system settings.
 - **Windows:** tick *Also delete my settings* when you uninstall.
-- **macOS:** delete the app and the folder `~/Library/Application Support/Tessellators Player for Music Assistant`.
+- **macOS:** delete the app and the folder `~/Library/Application Support/Tessellators Player for Music Assistant` (the name of the app up to 0.6.0).
 
 ## Changes to this policy
 

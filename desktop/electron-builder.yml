@@ -1,6 +1,8 @@
 # keep in step with setAppUserModelId in src/main/index.ts
 appId: io.github.tessellators.player.desktop
-productName: Tessellators Player for Music Assistant
+# The name of the app, the .exe and the .app. package.json keeps the old productName on purpose:
+# it decides the settings folder and the Keychain entry (see src/main/index.ts).
+productName: Player
 copyright: Tessellators contributors
 directories:
   output: dist
@@ -41,12 +43,12 @@ nsis:
   include: build/installer.nsh
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Tessellators Player
+  shortcutName: Player
   deleteAppDataOnUninstall: false
 dmg:
   # bzip2 is smaller than the default zlib (UDZO) and mounts on every supported macOS
   format: UDBZ
-  title: Tessellators Player
+  title: Player
   # background@2x.png next to it is picked up for Retina screens
   background: build/background.png
   window: { width: 660, height: 400 }
@@ -65,6 +67,6 @@ mac:
   hardenedRuntime: false
   # macOS 15+ asks before the app may reach the Music Assistant server on the local network
   extendInfo:
-    NSLocalNetworkUsageDescription: Tessellators Player connects to your Music Assistant server on the local network and looks for servers there.
+    NSLocalNetworkUsageDescription: Player connects to your Music Assistant server on the local network and looks for servers there.
     NSBonjourServices:
       - _mass._tcp

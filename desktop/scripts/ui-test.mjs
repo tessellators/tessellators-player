@@ -460,11 +460,11 @@ await step('queue move down', async () => {
   const name2 = await rows.nth(curIdx + 2).locator('.row-title').textContent()
   if (name !== name2) throw new Error('item did not move')
 })
-await step('the app is called Tessellators Player', async () => {
+await step('the app is called Player', async () => {
   const brand = (await page.textContent('.titlebar .brand'))?.trim()
-  if (brand !== 'Tessellators Player') throw new Error('title bar: ' + brand)
+  if (brand !== 'Player') throw new Error('title bar: ' + brand)
   const title = await page.title()
-  if (!title.endsWith(' · Tessellators Player')) throw new Error('window title: ' + title)
+  if (!title.endsWith(' · Player')) throw new Error('window title: ' + title)
 })
 await step('settings', async () => {
   await page.click('.rail-btn[aria-label="Settings"]')
@@ -475,7 +475,7 @@ await step('about: sentence, notice and fixed links that open only on a click', 
   const about = page.locator('.settings > :last-child')
   if ((await about.getAttribute('aria-label')) !== 'About') throw new Error('About is not the last section')
   const text = await about.innerText()
-  for (const t of ['Tessellators Player for Music Assistant', 'Version ', 'Open source. Free for everyone.', 'Built with agentic AI. No guarantee.']) if (!text.includes(t)) throw new Error('missing: ' + t)
+  for (const t of ['Player for Music Assistant', 'by Tessellators', 'Version ', 'Open source. Free for everyone.', 'Built with agentic AI. No guarantee.']) if (!text.includes(t)) throw new Error('missing: ' + t)
   const repo = 'https://github.com/tessellators/tessellators-player'
   const want = { 'Source code': repo, 'Release notes': repo + '/releases', 'Privacy policy': repo + '/blob/main/PRIVACY.md', Licence: repo + '/blob/main/LICENSE', 'Report a problem': repo + '/issues' }
   // record the address instead of opening the browser
