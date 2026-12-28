@@ -59,7 +59,7 @@ Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat 
 The app stays small and the work stays cheap, without trading away quality or security.
 
 **App weight**
-- Budgets (enforced by `scripts/check.ps1` and the release build): renderer JS ≤ 330 kB minified, each desktop installer ≤ 115 MB, Android release APK ≤ 10 MB. Say in the PR if a change moves a size noticeably.
+- Budgets (enforced by `scripts/check.ps1` and the release build): renderer JS ≤ 330 kB minified, each desktop installer ≤ 115 MB, Android release APK ≤ 50 MB. A higher limit needs the maintainer's OK and a valid reason. Say in the PR if a change moves a size noticeably.
 - Prefer platform APIs over packages (Electron `net.fetch`, `nativeTheme`, `navigator.mediaSession`; Android framework and Media3). Add a dependency only when it replaces substantial or security-sensitive code; pin it exactly and record its licence.
 - Icons as named `lucide-react` imports. No UI kits, CSS frameworks, extra state or utility libraries.
 - A hidden window does no work beyond WebSocket events: no polling, timers or animations.

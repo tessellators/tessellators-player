@@ -16,6 +16,8 @@ extraResources:
     to: resources
     filter: ["**/*"]
 asar: true
+# the update check only links to GitHub (src/main/update.ts): no app-update.yml, no upload
+publish: null
 # Electron fuses: the packaged app is not a general Node runtime, ignores NODE_OPTIONS and
 # --inspect, and loads only its own integrity-checked app.asar.
 electronFuses:
@@ -47,6 +49,8 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: Player
   deleteAppDataOnUninstall: false
+  # elevate.exe is only for automatic updates, which this app does not have
+  packElevateHelper: false
 dmg:
   # bzip2 is smaller than the default zlib (UDZO) and mounts on every supported macOS
   format: UDBZ
