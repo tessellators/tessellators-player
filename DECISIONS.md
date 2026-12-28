@@ -12,6 +12,7 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **macOS media keys run through a silent media session.** Global shortcuts would need the Accessibility permission (`macNowPlaying.ts`).
 - **Main resolves `.local` names to an IPv4 address that answers.** Such a name can also point to addresses that never answer (`main/index.ts`).
 - **Server discovery asks on every network adapter.** A PC with VPN or virtual adapters would otherwise ask on the wrong one (`discovery.ts`).
+- **A found server is only offered at a private address.** Any device on the network can announce a server with any `base_url` (`netpolicy.ts`, `NetworkPolicy.kt`).
 - **The media session shows three items.** Previous, current and next are always there, so the system always offers both skip buttons (`MaRemotePlayer.kt`).
 - **Only trusted controllers reach the media session.** Other installed apps can neither see what plays nor control it (`PlaybackService.kt`).
 - **Checks and releases run on the maintainer's PC, not on GitHub, except the macOS disk images, which need a Mac.** That workflow starts by hand only (`scripts/`, `macos.yml`; `DEV-25`, `DEV-30`).

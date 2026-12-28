@@ -28,6 +28,8 @@ Music Assistant announces itself as `_mass._tcp` over mDNS, with `server_id`, `n
 - Desktop: `desktop/src/main/discovery.ts` asks on every LAN adapter (a PC with VPN or virtual-machine adapters would otherwise ask on the wrong one).
 - Android: `android/.../data/Discovery.kt` uses the system `NsdManager`.
 
+Any device can announce a server, so `announcedUrl` in the network policy decides which address is offered: a `base_url` counts only on a private host, otherwise the address of the announcing device is used. `testdata/discovery-rule.json` tests both apps. The setup screen never fills in a found server by itself. Only plain `http://` on a `.local` name is replaced by an IPv4 address; `https://` keeps the name, or its certificate would not match.
+
 ### Network policy
 
 `desktop/src/shared/netpolicy.ts` and `android/.../ma/NetworkPolicy.kt` implement the same rule: `http://` only to private, link-local, CGNAT/VPN (100.64/10, `.ts.net`) and `.local`/`.lan`/`.home.arpa`/`.internal` hosts; `https://` for everything else.

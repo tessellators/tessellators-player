@@ -104,9 +104,9 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
     val uri = LocalUriHandler.current
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
-    // Music Assistant servers announce themselves on the network; offer them instead of making people type
+    // Music Assistant servers announce themselves on the network; offer them instead of making
+    // people type. Never filled in by itself: any device can announce a server, so the user picks one
     val found by remember { discoverServers(context) }.collectAsState(initial = emptyList())
-    LaunchedEffect(found) { if (url.isBlank() && found.size == 1) url = found.first().url }
 
     LaunchedEffect(s.status, s.verifying, busy) {
         if (busy && s.status == MaClient.Status.AuthFailed) { busy = false; error = s.statusDetail }
@@ -142,7 +142,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
         Text(stringResource(R.string.setup_title), style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(stringResource(R.string.setup_text), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant)
-        TextButton(onClick = { runCatching { uri.openUri(url.trimEnd('/') + "/#/settings/profile") } }, enabled = url.startsWith("http"), modifier = Modifier.padding(top = 8.dp)) {
+        TextButton(onClick = { runCatching { uri.openUri(url.trimEnd('/') + "/#/settings/profile") } }, enabled = NetworkPolicy.check(url) == NetworkPolicy.Verdict.Ok, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.setup_open_profile))
             Spacer(Modifier.width(8.dp))
             AppIcon(R.drawable.ic_external_link, null, Modifier.size(18.dp))
