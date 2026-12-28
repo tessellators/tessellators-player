@@ -444,6 +444,8 @@ await step('podcast: search its episodes and sort them by date', async () => {
   if ((await episodeNames()).length !== 6) throw new Error('Escape did not clear the search')
   await page.fill('.ep-tools input', 'rain')
 })
+// the system's own shortcut for Back, as in App.tsx
+const BACK_KEY = process.platform === 'darwin' ? 'Meta+[' : 'Alt+ArrowLeft'
 await step('back goes one step at a time', async () => {
   const show = await page.textContent('.view:not(.hidden) .detail-title')
   // podcast -> search -> an album -> queue, then all the way back
@@ -455,11 +457,11 @@ await step('back goes one step at a time', async () => {
   await page.click('.rail-btn[aria-label="Queue"]')
   await page.click('.back-btn')
   await page.waitForSelector('.view:not(.hidden) .detail-title', { timeout: 2000 })
-  await page.keyboard.press('Alt+ArrowLeft')
+  await page.keyboard.press(BACK_KEY)
   await page.waitForSelector('.view:not(.hidden) .search-box', { timeout: 2000 })
   // the shortcut also works from the search field, which has the focus here
   await page.waitForSelector('.search-box input:focus', { timeout: 2000 })
-  await page.keyboard.press('Alt+ArrowLeft')
+  await page.keyboard.press(BACK_KEY)
   await page.waitForSelector('.view:not(.hidden) .ep-tools', { timeout: 2000 })
   if ((await page.textContent('.view:not(.hidden) .detail-title')) !== show) throw new Error('not the podcast from before')
   if ((await page.inputValue('.ep-tools input')) !== 'rain') throw new Error('the episode search is gone')
