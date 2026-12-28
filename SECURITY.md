@@ -26,6 +26,7 @@ Out of scope: Music Assistant, Home Assistant and other third-party projects. Pl
 - Plain `http://` is allowed only to private-network and VPN addresses; everything else must use `https://`.
 - On plain `http://` the token goes only to the server that accepted it before. If a server with another ID answers, the app stops and asks. This is a check, not a proof: server IDs are no secret, so on an untrusted network use `https://` or a VPN.
 - Servers found on the network are only offered at private addresses, and the user picks one; nothing is filled in by itself.
+- The desktop interface runs sandboxed on its own origin (`app://player`), can read only its own files, and reaches only the configured Music Assistant server; the main process refuses every other request.
 - No telemetry, analytics or third-party servers. The only host besides the user's Music Assistant server is api.github.com, opt-in, for a daily update check (desktop and Android): one unauthenticated GET of the latest release, no query parameters, redirects refused, response size and time capped, release notes shown as plain text, download links accepted only under this repository's releases page.
 - Android app data is excluded from cloud backups and device transfers.
 - Release builds are minified; signing keys are never committed.

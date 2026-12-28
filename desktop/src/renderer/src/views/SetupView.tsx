@@ -44,22 +44,17 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
       setReachable({ ok: false, text: problem })
       return
     }
-    const ctl = new AbortController()
+    let live = true
     const id = setTimeout(() => {
-      fetch(u + '/info', { signal: ctl.signal, redirect: 'error' })
-        .then((r) => r.json())
-        .then((info: { server_version?: string; schema_version?: number }) =>
-          setReachable(
-            info.server_version
-              ? { ok: true, text: `Music Assistant ${info.server_version} found` }
-              : { ok: false, text: 'That address answers, but not as Music Assistant.' }
-          )
-        )
-        .catch(() => !ctl.signal.aborted && setReachable({ ok: false, text: 'No Music Assistant at this address.' }))
+      void window.desk.serverVersion(u).then((v) => {
+        if (!live) return
+        if (v) setReachable({ ok: true, text: `Music Assistant ${v} found` })
+        else setReachable({ ok: false, text: v === '' ? 'That address answers, but not as Music Assistant.' : 'No Music Assistant at this address.' })
+      })
     }, 400)
     return () => {
+      live = false
       clearTimeout(id)
-      ctl.abort()
     }
   }, [url])
 

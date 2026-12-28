@@ -27,7 +27,8 @@ const DEFAULTS: AppSettings = {
   updateLastCheck: null,
   updateEtag: null,
   updateLatest: null,
-  updateSkipped: null
+  updateSkipped: null,
+  storageMoved: false
 }
 
 const settingsPath = (): string => join(app.getPath('userData'), 'settings.json')
