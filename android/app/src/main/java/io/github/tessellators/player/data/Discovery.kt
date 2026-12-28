@@ -6,6 +6,7 @@ import android.net.nsd.NsdServiceInfo
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import io.github.tessellators.player.ma.NetworkPolicy
 import java.util.concurrent.ConcurrentHashMap
 
 /** A Music Assistant server found on the local network. */
@@ -38,18 +39,11 @@ fun discoverServers(context: Context): Flow<List<FoundServer>> = callbackFlow {
             override fun onServiceResolved(info: NsdServiceInfo) {
                 val txt = info.attributes.mapValues { (_, v) -> v?.toString(Charsets.UTF_8).orEmpty() }
                 val id = txt["server_id"]?.takeIf { it.isNotBlank() } ?: info.serviceName
-                val host = info.host?.hostAddress
-                val base = txt["base_url"]?.takeIf { it.startsWith("http") }
-                // a base_url on a .local name may not resolve or answer on the phone: use the IPv4 address
-                val v4 = info.host?.takeIf { it is java.net.Inet4Address }?.hostAddress
-                val url = when {
-                    base != null && v4 != null && Regex("^https?://[^/:]+\\.local(:|/|$)", RegexOption.IGNORE_CASE).containsMatchIn(base) ->
-                        base.replaceFirst(Regex("(?i)(^https?://)[^/:]+"), "$1$v4")
-                    base != null -> base
-                    else -> host?.let { h -> "http://${if (h.contains(':')) "[$h]" else h}:${info.port}" }
-                }
+                // without the interface name that Android adds to a link-local IPv6 address
+                val from = info.host?.hostAddress?.substringBefore('%')
+                val url = from?.let { NetworkPolicy.announcedUrl(txt["base_url"], it, info.port) }
                 if (url != null) {
-                    found[id] = FoundServer(id, txt["name"]?.takeIf { it.isNotBlank() } ?: info.serviceName, url.trimEnd('/'))
+                    found[id] = FoundServer(id, txt["name"]?.takeIf { it.isNotBlank() } ?: info.serviceName, url)
                     publish()
                 }
                 resolving = false

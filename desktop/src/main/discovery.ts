@@ -1,5 +1,6 @@
 import { networkInterfaces } from 'node:os'
 import { Bonjour, type Service } from 'bonjour-service'
+import { announcedUrl, isPrivateHost } from '../shared/netpolicy'
 
 export interface FoundServer {
   id: string
@@ -69,20 +70,12 @@ export function discoverServers(timeoutMs = 3500): Promise<FoundServer[]> {
     const onFound = (svc: Service): void => {
       const txt = (svc.txt ?? {}) as Record<string, string>
       const id = txt.server_id || svc.name
-      const addr = svc.addresses?.find((a) => !a.includes(':')) ?? svc.referer?.address ?? svc.host
-      // a base_url on a .local name can resolve to an address that never answers: use the IPv4 address
-      let base = txt.base_url && /^https?:\/\//.test(txt.base_url) ? txt.base_url : `http://${addr}:${svc.port}`
-      try {
-        const u = new URL(base)
-        const v4 = svc.addresses?.find((a) => !a.includes(':'))
-        if (v4 && u.hostname.toLowerCase().endsWith('.local')) {
-          u.hostname = v4
-          base = u.toString()
-        }
-      } catch {
-        base = `http://${addr}:${svc.port}`
-      }
-      found.set(id, { id, name: txt.name || svc.name, url: base.replace(/\/+$/, '') })
+      // the sender's address, unless a router passed the answer on from another part of the network
+      const v4 = (svc.addresses ?? []).filter((a) => !a.includes(':') && isPrivateHost(a))
+      const sender = svc.referer?.address
+      const from = sender && v4.includes(sender) ? sender : (v4[0] ?? sender)
+      const url = from ? announcedUrl(txt.base_url, from, svc.port) : null
+      if (url) found.set(id, { id, name: txt.name || svc.name, url })
     }
     for (const iface of lanAddresses()) {
       try {

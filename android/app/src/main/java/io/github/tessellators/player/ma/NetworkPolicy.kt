@@ -31,6 +31,25 @@ object NetworkPolicy {
         }
     }
 
+    /**
+     * The address to offer for a server that announced itself on the network, or null for none. Any
+     * device can announce anything, so its `base_url` only counts when it stays in the private
+     * network; otherwise the device's address is used. Plain http on a `.local` name becomes that
+     * address too, because the name may not resolve on a phone. An https address stays as it is, or
+     * its certificate would not match.
+     */
+    fun announcedUrl(baseUrl: String?, from: String, port: Int): String? {
+        val own = if (from.contains(':')) "[$from]" else from
+        val base = runCatching { URI(baseUrl.orEmpty().trim()) }.getOrNull()
+        val scheme = base?.scheme?.lowercase()
+        val host = base?.host?.lowercase()
+        val url = if (host != null && (scheme == "http" || scheme == "https") && isPrivateHost(host)) {
+            val h = if (scheme == "http" && host.endsWith(".local")) own else host
+            "$scheme://$h${if (base.port >= 0) ":${base.port}" else ""}${base.rawPath.orEmpty()}".trimEnd('/')
+        } else "http://$own:$port"
+        return url.takeIf { check(it) == Verdict.Ok }
+    }
+
     fun isPrivateHost(rawHost: String): Boolean {
         val host = rawHost.trim('[', ']').lowercase()
         if (host == "localhost") return true

@@ -32,3 +32,25 @@ export function checkServerUrl(url: string): string | null {
   if (u.protocol !== 'http:') return 'The address must start with http:// or https://'
   return isPrivateHost(u.hostname) ? null : `Plain http is only allowed on your home network or a private VPN. Use https for ${u.hostname}.`
 }
+
+/**
+ * The address to offer for a server that announced itself on the network, or null for none. Any
+ * device can announce anything, so its `base_url` only counts when it stays in the private network;
+ * otherwise the device's address is used. Plain http on a `.local` name becomes that address too,
+ * because the name can lead to one that never answers. An https address stays as it is, or its
+ * certificate would not match.
+ */
+export function announcedUrl(baseUrl: string | undefined, from: string, port: number): string | null {
+  const own = from.includes(':') ? `[${from}]` : from
+  let url = `http://${own}:${port}`
+  try {
+    const u = new URL(baseUrl ?? '')
+    if (/^https?:$/.test(u.protocol) && isPrivateHost(u.hostname)) {
+      if (u.protocol === 'http:' && u.hostname.toLowerCase().endsWith('.local')) u.hostname = own
+      url = `${u.protocol}//${u.host}${u.pathname}`.replace(/\/+$/, '')
+    }
+  } catch {
+    /* no usable base_url */
+  }
+  return checkServerUrl(url) ? null : url
+}

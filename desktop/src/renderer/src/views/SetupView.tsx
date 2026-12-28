@@ -19,11 +19,8 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
   // Music Assistant announces itself on the network: offer what answers instead of asking for an address
   useEffect(() => {
     let live = true
-    void window.desk.discoverServers().then((list) => {
-      if (!live) return
-      setFound(list)
-      setUrl((u) => (u || list.length !== 1 ? u : list[0].url))
-    })
+    // never filled in by itself: any device can announce a server, so the user picks one
+    void window.desk.discoverServers().then((list) => live && setFound(list))
     return () => {
       live = false
     }
@@ -103,10 +100,15 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
         <ol className="steps">
           <li>
             <span>
-              Open your Music Assistant profile page{' '}
-              <a href={profileUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                (open it) <ExternalLink size={12} />
-              </a>
+              Open your Music Assistant profile page
+              {!checkServerUrl(url) && (
+                <>
+                  {' '}
+                  <a href={profileUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                    (open it) <ExternalLink size={12} />
+                  </a>
+                </>
+              )}
               .
             </span>
           </li>

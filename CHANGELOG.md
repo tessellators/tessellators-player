@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+- Setup: servers found on your network are only offered at addresses inside it, and you always pick the server yourself. Desktop and Android.
+
+### Fixed
+- Desktop and Android: an `https://` address with a `.local` name keeps its name, so its certificate matches.
+
 ## [0.8.0-beta] - 2026-12-28
 
 ### Added

@@ -1,0 +1,22 @@
+{
+  "comment": "One list for both apps: which address a server found on the network gets. from: the device that announced it. url null: not offered.",
+  "cases": [
+    { "name": "no base_url", "base": "", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "own address", "base": "http://192.168.0.20:8095", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "https on the own address", "base": "https://192.168.0.20:8443/", "from": "192.168.0.20", "port": 8095, "url": "https://192.168.0.20:8443" },
+    { "name": "another private address", "base": "http://10.0.0.5:8095", "from": "192.168.0.20", "port": 8095, "url": "http://10.0.0.5:8095" },
+    { "name": "path stays", "base": "http://music.lan/ma/", "from": "192.168.0.20", "port": 8095, "url": "http://music.lan/ma" },
+    { "name": "http on a .local name uses the address", "base": "http://homeassistant.local:8095", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "https on a .local name stays", "base": "https://homeassistant.local:8443", "from": "192.168.0.20", "port": 8095, "url": "https://homeassistant.local:8443" },
+    { "name": "public https name", "base": "https://music.example.com", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "public http name", "base": "http://music.example.com:8095", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "public address", "base": "https://8.8.8.8", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "private name in front of a public one", "base": "https://192.168.0.20.example.com", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "user name part", "base": "https://192.168.0.20@example.com", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "another scheme", "base": "ftp://192.168.0.20", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "not an address", "base": "http://", "from": "192.168.0.20", "port": 8095, "url": "http://192.168.0.20:8095" },
+    { "name": "IPv6 device", "base": "", "from": "fd12:3456:789a::1", "port": 8095, "url": "http://[fd12:3456:789a::1]:8095" },
+    { "name": "public device, no base_url", "base": "", "from": "8.8.8.8", "port": 8095, "url": null },
+    { "name": "public device with a public base_url", "base": "https://8.8.8.8:8443", "from": "8.8.8.8", "port": 8095, "url": null }
+  ]
+}
