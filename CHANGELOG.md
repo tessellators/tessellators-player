@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.0-beta] - 2026-12-28
+
 ### Security
 - On plain `http://` the app remembers which server accepted your token. If another Music Assistant server answers at the same address, it asks you before it sends the token. Desktop and Android.
 - Desktop: the interface can only read its own files and only reach your Music Assistant server.
