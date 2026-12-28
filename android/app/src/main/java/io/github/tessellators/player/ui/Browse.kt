@@ -6,12 +6,15 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -63,13 +66,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -83,7 +86,10 @@ import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.RecommendationRow
 import io.github.tessellators.player.ma.SearchRank
 import io.github.tessellators.player.ma.errorText
+import io.github.tessellators.player.ma.filterByName
 import io.github.tessellators.player.ma.refArgs
+import io.github.tessellators.player.ma.releaseTime
+import io.github.tessellators.player.ma.sortEpisodes
 import io.github.tessellators.player.ui.Tab as AppTab
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
@@ -183,12 +189,12 @@ private fun typeName(item: MediaItem): Int? = when (item.mediaType) {
 private fun cardSupporting(item: MediaItem): String = ownLine(item) ?: typeName(item)?.let { stringResource(it) }.orEmpty()
 
 @Composable
-private fun TrackItem(repo: MaRepository, app: AppState, t: MediaItem, number: Int? = null, current: Boolean = false, onPlay: (() -> Unit)? = null) {
+private fun TrackItem(repo: MaRepository, app: AppState, t: MediaItem, number: Int? = null, current: Boolean = false, inShow: Boolean = false, onPlay: (() -> Unit)? = null) {
     val episode = t.mediaType == "podcast_episode"
     TrackListItem(
         // MA sends an empty version for most tracks: no "()" then
         title = t.name + (t.version?.trim()?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""),
-        supporting = if (episode) listOfNotNull(t.podcast?.name, t.releaseDate()).joinToString(" · ") else t.artistLine(),
+        supporting = if (episode) listOfNotNull(t.podcast?.name.takeUnless { inShow }, t.releaseDate()).joinToString(" · ") else t.artistLine(),
         trailing = t.duration?.let { d ->
             val left = if (episode) episodeProgress(t)?.let { p -> d * (1 - p) } else null
             if (left != null) stringResource(R.string.queue_left, fmtTime(left.toDouble())) else fmtTime(d.toDouble())
@@ -221,7 +227,7 @@ private fun ShelfCard(repo: MaRepository, app: AppState, m: MediaItem, width: In
     )
 }
 
-private fun LazyGridScope.full(content: @Composable () -> Unit) = item(span = { GridItemSpan(maxLineSpan) }) { content() }
+private fun LazyGridScope.full(key: String? = null, content: @Composable () -> Unit) = item(key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
 @Composable
 private fun SectionTitle(t: String) =
@@ -257,7 +263,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         repo.searchShown = true
         onDispose {
             repo.searchShown = false
-            if (app.tab == AppTab.Search && app.stacks.getValue(AppTab.Search).isNotEmpty()) repo.rememberSearch()
+            if (app.tab == AppTab.Search && app.place.search.isNotEmpty()) repo.rememberSearch()
         }
     }
     @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -360,11 +366,11 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
 
 // ---------- library ----------
 
-private val LIB_TABS = listOf("foryou" to R.string.library_foryou, "albums" to R.string.library_albums, "playlists" to R.string.library_playlists, "artists" to R.string.library_artists, "tracks" to R.string.library_tracks, "podcasts" to R.string.library_podcasts)
-private val SCOPES = listOf("all" to R.string.scope_all, "local" to R.string.scope_local, "online" to R.string.scope_online)
+internal val LIB_TABS = listOf("foryou" to R.string.library_foryou, "albums" to R.string.library_albums, "playlists" to R.string.library_playlists, "artists" to R.string.library_artists, "tracks" to R.string.library_tracks, "podcasts" to R.string.library_podcasts)
+internal val SCOPES = listOf("all" to R.string.scope_all, "local" to R.string.scope_local, "online" to R.string.scope_online)
 /** The same orders as on desktop. */
-private val ORDERS = listOf("sort_name" to R.string.order_sort_name, "sort_name_desc" to R.string.order_sort_name_desc, "timestamp_added_desc" to R.string.order_timestamp_added_desc, "last_played_desc" to R.string.order_last_played_desc, "play_count_desc" to R.string.order_play_count_desc)
-private val POD_LISTS = listOf("shows" to R.string.podcasts_shows, "up_next" to R.string.podcasts_up_next, "new_releases" to R.string.podcasts_new_releases, "in_progress" to R.string.podcasts_in_progress, "starred" to R.string.podcasts_starred, "history" to R.string.podcasts_history)
+internal val ORDERS = listOf("sort_name" to R.string.order_sort_name, "sort_name_desc" to R.string.order_sort_name_desc, "timestamp_added_desc" to R.string.order_timestamp_added_desc, "last_played_desc" to R.string.order_last_played_desc, "play_count_desc" to R.string.order_play_count_desc)
+internal val POD_LISTS = listOf("shows" to R.string.podcasts_shows, "up_next" to R.string.podcasts_up_next, "new_releases" to R.string.podcasts_new_releases, "in_progress" to R.string.podcasts_in_progress, "starred" to R.string.podcasts_starred, "history" to R.string.podcasts_history)
 private const val PAGE = 60
 private val OPENS = setOf("album", "playlist", "artist", "podcast")
 
@@ -372,11 +378,7 @@ private val OPENS = setOf("album", "playlist", "artist", "podcast")
 @Composable
 fun LibraryScreen(repo: MaRepository, app: AppState) {
     val s by repo.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf("albums") }
-    var scope by rememberSaveable { mutableStateOf("all") }
-    var order by rememberSaveable { mutableStateOf("sort_name") }
-    var podList by rememberSaveable { mutableStateOf("shows") }
-    var fav by rememberSaveable { mutableStateOf(false) }
+    val (scope, podList, order, fav) = app.prefs
     var items by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var done by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
@@ -386,10 +388,11 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
 
     // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …)
     val hasForYou = s.providers.values.any { it.type == "music" && it.domain != "builtin" && it.supportedFeatures?.contains("recommendations") == true }
-    val tabs = LIB_TABS.filter { it.first != "foryou" || hasForYou }
+    val tab = if (app.place.section == "foryou" && s.loaded && !hasForYou) "albums" else app.place.section
+    val tabs = LIB_TABS.filter { it.first != "foryou" || hasForYou || tab == "foryou" }
     val forYou = tab == "foryou"
     var rows by remember { mutableStateOf<List<Pair<RecommendationRow, List<MediaItem>>>?>(null) }
-    LaunchedEffect(forYou, s.status) { if (forYou && rows == null && s.status == MaClient.Status.Connected) rows = repo.forYou() }
+    LaunchedEffect(forYou, s.status, s.loaded) { if (forYou && rows == null && s.loaded && s.status == MaClient.Status.Connected) rows = repo.forYou() }
     val showScope = tab != "podcasts" && !forYou && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
     val smart = tab == "podcasts" && podList != "shows"
     // the fast way back to what you just had on; read each time Library opens
@@ -437,7 +440,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
             title = { Text(stringResource(R.string.tab_library)) },
             actions = {
                 // favourites filter the whole library, so the switch lives in the app bar
-                if (tab != "podcasts" && !forYou) IconToggleButton(checked = fav, onCheckedChange = { fav = it }) {
+                if (tab != "podcasts" && !forYou) IconToggleButton(checked = fav, onCheckedChange = { app.show(app.prefs.copy(fav = it)) }) {
                     AppIcon(if (fav) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (fav) stringResource(R.string.library_favourites_on) else stringResource(R.string.library_favourites_off))
                 }
                 IconButton(onClick = { menu = true }) {
@@ -455,35 +458,21 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
         SecondaryScrollableTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), edgePadding = 16.dp, containerColor = Color.Transparent) {
-            tabs.forEach { (k, label) -> Tab(selected = tab == k, onClick = { tab = k }, text = { Text(stringResource(label)) }) }
+            tabs.forEach { (k, label) -> Tab(selected = tab == k, onClick = { app.openSection(k) }, text = { Text(stringResource(label)) }) }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (tab == "podcasts") {
-                if (s.pocketCasts != null) POD_LISTS.forEach { (k, label) -> FilterChip(selected = podList == k, onClick = { podList = k }, label = { Text(stringResource(label)) }) }
+                if (s.pocketCasts != null) POD_LISTS.forEach { (k, label) -> FilterChip(selected = podList == k, onClick = { app.show(app.prefs.copy(podList = k)) }, label = { Text(stringResource(label)) }) }
             } else {
                 if (showScope) {
                     SingleChoiceSegmentedButtonRow {
                         SCOPES.forEachIndexed { i, (k, label) ->
                             // no check mark: the filled segment already says which one is on, and the row must fit
-                            SegmentedButton(selected = scope == k, onClick = { scope = k }, shape = SegmentedButtonDefaults.itemShape(i, SCOPES.size), icon = {}, label = { Text(stringResource(label)) })
+                            SegmentedButton(selected = scope == k, onClick = { app.show(app.prefs.copy(scope = k)) }, shape = SegmentedButtonDefaults.itemShape(i, SCOPES.size), icon = {}, label = { Text(stringResource(label)) })
                         }
                     }
                 }
-                if (!forYou && !smart) Box {
-                    var choosing by remember { mutableStateOf(false) }
-                    // an icon, so the row fits a phone; tinted while another order than A to Z is on
-                    IconToggleButton(checked = order != "sort_name", onCheckedChange = { choosing = true }) {
-                        AppIcon(R.drawable.ic_arrow_down_up, stringResource(R.string.library_sort, stringResource(ORDERS.first { it.first == order }.second)))
-                    }
-                    DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
-                        ORDERS.forEach { (k, label) ->
-                            DropdownMenuItem(
-                                text = { Text(stringResource(label)) }, onClick = { choosing = false; order = k },
-                                trailingIcon = if (order == k) { { AppIcon(R.drawable.ic_check, stringResource(R.string.selected)) } } else null,
-                            )
-                        }
-                    }
-                }
+                if (!forYou && !smart) SortButton(ORDERS, order) { app.show(app.prefs.copy(order = it)) }
             }
         }
 
@@ -532,7 +521,45 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
 
 // ---------- detail pages ----------
 
+/** Search inside a show and sort it by date. Without release dates there is nothing to sort by. */
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EpisodeTools(app: AppState, ref: DetailRef, dated: Boolean) {
+    val field = ref.query
+    val focus = LocalFocusManager.current
+    Row(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f)) {
+            SearchBarDefaults.InputField(
+                state = field, onSearch = { focus.clearFocus() }, expanded = false, onExpandedChange = {},
+                placeholder = { Text(stringResource(R.string.episodes_search)) },
+                leadingIcon = { AppIcon(R.drawable.ic_search, null) },
+                trailingIcon = if (field.text.isNotEmpty()) { { IconButton(onClick = { field.clearText() }) { AppIcon(R.drawable.ic_x, stringResource(R.string.action_clear)) } } } else null,
+            )
+        }
+        if (dated) SortButton(EPISODE_ORDERS, if (app.prefs.oldestFirst) "oldest" else "newest") { app.show(app.prefs.copy(oldestFirst = it == "oldest")) }
+    }
+}
+
+private val EPISODE_ORDERS = listOf("newest" to R.string.order_newest, "oldest" to R.string.order_oldest)
+
+/** An icon, so the row fits a phone; tinted while another order than the first is on. */
+@Composable
+private fun SortButton(orders: List<Pair<String, Int>>, order: String, choose: (String) -> Unit) = Box {
+    var choosing by remember { mutableStateOf(false) }
+    IconToggleButton(checked = order != orders.first().first, onCheckedChange = { choosing = true }) {
+        AppIcon(R.drawable.ic_arrow_down_up, stringResource(R.string.library_sort, stringResource(orders.first { it.first == order }.second)))
+    }
+    DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+        orders.forEach { (k, label) ->
+            DropdownMenuItem(
+                text = { Text(stringResource(label)) }, onClick = { choosing = false; choose(k) },
+                trailingIcon = if (order == k) { { AppIcon(R.drawable.ic_check, stringResource(R.string.selected)) } } else null,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> Unit) {
     val s by repo.state.collectAsStateWithLifecycle()
@@ -557,8 +584,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                 }
                 "podcast" -> {
                     repo.item("music/podcasts/get", item)?.let { full = it }
-                    val eps = repo.list("music/podcasts/podcast_episodes", item.refArgs())
-                    tracks = if (eps.any { it.metadata?.releaseDate != null }) eps.sortedByDescending { it.metadata?.releaseDate } else eps
+                    tracks = sortEpisodes(repo.list("music/podcasts/podcast_episodes", item.refArgs()), oldestFirst = false)
                 }
                 else -> {
                     repo.item("music/artists/get", item)?.let { full = it }
@@ -572,16 +598,20 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
         }
     }
 
-    val list = tracks.orEmpty()
+    val all = tracks.orEmpty()
+    val query = ref.query.text.toString()
+    // while you search a show, its header makes room, so the results stay above the keyboard
+    val searching = ref.kind == "podcast" && (query.isNotEmpty() || WindowInsets.isImeVisible)
+    val list = remember(all, query, app.prefs.oldestFirst) { if (ref.kind == "podcast") filterByName(sortEpisodes(all, app.prefs.oldestFirst), query) else all }
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = {},
+            title = { if (searching) Text(full.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             navigationIcon = { IconButton(onClick = back) { AppIcon(R.drawable.ic_arrow_left, stringResource(R.string.action_back)) } },
             actions = { IconButton(onClick = { app.sheet = containerActions(repo, app, full) }) { AppIcon(R.drawable.ic_ellipsis_vertical, stringResource(R.string.action_more)) } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         )
         LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = 10.dp), modifier = Modifier.fillMaxSize()) {
-            full {
+            if (!searching) full {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Artwork(img(repo.ma, full.bestImage(), 512), Modifier.size(232.dp), if (ref.kind == "artist") CircleShape else RoundedCornerShape(28.dp), ref.kind)
                     Spacer(Modifier.height(20.dp))
@@ -600,7 +630,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                             Button(onClick = { repo.playMedia(full.uri, "play") }, modifier = Modifier.weight(1f).height(56.dp)) {
                                 AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.action_continue))
                             }
-                            FilledTonalButton(onClick = { list.firstOrNull()?.let { repo.playMedia(it.uri, "play") } }, enabled = list.isNotEmpty(), modifier = Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.podcast_play_latest)) }
+                            FilledTonalButton(onClick = { all.firstOrNull()?.let { repo.playMedia(it.uri, "play") } }, enabled = all.isNotEmpty(), modifier = Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.podcast_play_latest)) }
                         } else {
                             Button(onClick = { repo.playMedia(full.uri, "replace") }, modifier = Modifier.weight(1f).height(56.dp)) {
                                 AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.action_play))
@@ -615,6 +645,8 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
             }
             if (error != null) full { EmptyState(stringResource(R.string.load_failed), error?.let { stringResource(it) }) }
             else if (tracks == null) full { Loading() }
+            if (ref.kind == "podcast" && all.size > 1) full("tools") { EpisodeTools(app, ref, dated = all.first().releaseTime() != null) }
+            if (all.isNotEmpty() && list.isEmpty()) full { EmptyState(stringResource(R.string.episodes_none), stringResource(R.string.search_none_text)) }
             if (ref.kind == "artist" && list.isNotEmpty()) full { SectionTitle(stringResource(R.string.artist_popular)) }
             items(list, span = { GridItemSpan(maxLineSpan) }) { t ->
                 val i = list.indexOf(t)
@@ -622,6 +654,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                     repo, app, t,
                     number = if (ref.kind == "album") (t.trackNumber ?: (i + 1)) else null,
                     current = t.uri == currentUri,
+                    inShow = ref.kind == "podcast",
                     onPlay = when (ref.kind) {
                         // inside an album or playlist: start here and keep the rest queued
                         "album", "playlist" -> { { repo.playMedia(full.uri, "replace", startItem = t.uri) } }

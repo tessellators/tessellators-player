@@ -144,7 +144,8 @@ img { -webkit-user-drag: none; }
 .brand { padding-left: 18px; display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: 0.01em; font-size: 14px; color: var(--text-2); }
 .brand-mark { flex: none; display: block; }
 /* brand and window buttons take equal room, so the player pill sits at the window's centre */
-.brand, .win-controls { flex: 1 1 0; min-width: 0; }
+.title-left, .win-controls { flex: 1 1 0; min-width: 0; }
+.title-left { display: flex; align-items: center; gap: 24px; }
 .win-controls { padding-left: 18px; }
 .title-center { flex: none; display: flex; justify-content: center; }
 .win-controls { display: flex; align-items: stretch; justify-content: flex-end; height: 100%; }
@@ -465,6 +466,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .lib-bar .tab { padding: 0 13px; }
 .lib-tools { flex: 1 1 460px; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lib-tools .mini-search { flex: 1; min-width: 120px; max-width: 300px; }
+.ep-tools { margin-bottom: 12px; }
 .segmented { display: inline-flex; gap: 2px; padding: 3px; height: 40px; background: var(--glass-2); border: 1px solid var(--line); border-radius: var(--r-md); }
 .segmented button { padding: 0 14px; border-radius: var(--r-sm); font-size: 14px; font-weight: 600; color: var(--text-3); }
 .segmented button:hover { color: var(--text); }
@@ -495,7 +497,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); box-shadow: 0 10px 26px -10px var(--accent-glow); }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
 .btn.danger { color: var(--danger); }
-.back-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-weight: 600; font-size: 14px; margin: 10px 0 4px; height: 32px; }
+.back-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-weight: 600; font-size: 14px; padding: 0 4px; height: 32px; }
 .back-btn:hover { color: var(--text); }
 
 /* ============ player bar ============ */

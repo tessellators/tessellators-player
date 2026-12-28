@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Heart, RefreshCw, Search as SearchIcon, X } from 'lucide-react'
-import { localProviderIds, ma, playMedia, rescanLocal, selectedQueue, useStore } from '../store'
+import { localProviderIds, ma, openTab, playMedia, rescanLocal, selectedQueue, setPrefs, useStore } from '../store'
+import { ORDERS, type LibTab, type PodList, type Scope } from '../nav'
 import type { MediaItem, PodcastEpisode, Track } from '../ma/types'
 import { errorText } from '../ma/errors'
 import { Segmented, Spinner, useDebounced, useMenu } from '../components/common'
@@ -9,8 +10,7 @@ import { EpisodeRow, episodeMenu } from '../components/episodes'
 import { DetailPage } from './DetailView'
 import { ForYou, RecentlyPlayed } from '../components/shelf'
 
-type Tab = 'foryou' | 'playlists' | 'albums' | 'artists' | 'tracks' | 'podcasts'
-const TABS: Array<[Tab, string]> = [
+const TABS: Array<[LibTab, string]> = [
   ['foryou', 'For you'],
   ['playlists', 'Playlists'],
   ['albums', 'Albums'],
@@ -18,24 +18,12 @@ const TABS: Array<[Tab, string]> = [
   ['tracks', 'Tracks'],
   ['podcasts', 'Podcasts']
 ]
-const ORDERS: Array<[string, string]> = [
-  ['sort_name', 'Name A–Z'],
-  ['sort_name_desc', 'Name Z–A'],
-  ['timestamp_added_desc', 'Recently added'],
-  ['last_played_desc', 'Recently played'],
-  ['play_count_desc', 'Most played']
-]
-
-/** Where music lives: on this network (MA's filesystem providers) or a streaming service. */
-type Scope = 'all' | 'local' | 'online'
 const SCOPES: Array<[Scope, string]> = [
   ['all', 'All'],
   ['local', 'Local'],
   ['online', 'Online']
 ]
 
-/** Podcasts are online only, so their tab swaps Local/Online for Pocket Casts' own lists. */
-type PodList = 'shows' | 'up_next' | 'new_releases' | 'in_progress' | 'starred' | 'history'
 const POD_LISTS: Array<[PodList, string]> = [
   ['shows', 'Shows'],
   ['up_next', 'Up Next'],
@@ -67,11 +55,10 @@ export function LibraryView({ active }: { active: boolean }) {
 
   // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …)
   const hasForYou = useMemo(() => Object.values(providers).some((p) => p.type === 'music' && p.domain !== 'builtin' && !!p.supported_features?.includes('recommendations')), [providers])
-  const [tab, setTab] = useState<Tab>('playlists')
-  const [scope, setScope] = useState<Scope>('all')
-  const [podList, setPodList] = useState<PodList>('shows')
-  const [order, setOrder] = useState('sort_name')
-  const [fav, setFav] = useState(false)
+  const loaded = useStore((s) => s.loaded)
+  const libTab = useStore((s) => s.libTab)
+  const tab: LibTab = libTab === 'foryou' && loaded && !hasForYou ? 'playlists' : libTab
+  const { scope, podList, order, fav } = useStore((s) => s.prefs)
   const [filter, setFilter] = useState('')
   const search = useDebounced(filter.trim(), 300)
   const [items, setItems] = useState<MediaItem[]>([])
@@ -157,7 +144,7 @@ export function LibraryView({ active }: { active: boolean }) {
     return () => io.disconnect()
   })
 
-  if (details.length) return <DetailPage where="library" detail={details[details.length - 1]} />
+  if (details.length) return <DetailPage detail={details[details.length - 1]} />
 
   const filtersActive = !!search || fav || (showScope && scope !== 'all')
 
@@ -180,13 +167,13 @@ export function LibraryView({ active }: { active: boolean }) {
       {/* one line: what you look at, then how: filter, where it lives, favourites, order */}
       <div className="lib-bar">
         <div className="tabs" role="tablist">
-          {TABS.filter(([t]) => t !== 'foryou' || hasForYou).map(([t, label]) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={`tab${tab === t ? ' on' : ''}`} onClick={() => setTab(t)}>
+          {TABS.filter(([t]) => t !== 'foryou' || hasForYou || tab === 'foryou').map(([t, label]) => (
+            <button key={t} role="tab" aria-selected={tab === t} className={`tab${tab === t ? ' on' : ''}`} onClick={() => openTab(t)}>
               {label}
             </button>
           ))}
         </div>
-        {tab === 'podcasts' && pocketCasts && <Segmented label="Podcast list" value={podList} options={POD_LISTS} onChange={setPodList} />}
+        {tab === 'podcasts' && pocketCasts && <Segmented label="Podcast list" value={podList} options={POD_LISTS} onChange={(v) => setPrefs({ podList: v })} />}
         {!smartList && !forYou && (
           <div className="lib-tools">
             <div className="mini-search">
@@ -198,11 +185,11 @@ export function LibraryView({ active }: { active: boolean }) {
                 </button>
               )}
             </div>
-            {showScope && <Segmented label="Where the music lives" value={scope} options={SCOPES} onChange={setScope} />}
-            <button className={`chip toggle${fav ? ' on' : ''}`} aria-pressed={fav} title="Favourites only" onClick={() => setFav((f) => !f)}>
+            {showScope && <Segmented label="Where the music lives" value={scope} options={SCOPES} onChange={(v) => setPrefs({ scope: v })} />}
+            <button className={`chip toggle${fav ? ' on' : ''}`} aria-pressed={fav} title="Favourites only" onClick={() => setPrefs({ fav: !fav })}>
               <Heart size={14} fill={fav ? 'currentColor' : 'none'} /> Favourites
             </button>
-            <select className="select" value={order} onChange={(e) => setOrder(e.target.value)} aria-label="Sort">
+            <select className="select" value={order} onChange={(e) => setPrefs({ order: e.target.value })} aria-label="Sort">
               {ORDERS.map(([v, l]) => (
                 <option key={v} value={v}>
                   {l}

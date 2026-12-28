@@ -1,20 +1,25 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Play } from 'lucide-react'
-import { closeDetail, ma, playMedia, selectedQueue, useStore, type BrowseView } from '../store'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Play, Search as SearchIcon, X } from 'lucide-react'
+import { ma, playMedia, selectedQueue, setPrefs, useStore } from '../store'
+import type { EpisodeOrder } from '../nav'
+import { episodeTime, sortEpisodes } from '../ma/episodes'
+import { filterByName } from '../ma/rank'
 import { pickImage } from '../ma/media'
 import type { MediaItem, Podcast, PodcastEpisode } from '../ma/types'
 import { errorText } from '../ma/errors'
 import { Art, useMenu } from '../components/common'
-import { EpisodeRow, episodeDate, episodeMenu } from '../components/episodes'
+import { EpisodeRow, episodeMenu } from '../components/episodes'
 import { SkeletonRows, SourceChips } from '../components/media'
 
-export function PodcastView({ where, item }: { where: BrowseView; item: MediaItem }) {
+export function PodcastView({ item }: { item: MediaItem }) {
   const top = useRef<HTMLDivElement>(null)
   const status = useStore((s) => s.status)
   useStore((s) => s.queues)
   const [podcast, setPodcast] = useState<Podcast | null>(null)
   const [episodes, setEpisodes] = useState<PodcastEpisode[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const order = useStore((s) => s.prefs.episodeOrder)
   const menu = useMenu()
   const currentUri = selectedQueue()?.current_item?.media_item?.uri
 
@@ -37,10 +42,7 @@ export function PodcastView({ where, item }: { where: BrowseView; item: MediaIte
       .then(([p, eps]) => {
         if (cancelled) return
         setPodcast(p ?? (item as Podcast))
-        // newest first when release dates are known, otherwise MA's order
-        const list = [...(eps ?? [])]
-        if (list.some((e) => episodeDate(e))) list.sort((a, b) => (episodeDate(b)?.getTime() ?? 0) - (episodeDate(a)?.getTime() ?? 0))
-        setEpisodes(list)
+        setEpisodes(sortEpisodes(eps ?? [], 'newest'))
       })
       .catch((e: unknown) => !cancelled && setError(errorText(e)))
     return () => {
@@ -50,13 +52,13 @@ export function PodcastView({ where, item }: { where: BrowseView; item: MediaIte
 
   const shown = podcast ?? (item as Podcast)
   const latest = episodes?.[0]
+  const list = useMemo(() => filterByName(sortEpisodes(episodes ?? [], order), query), [episodes, order, query])
+  // without release dates there is nothing to sort by: MA's order stays
+  const dated = !!latest && episodeTime(latest) !== null
   const unplayed = episodes?.filter((e) => !e.fully_played).length
 
   return (
     <div className="view-enter" ref={top}>
-      <button className="back-btn" onClick={() => closeDetail(where)}>
-        <ArrowLeft size={16} /> Back
-      </button>
       <div className="detail-head">
         <Art image={pickImage(shown)} size={512} kind="podcast" />
         <div style={{ minWidth: 0 }}>
@@ -83,8 +85,29 @@ export function PodcastView({ where, item }: { where: BrowseView; item: MediaIte
       {!episodes && !error && <SkeletonRows n={8} />}
       {episodes && episodes.length === 0 && <div className="empty">No episodes.</div>}
 
+      {episodes && episodes.length > 1 && (
+        <div className="lib-tools ep-tools">
+          <div className="mini-search">
+            <SearchIcon size={16} style={{ opacity: 0.5 }} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} placeholder="Search episodes" aria-label="Search episodes" spellCheck={false} />
+            {query && (
+              <button className="icon-btn" onClick={() => setQuery('')} title="Clear">
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          {dated && (
+            <select className="select" value={order} onChange={(e) => setPrefs({ episodeOrder: e.target.value as EpisodeOrder })} aria-label="Sort episodes">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          )}
+        </div>
+      )}
+      {!!episodes?.length && !list.length && <div className="empty">No episode matches “{query.trim()}”.</div>}
+
       <div className="rows">
-        {episodes?.map((e) => (
+        {list.map((e) => (
           <EpisodeRow key={e.uri} e={e} current={e.uri === currentUri} onMenu={(ev) => menu.open(ev, episodeMenu(e))} />
         ))}
       </div>

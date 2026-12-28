@@ -23,4 +23,6 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **The app is called Player, but `productName` in `desktop/package.json` keeps the old name.** Electron takes the settings folder and the macOS Keychain entry from it, so a new name there would lose the settings and sign people out (`main/index.ts`, `check-name.mjs`).
 - **The Windows app stays in its old install folder.** A folder called just "Player" could belong to another app, and the installer closes programs and deletes files in it (`installer.nsh`).
 - **The update check asks for the repository by its ID.** It refuses redirects, so the address by name would fail in every installed app after a rename of the repository (`update.ts`, `Updates.kt`).
+- **Library sections are steps for Back, filters and sort orders are not.** Back should lead to the screen you came from, and a filter is no screen (`nav.ts`, `Nav.kt`).
+- **The app opens on the last screen, except Settings.** For you is where the library starts when nothing is stored, and choosing Library again leads there. The history and the search text are not stored (`nav.ts`, `Nav.kt`).
 - **The desktop texts are written in the code.** Android keeps them in resource files. The app is English only, so moving them would add code without a use (`LAN-13`).

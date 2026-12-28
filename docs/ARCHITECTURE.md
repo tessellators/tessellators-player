@@ -15,6 +15,10 @@ Artwork always comes from `/imageproxy/<proxy_id>?size=…` (sizes 80, 160, 256,
 
 Library commands beyond browsing: `music/favorites/add_item` (`item`: the uri; MA adds a provider item to the library first) and `music/favorites/remove_item` (`media_type`, `library_item_id`; a provider item is looked up with `music/get_library_item` first). Favourite changes arrive as `media_item_updated`; the apps keep them per uri for the session, since lists loaded earlier carry the old flag. Keep the music going is `player_queues/autoplay` (`queue_id`, `autoplay_enabled`; MA refuses it while repeat is on); the queue reports `autoplay_enabled`, and older 2.10 servers also `dont_stop_the_music_enabled`. Recently played is `music/recently_played_items` with `user_initiated_only` (an album, not each of its tracks) and `fully_played_only: false`. For you is `music/recommendations` (rows; MA lists only the user's providers) and, from MA 2.10, `music/recommendations/items` (`provider`, `item_id`) per row; older servers send the items with the rows. The apps show rows of music providers only (not MA's library rows) and skip the providers' own Recently played. The user's allowed music providers come with the `auth` reply as `user.provider_filter` (empty: all); both apps drop the others from the provider list. Desktop rows are `components/shelf.tsx`. Recent searches never reach the server: desktop keeps up to eight in the renderer's `localStorage`, Android in its settings DataStore.
 
+### Navigation
+
+`nav.ts` and `ui/Nav.kt` follow the same rules. A place is the view (tab), the open pages of Search and Library and the library section. Every move puts the old place on a history of up to 50 steps, and Back takes the last one. The place and the list settings (scope, podcast list, orders, favourites) are stored without the history: desktop in the renderer's `localStorage`, Android in its settings DataStore. A stored page keeps only its id, name and cover reference and loads the rest from the server. Pages are dropped when the server changes or the token is forgotten.
+
 The full command list of a server is at `http://<server>/api-docs/commands`.
 
 ### Finding the server
@@ -37,6 +41,7 @@ src/preload/     contextBridge API (the renderer has no Node access; sandboxed)
 src/shared/      types and the network policy shared by main and renderer
 src/renderer/    UI (React components, rendered by Preact via preact/compat)
   ma/client.ts   WebSocket client
+  nav.ts         places, history and the last screen
   store.ts       zustand store: players, queues, providers, playback commands, events
   macNowPlaying.ts  macOS media keys: media session (Now Playing) kept alive by a silent loop
   views/         Now playing, Search, Library, Detail, Queue, Settings, Setup

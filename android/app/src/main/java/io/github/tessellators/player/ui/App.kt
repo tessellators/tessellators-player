@@ -47,11 +47,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,43 +67,20 @@ import io.github.tessellators.player.data.AppThemeMode
 import io.github.tessellators.player.data.Updates
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
-import io.github.tessellators.player.ma.MediaItem
 import io.github.tessellators.player.ma.NowPlaying
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.ui.theme.AppTheme
 import kotlinx.coroutines.delay
 
-enum class Tab { Now, Search, Library }
-
-/** A page opened from Search or Library: an album, playlist, artist or show. */
-data class DetailRef(val kind: String, val item: MediaItem)
-
 /** One action in a long-press / "more" sheet. */
 data class Action(@param:StringRes val label: Int, @param:DrawableRes val icon: Int, val run: () -> Unit)
 /** [kind] names the type of item where it has no line of its own. */
 data class ActionSheet(val title: String, val subtitle: String?, val artUrl: String?, val actions: List<Action>, @param:StringRes val kind: Int? = null)
 
-class AppState {
-    var tab by mutableStateOf(Tab.Now)
-    val stacks: Map<Tab, SnapshotStateList<DetailRef>> = mapOf(Tab.Search to mutableStateListOf(), Tab.Library to mutableStateListOf())
-    var sheet by mutableStateOf<ActionSheet?>(null)
-    var updateDot by mutableStateOf(false)
-    var playOn by mutableStateOf(false)
-    var queue by mutableStateOf(false)
-    var settings by mutableStateOf(false)
-
-    fun open(ref: DetailRef, on: Tab? = null) {
-        val t = on ?: if (tab == Tab.Search) Tab.Search else Tab.Library
-        tab = t
-        stacks.getValue(t).add(ref)
-    }
-}
-
 @Composable
-fun PlayerApp(repo: MaRepository, updates: Updates, localNetworkGranted: Boolean, requestLocalNetwork: () -> Unit) {
+fun PlayerApp(repo: MaRepository, updates: Updates, app: AppState, localNetworkGranted: Boolean, requestLocalNetwork: () -> Unit) {
     val s by repo.state.collectAsStateWithLifecycle()
-    val app = remember { AppState() }
     val snack = remember { SnackbarHostState() }
     val res = LocalResources.current
     LaunchedEffect(res) { repo.messages.collect { snack.showSnackbar(it.text(res)) } }
@@ -160,10 +135,7 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
         }
     }
 
-    BackHandler(enabled = app.tab != Tab.Now || app.stacks.values.any { it.isNotEmpty() }) {
-        val stack = app.stacks[app.tab]
-        if (stack != null && stack.isNotEmpty()) stack.removeAt(stack.lastIndex) else app.tab = Tab.Now
-    }
+    BackHandler(enabled = app.canGoBack) { app.back() }
 
     Column(Modifier.fillMaxSize()) {
         // asked once after setup; then an update card while one is offered
@@ -194,17 +166,13 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
                 }
             }
         }
-        if (app.tab != Tab.Now && np.title != null) MiniPlayer(repo, np) { app.tab = Tab.Now }
+        if (app.tab != Tab.Now && np.title != null) MiniPlayer(repo, np) { app.select(Tab.Now) }
         ShortNavigationBar {
             listOf(Triple(Tab.Now, stringResource(R.string.tab_now), R.drawable.ic_disc_3), Triple(Tab.Search, stringResource(R.string.tab_search), R.drawable.ic_search), Triple(Tab.Library, stringResource(R.string.tab_library), R.drawable.ic_library))
                 .forEach { (t, label, icon) ->
                     ShortNavigationBarItem(
                         selected = app.tab == t,
-                        onClick = {
-                            // the open tab again goes back to its top
-                            if (app.tab == t) app.stacks[t]?.clear()
-                            app.tab = t
-                        },
+                        onClick = { app.select(t) },
                         icon = { AppIcon(icon, null) },
                         label = { Text(label) },
                     )
@@ -219,9 +187,8 @@ private fun Shell(repo: MaRepository, updates: Updates, app: AppState) {
 
 @Composable
 private fun BrowseHost(repo: MaRepository, app: AppState, tab: Tab, root: @Composable () -> Unit) {
-    val stack = app.stacks.getValue(tab)
-    val top = stack.lastOrNull()
-    if (top == null) root() else DetailScreen(repo, app, top) { stack.removeAt(stack.lastIndex) }
+    val top = app.place.pages(tab).lastOrNull()
+    if (top == null) root() else DetailScreen(repo, app, top) { app.back() }
 }
 
 /** What is playing, above the navigation bar on Search and Library. Tap opens the player. */

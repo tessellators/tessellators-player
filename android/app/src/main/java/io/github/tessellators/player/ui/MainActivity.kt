@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         checkLocalNetwork()
         val repo = (application as PlayerApp).repo
         setContent {
-            PlayerApp(repo, (application as PlayerApp).updates, localNetworkGranted = localNetwork.value, requestLocalNetwork = { askLocalNetwork.launch(LOCAL_NETWORK) })
+            PlayerApp(repo, (application as PlayerApp).updates, (application as PlayerApp).nav, localNetworkGranted = localNetwork.value, requestLocalNetwork = { askLocalNetwork.launch(LOCAL_NETWORK) })
         }
     }
 

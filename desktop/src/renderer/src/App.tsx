@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy } from 'lucide-react'
+import { ArrowLeft, Library, ListMusic, Maximize2, Minimize2, Minus, Pause, Pin, PictureInPicture2, Play, Search, Settings, SkipBack, SkipForward, Square, X, Disc3, Copy } from 'lucide-react'
 import type { WindowState } from '../../shared/ipc'
-import { boot, go, ma, playback, useStore, type View } from './store'
+import { boot, canGoBack, go, goBack, ma, playback, useStore, type View } from './store'
 import { Art, useColorScheme } from './components/common'
 import { UpdateNotices, useOfferedUpdate } from './components/update'
 import { BrandMark } from './components/BrandMark'
@@ -120,6 +120,12 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('dialog[open]')) return
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement
+      // the system's own shortcut for Back
+      if (!win.mini && (IS_MAC ? e.metaKey && e.key === '[' : e.altKey && e.key === 'ArrowLeft')) {
+        e.preventDefault()
+        goBack()
+        return
+      }
       // Ctrl on Windows, Cmd on macOS
       const mod = e.ctrlKey || (IS_MAC && e.metaKey)
       if (mod && !e.shiftKey && !e.altKey) {
@@ -166,8 +172,18 @@ export function App() {
         playback.toggleMute()
       }
     }
+    // the back button on the side of a mouse
+    const onMouse = (e: MouseEvent) => {
+      if (e.button !== 3 || win.mini || document.querySelector('dialog[open]')) return
+      e.preventDefault()
+      goBack()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('mouseup', onMouse)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('mouseup', onMouse)
+    }
   }, [win.mini])
 
   if (!config) return <div className="app" />
@@ -203,6 +219,7 @@ const KEYS: Array<[string, string]> = [
   ['M', 'Mute'],
   [`${MOD} K`, 'Search'],
   ['1–4', 'Now playing, Search, Library, Queue'],
+  [IS_MAC ? '⌘ [' : 'Alt ←', 'Back'],
   [`${MOD} M`, 'Mini player'],
   ['?', 'This list']
 ]
@@ -298,11 +315,20 @@ function Shell({ np }: { np: NowPlaying }) {
 }
 
 function TitleBar({ win }: { win: WindowState }) {
+  // not on the setup screen
+  const back = useStore((s) => !!s.config?.hasToken && s.status !== 'auth_failed' && canGoBack(s))
   return (
     <header className="titlebar" onDoubleClick={(e) => e.target === e.currentTarget && window.desk.toggleMaximize()}>
-      <div className="brand">
-        <BrandMark />
-        Player
+      <div className="title-left">
+        <div className="brand">
+          <BrandMark />
+          Player
+        </div>
+        {back && (
+          <button className="back-btn" onClick={goBack}>
+            <ArrowLeft size={16} /> Back
+          </button>
+        )}
       </div>
       <div className="title-center">
         <PlayerPicker />

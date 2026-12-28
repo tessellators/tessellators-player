@@ -75,7 +75,8 @@ The two work side by side against the same server, so you can use both.
 - Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites and a Recently played row at the top.
 - For you: the mixes your music services offer through Music Assistant, such as Deezer's Flow with its mood and genre Flows, or the mixes of Tidal, YouTube Music and Apple Music. Spotify offers none to apps like this one.
 - Album, playlist, artist and show pages that link into each other.
-- Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History.
+- Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History. Inside a show, search its episodes and sort them by date.
+- Back goes one step at a time, and the app opens where you left off.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
 
 **Desktop**

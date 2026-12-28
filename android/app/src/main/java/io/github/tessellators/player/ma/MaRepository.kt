@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
@@ -42,6 +43,8 @@ data class MaState(
     val players: Map<String, Player> = emptyMap(),
     val queues: Map<String, PlayerQueue> = emptyMap(),
     val providers: Map<String, ProviderInstance> = emptyMap(),
+    /** the first full load is done, so a missing provider really is missing */
+    val loaded: Boolean = false,
     val selectedPlayerId: String? = null,
     val queueItems: List<QueueItem> = emptyList(),
     val accent: Int = DEFAULT_ACCENT,
@@ -119,7 +122,16 @@ class MaRepository(private val context: Context) {
 
     val ma: MaClient? get() = client
 
-    fun boot() = scope.launch {
+    private val place = MutableStateFlow<String?>(null)
+    /** Keeps the last screen for the next start. */
+    fun savePlace(json: String) { place.value = json }
+    /** Open pages belong to one server: called when it changes or the token goes. */
+    var onServerGone: () -> Unit = {}
+
+    /** [restore] gets the last screen before the interface shows. */
+    fun boot(restore: (String?) -> Unit) = scope.launch {
+        restore(settings.lastPlace())
+        launch { place.filterNotNull().collect { settings.setLastPlace(it) } }
         _state.update { it.copy(hasToken = tokens.has(), serverUrl = settings.serverUrl(), selectedPlayerId = settings.selectedPlayer(), theme = settings.theme(), recentSearches = settings.recentSearches()) }
         if (_state.value.hasToken) connect()
     }
@@ -136,6 +148,7 @@ class MaRepository(private val context: Context) {
             is NetworkPolicy.Verdict.Rejected -> throw NetworkPolicy.AddressRejected(v.reason)
             NetworkPolicy.Verdict.Ok -> Unit
         }
+        if (url != _state.value.serverUrl) onServerGone()
         settings.setServerUrl(url)
         if (token.isNotBlank()) tokens.save(token.trim())
         _state.update { it.copy(serverUrl = url, hasToken = tokens.has(), verifying = true) }
@@ -146,6 +159,7 @@ class MaRepository(private val context: Context) {
         client?.stop()
         client = null
         tokens.clear()
+        onServerGone()
         _state.update { MaState(serverUrl = it.serverUrl) }
     }
 
@@ -198,6 +212,7 @@ class MaRepository(private val context: Context) {
                     players = players.associateBy { it.playerId },
                     queues = queues.associateBy { it.queueId },
                     providers = allowed(providers),
+                    loaded = true,
                 )
             }
             ensureSelection()

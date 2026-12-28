@@ -33,9 +33,9 @@
     <string name="settings_forget_confirm">Forget</string>
     <string name="settings_delete_title">Delete all app data?</string>
     <string name="settings_delete">Delete all app data</string>
-    <string name="settings_delete_text">Deletes the token, the server address, recent searches and all settings from this phone.</string>
+    <string name="settings_delete_text">Deletes the token, the server address, recent searches, the last screen and all settings from this phone.</string>
     <string name="settings_delete_confirm">Delete all</string>
-    <string name="settings_delete_question">This can\'t be undone. It deletes from this phone:\n\n• your Music Assistant token\n• the server address\n• recent searches\n• all settings and cached covers\n\nYour Music Assistant server and your music stay as they are. The app closes. Open it again to set it up.</string>
+    <string name="settings_delete_question">This can\'t be undone. It deletes from this phone:\n\n• your Music Assistant token\n• the server address\n• recent searches and the last screen\n• all settings and cached covers\n\nYour Music Assistant server and your music stay as they are. The app closes. Open it again to set it up.</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -192,6 +192,10 @@
     <string name="podcasts_setup">Add the Pocket Casts provider in Music Assistant to see your shows.</string>
     <string name="library_empty_local">New files appear after Music Assistant rescans. Use Rescan local music in the menu.</string>
     <string name="library_no_favourites">No favourites in this view.</string>
+    <string name="episodes_search">Search episodes</string>
+    <string name="episodes_none">No episode matches</string>
+    <string name="order_newest">Newest first</string>
+    <string name="order_oldest">Oldest first</string>
     <string name="podcast_play_latest">Play latest</string>
     <string name="artist_popular">Popular</string>
 

@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { AppConfig } from '../../shared/ipc'
 import { MAClient, type ConnectionStatus } from './ma/client'
-import { activeQueue, isUserPlayer } from './ma/media'
+import { activeQueue, isUserPlayer, pickImage } from './ma/media'
+import { START, loadNav, saveNav, step, stepBack, type BrowseView, type Detail, type LibTab, type ListPrefs, type Nav, type View } from './nav'
 import { errorText } from './ma/errors'
 import type {
   MAEvent,
@@ -17,10 +18,7 @@ import type {
   ServerInfo
 } from './ma/types'
 
-export type View = 'now' | 'search' | 'library' | 'queue' | 'settings'
-export type DetailKind = 'album' | 'playlist' | 'artist' | 'podcast'
-export type Detail = { kind: DetailKind; item: MediaItem }
-export type BrowseView = 'search' | 'library'
+export type { BrowseView, Detail, DetailKind, View } from './nav'
 export type SearchKind = 'all' | 'track' | 'album' | 'artist' | 'playlist' | 'podcast'
 
 /** The search stays as it was until the app closes (also across the mini player round trip). */
@@ -42,7 +40,7 @@ export interface Toast {
 type RGB = [number, number, number]
 const DEFAULT_ACCENT: RGB = [139, 108, 255]
 
-interface State {
+interface State extends Nav {
   config: AppConfig | null
   status: ConnectionStatus
   statusDetail: string | null
@@ -50,11 +48,11 @@ interface State {
   players: Record<string, Player>
   queues: Record<string, PlayerQueue>
   providers: Record<string, ProviderInstance>
+  /** the first full load is done, so a missing provider really is missing */
+  loaded: boolean
   selectedPlayerId: string | null
   queueItems: QueueItem[]
   queueItemsFor: string | null
-  view: View
-  details: Record<BrowseView, Detail[]>
   accent: RGB
   toasts: Toast[]
   /** bumped when MA reports library changes, so open lists reload */
@@ -89,11 +87,11 @@ export const useStore = create<State>(() => ({
   players: {},
   queues: {},
   providers: {},
+  loaded: false,
   selectedPlayerId: null,
   queueItems: [],
   queueItemsFor: null,
-  view: 'now',
-  details: { search: [], library: [] },
+  ...START,
   accent: DEFAULT_ACCENT,
   toasts: [],
   libraryVersion: 0,
@@ -152,13 +150,17 @@ export async function run<T = unknown>(command: string, args?: Record<string, un
 
 export async function boot(): Promise<void> {
   const config = await window.desk.getConfig()
-  set({ config, selectedPlayerId: config.settings.selectedPlayerId })
+  navServer = config.settings.serverUrl
+  set({ config, selectedPlayerId: config.settings.selectedPlayerId, ...(config.hasToken ? loadNav(localStorage.getItem(NAV_KEY), navServer) : {}) })
   if (config.hasToken) await connect()
 }
 
 export async function connect(): Promise<void> {
   const config = await window.desk.getConfig()
   const token = await window.desk.getToken()
+  // open pages belong to the server they came from
+  if (navServer && navServer !== config.settings.serverUrl) forgetPlaces()
+  navServer = config.settings.serverUrl
   set({ config })
   client?.stop()
   client = null
@@ -205,7 +207,7 @@ async function loadInitial(): Promise<void> {
     for (const p of players) pmap[p.player_id] = p
     const qmap: Record<string, PlayerQueue> = {}
     for (const q of queues) qmap[q.queue_id] = q
-    set({ players: pmap, queues: qmap, providers: providerMap(providers) })
+    set({ players: pmap, queues: qmap, providers: providerMap(providers), loaded: true })
     ensureSelection()
     void refreshQueueItems()
     void refreshAccent()
@@ -770,31 +772,59 @@ export async function toggleFavorite(item: MediaItem): Promise<void> {
 
 // ---------- navigation ----------
 
-/** Switch view; picking the view you are already on goes back to its top level. */
+const NAV_KEY = 'lastPlace'
+/** the server the open pages came from */
+let navServer = ''
+
+/** Switch view; picking the view you are on goes to its top level, in Library then on to For you. */
 export function go(view: View): void {
   const s = get()
-  if (s.view === view && (view === 'search' || view === 'library')) {
-    set({ details: { ...s.details, [view]: [] } })
-    return
-  }
-  set({ view })
+  if (s.view !== view) set(step(s, { view }))
+  else if ((view === 'search' || view === 'library') && s.details[view].length) set(step(s, { details: { ...s.details, [view]: [] } }))
+  else if (view === 'library') openTab(START.libTab)
 }
 
-/** Open an album, playlist or artist page in the given browse view (default: the current one). */
+/** Show a section of the library. */
+export function openTab(libTab: LibTab): void {
+  set(step(get(), { libTab }))
+}
+
+/** Open an album, playlist, artist or podcast page in the given browse view (default: the current one). */
 export function openDetail(d: Detail, where?: BrowseView): void {
   rememberSearch()
   const s = get()
   const v: BrowseView = where ?? (s.view === 'search' ? 'search' : 'library')
   const stack = s.details[v]
   const top = stack[stack.length - 1]
-  if (top && top.kind === d.kind && top.item.uri === d.item.uri) {
-    set({ view: v })
-    return
-  }
-  set({ view: v, details: { ...s.details, [v]: [...stack, d] } })
+  const open = top && top.kind === d.kind && top.item.uri === d.item.uri
+  set(step(s, open ? { view: v } : { view: v, details: { ...s.details, [v]: [...stack, d] } }))
 }
 
-export function closeDetail(v: BrowseView): void {
-  const s = get()
-  set({ details: { ...s.details, [v]: s.details[v].slice(0, -1) } })
+export const canGoBack = (s: State): boolean => stepBack(s) !== null
+
+/** Back to the screen before this one, one step at a time. */
+export function goBack(): void {
+  const to = stepBack(get())
+  if (to) set(to)
 }
+
+export function setPrefs(patch: Partial<ListPrefs>): void {
+  set((s) => ({ prefs: { ...s.prefs, ...patch } }))
+}
+
+/** Close every open page and forget the way back: another server, or no token any more. */
+export function forgetPlaces(): void {
+  set({ details: START.details, history: [] })
+}
+
+// the next start opens where you left off; Settings is a side trip and not remembered
+let lastView: View = START.view
+useStore.subscribe((s, before) => {
+  if (s.view !== 'settings') lastView = s.view
+  if (!s.config?.hasToken || (s.view === before.view && s.details === before.details && s.libTab === before.libTab && s.prefs === before.prefs)) return
+  try {
+    localStorage.setItem(NAV_KEY, saveNav({ ...s, view: lastView }, navServer, pickImage))
+  } catch {
+    /* storage full or blocked: the place stays for this session */
+  }
+})

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ListEnd, ListPlus, Play, Radio, Shuffle } from 'lucide-react'
-import { closeDetail, ma, playMedia, selectedQueue, useStore, type BrowseView, type Detail } from '../store'
+import { ListEnd, ListPlus, Play, Radio, Shuffle } from 'lucide-react'
+import { ma, playMedia, selectedQueue, useStore, type Detail } from '../store'
 import { artistNames, fmtTime, pickImage } from '../ma/media'
 import type { Album, MediaItem, Track } from '../ma/types'
 import { errorText } from '../ma/errors'
@@ -14,7 +14,7 @@ interface Loaded {
   albums: Album[]
 }
 
-export function DetailView({ where, detail }: { where: BrowseView; detail: Detail }) {
+export function DetailView({ detail }: { detail: Detail }) {
   const top = useRef<HTMLDivElement>(null)
   const status = useStore((s) => s.status)
   useStore((s) => s.queues)
@@ -83,9 +83,6 @@ export function DetailView({ where, detail }: { where: BrowseView; detail: Detai
 
   return (
     <div className="view-enter" ref={top}>
-      <button className="back-btn" onClick={() => closeDetail(where)}>
-        <ArrowLeft size={16} /> Back
-      </button>
       <div className={`detail-head${kind === 'artist' ? ' round' : ''}`}>
         <Art image={pickImage(shown)} size={512} kind={kind} />
         <div style={{ minWidth: 0 }}>
@@ -157,7 +154,7 @@ export function DetailView({ where, detail }: { where: BrowseView; detail: Detai
 }
 
 /** Album, playlist and artist pages share one layout; podcasts list episodes. */
-export function DetailPage({ where, detail }: { where: BrowseView; detail: Detail }) {
-  if (detail.kind === 'podcast') return <PodcastView key={detail.item.uri} where={where} item={detail.item} />
-  return <DetailView key={detail.item.uri} where={where} detail={detail} />
+export function DetailPage({ detail }: { detail: Detail }) {
+  if (detail.kind === 'podcast') return <PodcastView key={detail.item.uri} item={detail.item} />
+  return <DetailView key={detail.item.uri} detail={detail} />
 }

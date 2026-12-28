@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Podcasts: search the episodes of a show, and sort them by date, newest or oldest first. Desktop and Android.
+- The app opens where you left off: the last screen with its open page, the library section, and how lists are filtered and sorted. Desktop and Android.
+- Desktop: Back also works with Alt+Left (⌘[ on macOS) and the back button of a mouse.
+
+### Changed
+- Back goes one step at a time to the screen before, also between Search, Library and Now playing. Before, it could end up in a list you had not come from. Desktop and Android.
+- Library opens on For you when a music service offers it. Choosing Library again closes the open page, once more goes to For you. Desktop and Android.
+- Desktop: Back sits in the title bar, on every screen that has a way back.
+- "Delete all app data" also removes the last screen, and "Forget token" closes the open pages.
+
 ## [0.7.0-beta] - 2026-12-27
 
 ### Changed
