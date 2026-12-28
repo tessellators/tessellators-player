@@ -5,6 +5,8 @@ export const THEMES: readonly Theme[] = ['system', 'light', 'dark']
 
 export interface AppSettings {
   serverUrl: string
+  /** the server that last accepted the token; on plain http another one must be confirmed first */
+  serverId: string | null
   startWithWindows: boolean
   mediaKeys: boolean
   closeToTray: boolean
@@ -80,6 +82,8 @@ export interface DeskApi {
   getConfig(): Promise<AppConfig>
   getToken(): Promise<string | null>
   setConnection(serverUrl: string, token: string): Promise<AppConfig>
+  /** the server that accepted the token, or that the user confirmed */
+  setServerId(id: string): Promise<AppConfig>
   discoverServers(): Promise<Array<{ id: string; name: string; url: string }>>
   clearToken(): Promise<AppConfig>
   /** token, server address, settings, recent searches and cache; the page then reloads */

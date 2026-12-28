@@ -5,6 +5,7 @@ const api: DeskApi = {
   getConfig: () => ipcRenderer.invoke('config:get'),
   getToken: () => ipcRenderer.invoke('config:token'),
   setConnection: (serverUrl, token) => ipcRenderer.invoke('config:setConnection', serverUrl, token),
+  setServerId: (id) => ipcRenderer.invoke('config:setServerId', id),
   discoverServers: () => ipcRenderer.invoke('discover:servers'),
   clearToken: () => ipcRenderer.invoke('config:clearToken'),
   deleteAllData: () => ipcRenderer.invoke('config:deleteAll'),

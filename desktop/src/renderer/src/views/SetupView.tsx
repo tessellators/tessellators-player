@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ExternalLink, KeyRound } from 'lucide-react'
 import { checkServerUrl } from '../../../shared/netpolicy'
-import { connect, useStore } from '../store'
+import { confirmServer, connect, useStore } from '../store'
 import { Spinner } from '../components/common'
 import { BrandMark } from '../components/BrandMark'
 
@@ -9,6 +9,7 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
   const config = useStore((s) => s.config)
   const status = useStore((s) => s.status)
   const statusDetail = useStore((s) => s.statusDetail)
+  const otherServer = useStore((s) => s.otherServer)
   const [url, setUrl] = useState(config?.settings.serverUrl ?? '')
   const [token, setToken] = useState('')
   const [busy, setBusy] = useState(false)
@@ -96,7 +97,7 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
       <form className="setup-card" onSubmit={submit}>
         <BrandMark size={44} />
         <h1>Connect to Music Assistant</h1>
-        <p className="lead">The player needs your server address and a long-lived token. The token is encrypted on this PC.</p>
+        <p className="lead">The player needs your server address and a long-lived token. The token is encrypted on this PC. If your server offers https, use that address: plain http is not encrypted on your network.</p>
         <ol className="steps">
           <li>
             <span>
@@ -147,6 +148,11 @@ export function SetupView({ onCancel }: { onCancel?: () => void }) {
           <div className="error-box">Secure storage (Keychain on macOS, DPAPI on Windows) is not available, so the token cannot be saved.</div>
         )}
         {(error ?? (status === 'auth_failed' ? statusDetail : null)) && <div className="error-box">{error ?? statusDetail}</div>}
+        {otherServer && url.trim().replace(/\/+$/, '') === config?.settings.serverUrl && (
+          <button className="btn" type="button" style={{ marginBottom: 16 }} disabled={busy} onClick={() => { setError(null); void confirmServer(otherServer) }}>
+            This is my server, connect
+          </button>
+        )}
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <button className="btn primary" type="submit" disabled={busy}>
             {busy ? <Spinner /> : <KeyRound size={16} />} {busy ? 'Connecting…' : 'Connect'}

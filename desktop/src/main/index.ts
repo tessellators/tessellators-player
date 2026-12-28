@@ -342,8 +342,15 @@ function registerIpc(): void {
     const url = serverUrl.trim().replace(/\/+$/, '')
     const problem = checkServerUrl(url)
     if (problem) throw new Error(problem)
+    // a new address with a new token is a new server; anything else keeps the known one
+    const fresh = !!token.trim() && url !== loadSettings().serverUrl
     if (token.trim()) writeToken(token.trim())
-    saveSettings({ serverUrl: url })
+    saveSettings({ serverUrl: url, ...(fresh ? { serverId: null } : {}) })
+    return config()
+  })
+  handle('config:setServerId', (_e, id: unknown) => {
+    if (typeof id !== 'string' || !id || id.length > 200) throw new Error('bad arguments')
+    saveSettings({ serverId: id })
     return config()
   })
   // PLAYER_FAKE_DISCOVERY: UI tests and screenshots list the mock server, never a real one (dev builds only)

@@ -24,6 +24,16 @@ class NetworkPolicyTest {
     fun refusedAddresses() = assertEquals(emptyList<String>(), wrong("refused", allowed = false))
 
     @Test
+    fun anotherServerNeedsConfirmationOnPlainHttp() {
+        val http = "http://192.168.0.20:8095"
+        assertEquals(false, NetworkPolicy.needsConfirmation(http, null, "a"))
+        assertEquals(false, NetworkPolicy.needsConfirmation(http, "a", "a"))
+        assertEquals(true, NetworkPolicy.needsConfirmation(http, "a", "b"))
+        assertEquals(true, NetworkPolicy.needsConfirmation(http, "a", ""))
+        assertEquals(false, NetworkPolicy.needsConfirmation("https://music.example.com", "a", "b"))
+    }
+
+    @Test
     fun announcedServers() {
         val found = Json.parseToJsonElement(File("../../testdata/discovery-rule.json").readText()).jsonObject.getValue("cases").jsonArray.map { it.jsonObject }
         fun text(c: JsonObject, key: String) = c.getValue(key).jsonPrimitive.contentOrNull

@@ -5,7 +5,7 @@
 Both apps use Music Assistant's WebSocket API (`ws(s)://<server>/ws`), the same API as Music Assistant's own frontend.
 
 1. The server sends its *server info* first (version, schema). Schemas below 28 (Music Assistant before 2.7) are refused.
-2. The client sends `{"message_id", "command": "auth", "args": {"token"}}` with a long-lived token.
+2. The client sends `{"message_id", "command": "auth", "args": {"token"}}` with a long-lived token. On plain http, if `server_id` differs from the one that accepted the token before (`needsConfirmation` in the network policy), it stops here instead and the setup screen asks the user first.
 3. Requests are `{message_id, command, args}`; responses are `{message_id, result}` or `{message_id, error_code, details}`. Long lists arrive as several `partial: true` chunks, which the client joins.
 4. After `auth`, the server pushes events (`player_updated`, `queue_updated`, `queue_time_updated`, `media_item_added`, `music_sync_completed`, …). The apps keep players and queues in memory and update them from these events.
 5. Moving playback uses `player_queues/transfer` (`source_queue_id`, `target_queue_id`; MA keeps position, shuffle, repeat and the play state, and clears the source). Extra players are grouped with `players/cmd/set_members` (`target_player`, `player_ids_to_add`, `player_ids_to_remove`), offered only for ids in the player's `can_group_with`. The apps never create or edit group players.

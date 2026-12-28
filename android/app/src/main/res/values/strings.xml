@@ -8,7 +8,7 @@
     <string name="error_token_not_saved">The phone couldn\'t save the token safely. Restart it, then try again.</string>
     <string name="action_back">Back</string>
     <string name="setup_title">Connect to Music Assistant</string>
-    <string name="setup_text">Create a long-lived token in your Music Assistant profile and paste it here. It is stored encrypted by this phone\'s hardware keystore.</string>
+    <string name="setup_text">Create a long-lived token in your Music Assistant profile and paste it here. It is stored encrypted by this phone\'s hardware keystore. If your server offers https, use that address: plain http is not encrypted on your network.</string>
     <string name="setup_open_profile">Open my Music Assistant profile</string>
     <string name="setup_on_network">On your network</string>
     <string name="setup_looking">Looking for Music Assistant on your network… You can also type its address.</string>
@@ -16,6 +16,7 @@
     <string name="setup_token_stored">Token (leave empty to keep the stored one)</string>
     <string name="setup_token">Token</string>
     <string name="status_connecting">Connecting…</string>
+    <string name="setup_confirm_server">This is my server, connect</string>
     <string name="setup_connect">Connect</string>
     <string name="setup_vpn">Away from home, connect through a VPN to your home network (for example Tailscale or WireGuard). Plain http is only allowed to home-network and VPN addresses.</string>
     <string name="settings">Settings</string>
@@ -222,6 +223,7 @@
     <string name="address_no_host">The address needs a host name or IP address.</string>
     <string name="address_scheme">The address must start with http:// or https://</string>
     <string name="address_needs_https">Plain http is only allowed on your home network or a private VPN. Use https for %1$s.</string>
+    <string name="connect_other_server">A different Music Assistant server answers at this address, so your token was not sent. Connect only if you set up the server again or replaced it.</string>
     <string name="connect_no_token">No token stored.</string>
     <string name="notice_rescanned">Local music rescanned</string>
     <string name="notice_pick_player">Pick a player first.</string>

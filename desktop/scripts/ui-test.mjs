@@ -22,7 +22,7 @@ process.env.PLAYER_UPDATE_URL = `http://127.0.0.1:${releases.address().port}/rel
 const [profile, shots] = process.argv.slice(2).map((p) => resolve(p))
 mkdirSync(profile, { recursive: true })
 mkdirSync(shots, { recursive: true })
-writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false }))
+writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false, serverId: 'earlier-server' }))
 
 const exe = process.env.PLAYER_EXE
 // macOS stops drawing a window it takes for covered; clicks then wait for a frame that never comes
@@ -105,6 +105,21 @@ await step('setup checks the address before any request', async () => {
   await page.waitForSelector('text=Music Assistant 2.10.16-mock found', { timeout: 5000 })
   if (!asked.length) throw new Error('the allowed address was not checked')
   page.off('request', listen)
+})
+await step('another server gets the token only after a confirmation', async () => {
+  const auths = []
+  const listen = (ws) => ws.on('framesent', (f) => String(f.payload).includes('"auth"') && auths.push(1))
+  page.on('websocket', listen)
+  await page.fill('#token', 'wrong')
+  await page.click('button[type=submit]')
+  await page.waitForSelector('.error-box:has-text("A different Music Assistant server")', { timeout: 8000 })
+  await page.waitForTimeout(2500) // longer than the first reconnect
+  if (auths.length) throw new Error('the token was sent without a confirmation')
+  await shot('02-setup-other-server')
+  await page.click('button:has-text("This is my server")')
+  await page.waitForSelector('.error-box:has-text("rejected the token")', { timeout: 8000 })
+  if (auths.length !== 1) throw new Error('auth messages after the confirmation: ' + auths.length)
+  page.off('websocket', listen)
 })
 await step('wrong token rejected', async () => {
   await page.fill('#token', 'wrong')
