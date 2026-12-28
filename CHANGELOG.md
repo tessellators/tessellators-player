@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.8.0-beta] - 2026-12-28
+
 ### Added
 - Podcasts: search the episodes of a show, and sort them by date, newest or oldest first. Desktop and Android.
 - The app opens where you left off: the last screen with its open page, the library section, and how lists are filtered and sorted. Desktop and Android.
