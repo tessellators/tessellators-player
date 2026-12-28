@@ -12,6 +12,7 @@ import { THEMES, type AppSettings } from '../shared/ipc'
 
 const DEFAULTS: AppSettings = {
   serverUrl: '', // found on the network or typed in at first run
+  serverId: null,
   startWithWindows: false,
   mediaKeys: true,
   closeToTray: true,

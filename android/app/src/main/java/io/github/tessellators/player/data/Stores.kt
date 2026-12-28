@@ -82,6 +82,7 @@ class SecureTokenStore(private val context: Context) {
 /** Plain settings: nothing secret. */
 class SettingsStore(private val context: Context) {
     private val serverKey = stringPreferencesKey("server_url")
+    private val serverIdKey = stringPreferencesKey("server_id")
     private val playerKey = stringPreferencesKey("selected_player")
     private val themeKey = stringPreferencesKey("theme")
     private val recentKey = stringPreferencesKey("recent_searches")
@@ -89,6 +90,9 @@ class SettingsStore(private val context: Context) {
 
     suspend fun serverUrl(): String = context.prefs.data.first()[serverKey] ?: DEFAULT_SERVER
     suspend fun setServerUrl(url: String) = context.prefs.edit { it[serverKey] = url }
+    /** The server that last accepted the token; on plain http another one must be confirmed first. */
+    suspend fun serverId(): String? = context.prefs.data.first()[serverIdKey]
+    suspend fun setServerId(id: String?) = context.prefs.edit { if (id == null) it.remove(serverIdKey) else it[serverIdKey] = id }
     suspend fun selectedPlayer(): String? = context.prefs.data.first()[playerKey]
     suspend fun setSelectedPlayer(id: String) = context.prefs.edit { it[playerKey] = id }
     suspend fun theme(): AppThemeMode = AppThemeMode.parse(context.prefs.data.first()[themeKey])

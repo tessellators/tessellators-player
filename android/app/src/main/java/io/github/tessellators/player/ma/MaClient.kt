@@ -15,6 +15,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
@@ -30,11 +31,13 @@ import okhttp3.WebSocketListener
 /**
  * Music Assistant websocket client (MA 2.10, schema 65), the same protocol as the desktop app:
  * the server first sends ServerInfo, the client answers with `auth` and a long-lived token,
- * then sends `{message_id, command, args}` and receives results, partial chunks and events.
+ * then sends `{message_id, command, args}` and receives results, partial chunks and events. On plain
+ * http another server than last time does not get the token before the user confirmed it.
  */
 class MaClient(
     private val baseUrl: String,
     private val token: String,
+    @Volatile private var knownServerId: String?,
     private val scope: CoroutineScope,
     private val listener: Listener,
 ) {
@@ -42,7 +45,10 @@ class MaClient(
 
     interface Listener {
         fun onStatus(status: Status, detail: Msg?)
-        fun onAuthenticated()
+        /** [serverId]: the server that accepted the token */
+        fun onAuthenticated(serverId: String)
+        /** another server than the known one answers; it did not get the token */
+        fun onOtherServer(serverId: String)
         fun onEvent(event: String, objectId: String?, data: JsonElement?)
     }
 
@@ -195,7 +201,15 @@ class MaClient(
                 socket?.close(1000, null)
                 return
             }
-            scope.launch { authenticate() }
+            val serverId = (msg["server_id"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            if (NetworkPolicy.needsConfirmation(baseUrl, knownServerId, serverId)) {
+                stopped = true
+                listener.onOtherServer(serverId)
+                setStatus(Status.AuthFailed, Msg(R.string.connect_other_server))
+                socket?.close(1000, null)
+                return
+            }
+            scope.launch { authenticate(serverId) }
         }
     }
 
@@ -203,7 +217,7 @@ class MaClient(
     @Volatile var providerFilter: List<String>? = null
         private set
 
-    private suspend fun authenticate() {
+    private suspend fun authenticate(serverId: String) {
         setStatus(Status.Authenticating, null)
         try {
             val res = send("auth", buildJsonObject { put("token", kotlinx.serialization.json.JsonPrimitive(token)) }, 15_000)
@@ -225,7 +239,8 @@ class MaClient(
                 clockOffset = 0.0
             }
             setStatus(Status.Connected, null)
-            listener.onAuthenticated()
+            if (serverId.isNotEmpty()) knownServerId = serverId
+            listener.onAuthenticated(serverId)
         } catch (e: MaException) {
             // 20 authentication required, 21 authentication failed, 23 invalid token
             if (e.code in setOf(20, 21, 23)) {

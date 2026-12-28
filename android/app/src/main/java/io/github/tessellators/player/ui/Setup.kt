@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -181,6 +182,13 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
             supportingText = shownError?.let { { Text(it.text()) } },
             modifier = Modifier.fillMaxWidth(),
         )
+        val other = s.otherServer
+        if (other != null && url.trim().trimEnd('/') == s.serverUrl) {
+            OutlinedButton(
+                onClick = { error = null; co.launch { repo.confirmServer(other) } },
+                enabled = !busy && !s.verifying, modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(56.dp),
+            ) { Text(stringResource(R.string.setup_confirm_server)) }
+        }
         Spacer(Modifier.height(24.dp))
         Button(onClick = connect, enabled = canConnect, modifier = Modifier.fillMaxWidth().height(56.dp)) {
             Text(if (busy) stringResource(R.string.status_connecting) else stringResource(R.string.setup_connect))

@@ -54,3 +54,12 @@ export function announcedUrl(baseUrl: string | undefined, from: string, port: nu
   }
   return checkServerUrl(url) ? null : url
 }
+
+/**
+ * True when the user must confirm the server before it gets the token: plain http cannot prove who
+ * answers, and this is not the server that accepted the token before. With https the certificate
+ * answers that question. Not a proof on http: the ID of a server is no secret.
+ */
+export function needsConfirmation(url: string, knownId: string | null, answeringId: unknown): boolean {
+  return !!knownId && !/^https:/i.test(url.trim()) && answeringId !== knownId
+}

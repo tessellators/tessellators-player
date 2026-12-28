@@ -45,6 +45,8 @@ interface State extends Nav {
   status: ConnectionStatus
   statusDetail: string | null
   serverInfo: ServerInfo | null
+  /** ID of a server that answers in place of the known one, until the user confirms it */
+  otherServer: string | null
   players: Record<string, Player>
   queues: Record<string, PlayerQueue>
   providers: Record<string, ProviderInstance>
@@ -84,6 +86,7 @@ export const useStore = create<State>(() => ({
   status: 'idle',
   statusDetail: null,
   serverInfo: null,
+  otherServer: null,
   players: {},
   queues: {},
   providers: {},
@@ -161,7 +164,7 @@ export async function connect(): Promise<void> {
   // open pages belong to the server they came from
   if (navServer && navServer !== config.settings.serverUrl) forgetPlaces()
   navServer = config.settings.serverUrl
-  set({ config })
+  set({ config, otherServer: null })
   client?.stop()
   client = null
   if (!token) {
@@ -170,14 +173,24 @@ export async function connect(): Promise<void> {
   }
   // a .local name can resolve to an address that never answers: main picks one that does
   const url = await window.desk.resolveServer(config.settings.serverUrl).catch(() => config.settings.serverUrl)
-  const c = new MAClient(url, token, {
+  const c = new MAClient(url, token, config.settings.serverId, {
     onStatus: (status, detail) => set({ status, statusDetail: detail ?? null }),
     onServerInfo: (serverInfo) => set({ serverInfo }),
-    onAuthenticated: () => void loadInitial(),
+    onAuthenticated: (id) => {
+      if (id && id !== get().config?.settings.serverId) void window.desk.setServerId(id).then((config) => set({ config }))
+      void loadInitial()
+    },
+    onOtherServer: (otherServer) => set({ otherServer }),
     onEvent: handleEvent
   })
   client = c
   c.start()
+}
+
+/** The user says that the other server at this address is theirs: it may have the token. */
+export async function confirmServer(id: string): Promise<void> {
+  await window.desk.setServerId(id)
+  await connect()
 }
 
 export function disconnect(): void {

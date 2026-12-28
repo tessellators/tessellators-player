@@ -1,3 +1,4 @@
+import { needsConfirmation } from '../../../shared/netpolicy'
 import { NOT_CONNECTED, NO_ANSWER } from './errors'
 import type { MAEvent, ServerInfo } from './types'
 
@@ -6,7 +7,8 @@ import type { MAEvent, ServerInfo } from './types'
  *
  * Protocol (MA 2.10, schema 65):
  *  - connect to ws(s)://host:8095/ws; the server first pushes a ServerInfo message
- *  - send {message_id, command: "auth", args: {token}} before anything else
+ *  - send {message_id, command: "auth", args: {token}} before anything else, but never to another
+ *    server than last time on plain http before the user confirmed it
  *  - requests are {message_id, command, args}; responses {message_id, result}
  *    or {message_id, error_code, details}; long lists arrive as several
  *    {partial: true} chunks followed by a final message
@@ -45,7 +47,10 @@ const MIN_SCHEMA = 28
 export interface ClientCallbacks {
   onStatus(status: ConnectionStatus, detail?: string): void
   onServerInfo(info: ServerInfo): void
-  onAuthenticated(): void
+  /** the server that accepted the token */
+  onAuthenticated(serverId: string): void
+  /** another server than the known one answers; it did not get the token */
+  onOtherServer(serverId: string): void
   onEvent(ev: MAEvent): void
 }
 
@@ -67,6 +72,7 @@ export class MAClient {
   constructor(
     private baseUrl: string,
     private token: string,
+    private knownServerId: string | null,
     private cb: ClientCallbacks
   ) {}
 
@@ -198,11 +204,19 @@ export class MAClient {
         this.ws?.close()
         return
       }
-      void this.authenticate()
+      const id = String(this.serverInfo.server_id ?? '')
+      if (needsConfirmation(this.baseUrl, this.knownServerId, id)) {
+        this.stopped = true
+        this.cb.onOtherServer(id)
+        this.setStatus('auth_failed', 'A different Music Assistant server answers at this address, so your token was not sent. Connect only if you set up the server again or replaced it.')
+        this.ws?.close()
+        return
+      }
+      void this.authenticate(id)
     }
   }
 
-  private async authenticate(): Promise<void> {
+  private async authenticate(serverId: string): Promise<void> {
     this.setStatus('authenticating')
     try {
       const res = (await this.send('auth', { token: this.token }, 15000)) as { authenticated?: boolean; user?: { provider_filter?: unknown } } | null
@@ -220,7 +234,8 @@ export class MAClient {
         this.clockOffset = 0
       }
       this.setStatus('connected')
-      this.cb.onAuthenticated()
+      if (serverId) this.knownServerId = serverId
+      this.cb.onAuthenticated(serverId)
     } catch (e) {
       if (e instanceof MAError && AUTH_ERRORS.has(e.code)) {
         this.setStatus('auth_failed', 'Music Assistant rejected the token. Create a new long-lived token and paste it again.')

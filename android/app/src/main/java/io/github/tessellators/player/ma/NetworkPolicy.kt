@@ -50,6 +50,14 @@ object NetworkPolicy {
         return url.takeIf { check(it) == Verdict.Ok }
     }
 
+    /**
+     * True when the user must confirm the server before it gets the token: plain http cannot prove
+     * who answers, and this is not the server that accepted the token before. With https the
+     * certificate answers that question. Not a proof on http: the ID of a server is no secret.
+     */
+    fun needsConfirmation(url: String, knownId: String?, answeringId: String?): Boolean =
+        !knownId.isNullOrEmpty() && !url.trim().startsWith("https:", ignoreCase = true) && answeringId != knownId
+
     fun isPrivateHost(rawHost: String): Boolean {
         val host = rawHost.trim('[', ']').lowercase()
         if (host == "localhost") return true

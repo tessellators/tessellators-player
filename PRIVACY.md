@@ -5,7 +5,7 @@ Player has no accounts, no telemetry, no analytics and no server of its own. Thi
 ## What stays on your device
 
 - **The Music Assistant token**, only encrypted. Desktop: with the keystore of the operating system (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore. It is never written to a log.
-- **Settings:** the server address, the selected player and the theme, on desktop also window, tray, media key and start options.
+- **Settings:** the server address and the ID of that server, the selected player and the theme, on desktop also window, tray, media key and start options.
 - **Up to eight recent searches.** *Clear all* under the search field removes them.
 - **The last screen:** which screen, library section and pages (an album, playlist, artist or show) were open, and how lists are filtered and sorted, so the app opens where you left off. What you type into a search is not part of it.
 - **The update check:** your choice, the time of the last check, what it found and a version you skipped.

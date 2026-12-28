@@ -40,6 +40,8 @@ data class MaState(
     val hasToken: Boolean = false,
     val serverUrl: String = SettingsStore.DEFAULT_SERVER,
     val serverVersion: String? = null,
+    /** ID of a server that answers in place of the known one, until the user confirms it */
+    val otherServer: String? = null,
     val players: Map<String, Player> = emptyMap(),
     val queues: Map<String, PlayerQueue> = emptyMap(),
     val providers: Map<String, ProviderInstance> = emptyMap(),
@@ -149,9 +151,18 @@ class MaRepository(private val context: Context) {
             NetworkPolicy.Verdict.Ok -> Unit
         }
         if (url != _state.value.serverUrl) onServerGone()
+        // a new address with a new token is a new server; anything else keeps the known one
+        if (url != _state.value.serverUrl && token.isNotBlank()) settings.setServerId(null)
         settings.setServerUrl(url)
         if (token.isNotBlank()) tokens.save(token.trim())
         _state.update { it.copy(serverUrl = url, hasToken = tokens.has(), verifying = true) }
+        connect()
+    }
+
+    /** The user says that the other server at this address is theirs: it may have the token. */
+    suspend fun confirmServer(id: String) {
+        settings.setServerId(id)
+        _state.update { it.copy(verifying = true) }
         connect()
     }
 
@@ -176,17 +187,24 @@ class MaRepository(private val context: Context) {
 
     private suspend fun connect() {
         client?.stop()
+        _state.update { it.copy(otherServer = null) }
         val token = tokens.load()
         if (token == null) {
             _state.update { it.copy(hasToken = false, status = MaClient.Status.AuthFailed, statusDetail = Msg(R.string.connect_no_token)) }
             return
         }
-        val c = MaClient(_state.value.serverUrl, token, scope, object : MaClient.Listener {
+        val c = MaClient(_state.value.serverUrl, token, settings.serverId(), scope, object : MaClient.Listener {
             override fun onStatus(status: MaClient.Status, detail: Msg?) {
                 val settled = status == MaClient.Status.Connected || status == MaClient.Status.AuthFailed
                 _state.update { it.copy(status = status, statusDetail = detail, verifying = it.verifying && !settled) }
             }
-            override fun onAuthenticated() { scope.launch { loadInitial() } }
+            override fun onAuthenticated(serverId: String) {
+                scope.launch {
+                    if (serverId.isNotEmpty()) settings.setServerId(serverId)
+                    loadInitial()
+                }
+            }
+            override fun onOtherServer(serverId: String) = _state.update { it.copy(otherServer = serverId) }
             override fun onEvent(event: String, objectId: String?, data: JsonElement?) = handleEvent(event, objectId, data)
         })
         client = c
