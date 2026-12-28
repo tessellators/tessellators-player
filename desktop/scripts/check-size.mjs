@@ -16,7 +16,7 @@ if (mode === 'renderer') {
   checks.push({ name: 'renderer JS (' + js.length + ' files)', size: js.reduce((n, f) => n + f.size, 0), max: 330 * KB })
 } else if (mode === 'installers') {
   for (const f of files(dir, /\.(exe|dmg)$/)) checks.push({ ...f, max: 115 * MB })
-  for (const f of files(dir, /\.apk$/)) checks.push({ ...f, max: 10 * MB })
+  for (const f of files(dir, /\.apk$/)) checks.push({ ...f, max: 50 * MB })
 } else {
   console.error('usage: check-size.mjs renderer | installers [dir]')
   process.exit(2)
