@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Security
 - On plain `http://` the app remembers which server accepted your token. If another Music Assistant server answers at the same address, it asks you before it sends the token. Desktop and Android.
+- Desktop: the interface can only read its own files and only reach your Music Assistant server.
 
 ### Changed
 - Setup recommends an `https://` address when your server offers one. Desktop and Android.

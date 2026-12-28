@@ -18,11 +18,17 @@ const releases = createServer((req, res) => {
 await new Promise((r) => releases.once('listening', r))
 process.env.PLAYER_UPDATE_URL = `http://127.0.0.1:${releases.address().port}/releases/latest`
 
+// another server on this PC, which the page must never reach
+let otherRequests = 0
+const other = createServer((_req, res) => { otherRequests++; res.end('<svg xmlns="http://www.w3.org/2000/svg"/>') }).listen(0, '127.0.0.1')
+other.on('upgrade', (_req, socket) => { otherRequests++; socket.destroy() })
+await new Promise((r) => other.once('listening', r))
+
 // app.setPath needs absolute paths
 const [profile, shots] = process.argv.slice(2).map((p) => resolve(p))
 mkdirSync(profile, { recursive: true })
 mkdirSync(shots, { recursive: true })
-writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false, serverId: 'earlier-server' }))
+writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false, serverId: 'earlier-server', storageMoved: true }))
 
 const exe = process.env.PLAYER_EXE
 // macOS stops drawing a window it takes for covered; clicks then wait for a frame that never comes
@@ -94,17 +100,35 @@ await page.waitForSelector('.setup-card', { timeout: 15000 })
 await page.waitForSelector('text=Music Assistant 2.10.16-mock found', { timeout: 5000 }).catch(() => errors.push('server probe text missing'))
 await shot('01-setup')
 await step('setup checks the address before any request', async () => {
-  const asked = []
-  const listen = (r) => /^http/.test(r.url()) && asked.push(r.url())
-  page.on('request', listen)
+  // the check runs in the main process: count what its network stack sends
+  await app.evaluate(({ session }) => {
+    globalThis.asked = []
+    session.defaultSession.webRequest.onSendHeaders((d) => globalThis.asked.push(d.url))
+  })
+  const asked = () => app.evaluate(() => globalThis.asked)
   await page.fill('#url', 'http://music.example.com:8095')
   await page.waitForSelector('text=Plain http is only allowed on your home network', { timeout: 3000 })
   await page.waitForTimeout(900)
-  if (asked.length) throw new Error('request to a public http address: ' + asked)
+  const early = (await asked()).filter((u) => u.includes('example.com'))
+  if (early.length) throw new Error('request to a public http address: ' + early)
   await page.fill('#url', 'http://127.0.0.1:8099')
   await page.waitForSelector('text=Music Assistant 2.10.16-mock found', { timeout: 5000 })
-  if (!asked.length) throw new Error('the allowed address was not checked')
-  page.off('request', listen)
+  if (!(await asked()).some((u) => u === 'http://127.0.0.1:8099/info')) throw new Error('the allowed address was not checked')
+})
+await step('the page reaches only its own files and the configured server', async () => {
+  const before = errors.length
+  if (!page.url().startsWith('app://player/')) throw new Error('page address ' + page.url())
+  const got = await page.evaluate(async (port) => {
+    const img = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(true); i.onerror = () => r(false); i.src = src })
+    const ws = (url) => new Promise((r) => { const w = new WebSocket(url); w.onopen = () => { w.close(); r(true) }; w.onerror = () => r(false) })
+    const get = (url) => fetch(url).then((x) => x.ok, () => false)
+    return { ws: await ws('ws://127.0.0.1:8099/ws'), otherWs: await ws(`ws://127.0.0.1:${port}/ws`), otherImg: await img(`http://127.0.0.1:${port}/a.svg`), otherGet: await get(`http://127.0.0.1:${port}/`), outside: await get('app://player/..%2f..%2fpackage.json'), otherHost: await get('app://other/index.html') }
+  }, other.address().port)
+  if (JSON.stringify(got) !== JSON.stringify({ ws: true, otherWs: false, otherImg: false, otherGet: false, outside: false, otherHost: false })) throw new Error(JSON.stringify(got))
+  if (otherRequests) throw new Error('requests reached another host: ' + otherRequests)
+  // Chromium logs each blocked request
+  const expected = (e) => /ERR_|Content Security Policy|status of 404|^WebSocket connection to 'ws:\/\/127/.test(e)
+  for (let i = errors.length - 1; i >= before; i--) if (expected(errors[i])) errors.splice(i, 1)
 })
 await step('another server gets the token only after a confirmation', async () => {
   const auths = []
@@ -764,6 +788,7 @@ await step('forget token and delete all data ask first', async () => {
   if (existsSync(join(profile, 'token.bin'))) throw new Error('token file left behind')
 })
 releases.close()
+other.close()
 console.log('errors:', JSON.stringify(errors, null, 1))
 await app.close()
 if (errors.length) process.exitCode = 1

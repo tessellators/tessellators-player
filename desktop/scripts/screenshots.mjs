@@ -10,7 +10,7 @@ const raw = join(out, 'raw')
 rmSync(profile, { recursive: true, force: true })
 mkdirSync(profile, { recursive: true })
 mkdirSync(raw, { recursive: true })
-writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false, updateCheck: 'off', theme: 'dark' }))
+writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, startWithWindows: false, updateCheck: 'off', theme: 'dark', storageMoved: true }))
 
 const env = { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' }
 const exe = process.env.PLAYER_EXE

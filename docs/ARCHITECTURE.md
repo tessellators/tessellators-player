@@ -17,7 +17,7 @@ Library commands beyond browsing: `music/favorites/add_item` (`item`: the uri; M
 
 ### Navigation
 
-`nav.ts` and `ui/Nav.kt` follow the same rules. A place is the view (tab), the open pages of Search and Library and the library section. Every move puts the old place on a history of up to 50 steps, and Back takes the last one. The place and the list settings (scope, podcast list, orders, favourites) are stored without the history: desktop in the renderer's `localStorage`, Android in its settings DataStore. A stored page keeps only its id, name and cover reference and loads the rest from the server. Pages are dropped when the server changes or the token is forgotten.
+`nav.ts` and `ui/Nav.kt` follow the same rules. A place is the view (tab), the open pages of Search and Library and the library section. Every move puts the old place on a history of up to 50 steps, and Back takes the last one. The place and the list settings (scope, podcast list, orders, favourites) are stored without the history: desktop in the renderer's `localStorage` (origin `app://player`, served by `src/main/page.ts`), Android in its settings DataStore. A stored page keeps only its id, name and cover reference and loads the rest from the server. Pages are dropped when the server changes or the token is forgotten.
 
 The full command list of a server is at `http://<server>/api-docs/commands`.
 

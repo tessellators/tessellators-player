@@ -31,6 +31,8 @@ export interface AppSettings {
   updateLatest: UpdateInfo | null
   /** a version the user chose to skip */
   updateSkipped: string | null
+  /** what the page keeps was moved from file:// (up to 0.8.0) to app:// */
+  storageMoved: boolean
 }
 
 export interface UpdateInfo {
@@ -92,6 +94,8 @@ export interface DeskApi {
   mediaKeyStatus(): Promise<MediaKeyStatus>
   /** TCP reachability of the server: null when it answers, else the error code (EHOSTUNREACH, …) */
   probeServer(serverUrl: string): Promise<string | null>
+  /** Music Assistant's version at an address, '' if something else answers, null if nothing does */
+  serverVersion(serverUrl: string): Promise<string | null>
   /** The address to connect to: a `.local` name becomes the IPv4 address that answers */
   resolveServer(serverUrl: string): Promise<string>
   /** macOS: System Settings > Privacy & Security > Local Network */

@@ -101,7 +101,7 @@ for (const cover of COVERS) {
   const profile = join(out, 'profile')
   rmSync(profile, { recursive: true, force: true })
   mkdirSync(profile, { recursive: true })
-  writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, updateCheck: 'off' }))
+  writeFileSync(join(profile, 'settings.json'), JSON.stringify({ serverUrl: 'http://127.0.0.1:8099', mediaKeys: false, closeToTray: false, updateCheck: 'off', storageMoved: true }))
   const mock = spawn(process.execPath, ['mock/ma-mock.mjs'], { env: { ...process.env, MOCK_COVER: cover === 'demo' ? '' : cover }, stdio: 'ignore' })
   const app = await electron.launch({ args: ['.', '--force-prefers-reduced-motion'], env: { ...process.env, PLAYER_USER_DATA: profile, PLAYER_FAKE_DISCOVERY: 'http://127.0.0.1:8099' } })
   const page = await app.firstWindow()

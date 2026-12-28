@@ -12,6 +12,7 @@ const api: DeskApi = {
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   mediaKeyStatus: () => ipcRenderer.invoke('media:keyStatus'),
   probeServer: (serverUrl) => ipcRenderer.invoke('net:probe', serverUrl),
+  serverVersion: (serverUrl) => ipcRenderer.invoke('net:serverVersion', serverUrl),
   resolveServer: (serverUrl) => ipcRenderer.invoke('net:resolve', serverUrl),
   openLocalNetworkSettings: () => ipcRenderer.invoke('os:openLocalNetworkSettings'),
 

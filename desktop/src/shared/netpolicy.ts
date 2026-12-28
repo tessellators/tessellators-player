@@ -63,3 +63,16 @@ export function announcedUrl(baseUrl: string | undefined, from: string, port: nu
 export function needsConfirmation(url: string, knownId: string | null, answeringId: unknown): boolean {
   return !!knownId && !/^https:/i.test(url.trim()) && answeringId !== knownId
 }
+
+/** What the page may load over the network: only the servers in the list, over http(s) or WebSocket. */
+export function requestAllowed(url: string, servers: string[]): boolean {
+  const origin = (s: string): string | null => {
+    try {
+      return new URL(s.trim().replace(/^ws/i, 'http')).origin
+    } catch {
+      return null
+    }
+  }
+  const to = origin(url)
+  return !!to && to !== 'null' && servers.some((s) => origin(s) === to)
+}

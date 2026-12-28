@@ -7,6 +7,7 @@ import { THEMES } from '../shared/ipc'
 import type { AppConfig, AppSettings, MediaAction, MediaKeyStatus, NowPlayingInfo, WindowState } from '../shared/ipc'
 import { checkServerUrl } from '../shared/netpolicy'
 import { discoverServers } from './discovery'
+import { APP_ORIGIN, moveStorage, registerAppScheme, serverVersion, setResolvedServer, setUpPage } from './page'
 import { checkNow, initUpdates, resetUpdates, schedule as scheduleUpdates, updateStatus } from './update'
 import { clearAll, clearToken, encryptionAvailable, hasToken, loadSettings, readToken, saveSettings, writeToken } from './store'
 
@@ -83,12 +84,14 @@ async function resolveServer(serverUrl: string): Promise<string> {
   return serverUrl
 }
 
-/** IPC only from the app's own page (file:// build, or the dev server in development). */
+// the dev server URL is a development hook only: a packaged app always loads its own files
+const DEV_SERVER = !app.isPackaged ? process.env['ELECTRON_RENDERER_URL'] : undefined
+registerAppScheme()
+
+/** IPC only from the app's own page (or the dev server in development). */
 function trusted(e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean {
   const url = e.senderFrame?.url ?? ''
-  if (url.startsWith('file://')) return true
-  const dev = !app.isPackaged ? process.env['ELECTRON_RENDERER_URL'] : undefined
-  return !!dev && url.startsWith(dev)
+  return url.startsWith(APP_ORIGIN + '/') || (!!DEV_SERVER && url.startsWith(DEV_SERVER))
 }
 
 function config(): AppConfig {
@@ -190,12 +193,7 @@ function createWindow(): void {
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.on('will-attach-webview', (e) => e.preventDefault())
 
-  // the dev server URL is a development hook only: a packaged app always loads its own files
-  if (!app.isPackaged && process.env['ELECTRON_RENDERER_URL']) {
-    void win.loadURL(process.env['ELECTRON_RENDERER_URL'])
-  } else {
-    void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  }
+  void win.loadURL(DEV_SERVER ?? `${APP_ORIGIN}/index.html`)
   updateThumbar()
 }
 
@@ -364,9 +362,13 @@ function registerIpc(): void {
   handle('net:probe', (_e, serverUrl: unknown) =>
     typeof serverUrl === 'string' && /^https?:\/\//.test(serverUrl) && !checkServerUrl(serverUrl) ? probe(serverUrl) : 'EINVAL'
   )
-  handle('net:resolve', (_e, serverUrl: unknown) => {
+  handle('net:serverVersion', (_e, serverUrl: unknown) => (typeof serverUrl === 'string' ? serverVersion(serverUrl) : null))
+  handle('net:resolve', async (_e, serverUrl: unknown) => {
     if (typeof serverUrl !== 'string' || checkServerUrl(serverUrl)) throw new Error('bad arguments')
-    return resolveServer(serverUrl)
+    const url = await resolveServer(serverUrl)
+    // the page may only be let through to the server that is set up
+    if (serverUrl === loadSettings().serverUrl) setResolvedServer(url)
+    return url
   })
   handle('os:openLocalNetworkSettings', () =>
     shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork')
@@ -377,6 +379,8 @@ function registerIpc(): void {
   })
   handle('config:deleteAll', async () => {
     clearAll()
+    setResolvedServer('')
+    saveSettings({ storageMoved: true }) // nothing left to move
     // recent searches and the last screen (local storage) and cached covers
     await session.defaultSession.clearStorageData()
     await session.defaultSession.clearCache()
@@ -492,7 +496,7 @@ if (!app.requestSingleInstanceLock()) {
   // keep in step with appId in electron-builder.yml
   app.setAppUserModelId('io.github.tessellators.player.desktop')
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     // Windows: no menu bar (frameless window). macOS needs an app menu, or Cmd+Q and copy/paste stop working.
     Menu.setApplicationMenu(
       process.platform === 'darwin'
@@ -503,7 +507,10 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false))
     session.defaultSession.setPermissionCheckHandler(() => false)
     registerIpc()
+    setUpPage(DEV_SERVER)
+    const helper = DEV_SERVER ? null : await moveStorage()
     createWindow()
+    helper?.destroy()
     createTray()
     initUpdates((st) => win?.webContents.send('update:status', st))
     const s = loadSettings()

@@ -25,6 +25,8 @@ electronFuses:
   enableNodeCliInspectArguments: false
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
+  # the page comes from app://player (src/main/page.ts), so file:// needs no extra rights
+  grantFileProtocolExtraPrivileges: false
 # Chromium UI strings (menus, dialogs) only in English and German; the app itself is English.
 electronLanguages: [en-US, de]
 win:
