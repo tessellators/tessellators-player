@@ -4,7 +4,7 @@ import { ABOUT_LINKS, AI_NOTICE, OPEN_SOURCE } from '../../../shared/about'
 import type { AppSettings, MediaKeyStatus, Theme } from '../../../shared/ipc'
 import { Confirm, Segmented } from '../components/common'
 import { PRIVACY_URL, updateLine, useOfferedUpdate, useUpdateStatus } from '../components/update'
-import { connect, disconnect, useStore } from '../store'
+import { connect, disconnect, forgetPlaces, useStore } from '../store'
 import { SetupView } from './SetupView'
 
 const THEME_OPTIONS: Array<[Theme, string]> = [
@@ -57,6 +57,7 @@ export function SettingsView() {
 
   const forget = async () => {
     disconnect()
+    forgetPlaces()
     const next = await window.desk.clearToken()
     useStore.setState({ config: next, status: 'idle' })
   }
@@ -80,7 +81,7 @@ export function SettingsView() {
           <ul>
             <li>your Music Assistant token</li>
             <li>the server address</li>
-            <li>recent searches</li>
+            <li>recent searches and the last screen</li>
             <li>all settings and cached covers</li>
           </ul>
           <p>Your Music Assistant server and your music stay as they are. The app starts again with the setup.</p>

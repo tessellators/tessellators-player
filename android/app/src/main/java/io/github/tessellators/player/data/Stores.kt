@@ -85,6 +85,7 @@ class SettingsStore(private val context: Context) {
     private val playerKey = stringPreferencesKey("selected_player")
     private val themeKey = stringPreferencesKey("theme")
     private val recentKey = stringPreferencesKey("recent_searches")
+    private val placeKey = stringPreferencesKey("last_place")
 
     suspend fun serverUrl(): String = context.prefs.data.first()[serverKey] ?: DEFAULT_SERVER
     suspend fun setServerUrl(url: String) = context.prefs.edit { it[serverKey] = url }
@@ -98,6 +99,9 @@ class SettingsStore(private val context: Context) {
     suspend fun setRecentSearches(list: List<String>) = context.prefs.edit {
         if (list.isEmpty()) it.remove(recentKey) else it[recentKey] = list.joinToString("\n")
     }
+    /** The last screen and how lists are shown, only on this phone. */
+    suspend fun lastPlace(): String? = context.prefs.data.first()[placeKey]
+    suspend fun setLastPlace(json: String) = context.prefs.edit { it[placeKey] = json }
 
     companion object {
         /** No default: the server is found on the network or typed in by the user. */

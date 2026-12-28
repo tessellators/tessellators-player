@@ -369,7 +369,7 @@ function registerIpc(): void {
   })
   handle('config:deleteAll', async () => {
     clearAll()
-    // recent searches (local storage) and cached covers
+    // recent searches and the last screen (local storage) and cached covers
     await session.defaultSession.clearStorageData()
     await session.defaultSession.clearCache()
     fullBounds = null

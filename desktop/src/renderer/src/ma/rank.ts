@@ -43,6 +43,12 @@ export function score(item: MediaItem, query: string): number {
   return s
 }
 
+/** Items whose name contains every typed word, in the order they came. */
+export function filterByName<T extends MediaItem>(list: T[], query: string): T[] {
+  const qw = words(query)
+  return qw.length ? list.filter((it) => qw.every((w) => fold(it.name ?? '').includes(w))) : list
+}
+
 /** Best first; equal scores keep MA's order. */
 export function rank<T extends MediaItem>(list: T[] | undefined, query: string): T[] {
   if (!list?.length) return []

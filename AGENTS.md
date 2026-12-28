@@ -19,7 +19,7 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 | `desktop/src/main/` | Electron main process: window, tray, IPC (`index.ts`), settings and token (`store.ts`), update check (`update.ts`), server discovery (`discovery.ts`) |
 | `desktop/src/preload/` | The only bridge between the interface and main |
 | `desktop/src/shared/` | IPC types (`ipc.ts`) and the address rule (`netpolicy.ts`) |
-| `desktop/src/renderer/src/` | Interface: `store.ts` (state and commands), `ma/` (WebSocket client, types, search ranking), `views/`, `components/`, `styles.css` |
+| `desktop/src/renderer/src/` | Interface: `store.ts` (state and commands), `nav.ts` (places and Back), `ma/` (WebSocket client, types, search ranking), `views/`, `components/`, `styles.css` |
 | `desktop/mock/` | Demo server for development, tests and screenshots |
 | `desktop/scripts/` | Interface test, screenshots, icons, size budgets |
 | `android/app/src/main/java/io/github/tessellators/player/` | `ma/` (client, repository, address rule), `data/` (token, settings, updates, discovery), `playback/` (media session), `ui/` (screens) |
@@ -32,7 +32,7 @@ Details are in `docs/ARCHITECTURE.md`, the reasons for unusual choices in `DECIS
 
 All checks at once: `scripts\check.ps1` (`-Only desktop` or `-Only android` for one half). No check runs on GitHub.
 
-Desktop (`desktop/`): `npm ci`, `npm run dev`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (39 Playwright steps, run once per fresh mock start), `npm run dist:win`.
+Desktop (`desktop/`): `npm ci`, `npm run dev`, `npm run typecheck`, `npm run test:unit`, `npm run build`, `npm run size -- renderer`, `npm run mock` + `npm run test:ui` (52 Playwright steps, run once per fresh mock start), `npm run dist:win`.
 
 Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat :app:assembleDebug :app:assembleRelease`. Emulator tests: start the mock, use `http://10.0.2.2:8099` in the app. mDNS discovery in the emulator can see real servers on the host's network: never capture the setup screen there for screenshots.
 

@@ -7,6 +7,7 @@ Player has no accounts, no telemetry, no analytics and no server of its own. Thi
 - **The Music Assistant token**, only encrypted. Desktop: with the keystore of the operating system (DPAPI on Windows, Keychain on macOS). Android: AES-256-GCM with a key in the Android Keystore. It is never written to a log.
 - **Settings:** the server address, the selected player and the theme, on desktop also window, tray, media key and start options.
 - **Up to eight recent searches.** *Clear all* under the search field removes them.
+- **The last screen:** which screen, library section and pages (an album, playlist, artist or show) were open, and how lists are filtered and sorted, so the app opens where you left off. What you type into a search is not part of it.
 - **The update check:** your choice, the time of the last check, what it found and a version you skipped.
 - **Cover art** may be kept in the app's cache.
 
@@ -38,8 +39,8 @@ macOS asks once whether the app may use the local network. The desktop app denie
 
 ## Delete your data
 
-- **Everything:** *Delete all app data* in Settings removes the token, the server address, recent searches, all settings and cached covers from the device. The app asks first.
-- **Token:** *Forget token* in Settings deletes it from the device. To make it useless everywhere, also revoke it in your Music Assistant profile.
+- **Everything:** *Delete all app data* in Settings removes the token, the server address, recent searches, the last screen, all settings and cached covers from the device. The app asks first.
+- **Token:** *Forget token* in Settings deletes it from the device and closes the open pages. To make it useless everywhere, also revoke it in your Music Assistant profile.
 - **Android:** uninstall the app or choose *Clear storage* in the system settings.
 - **Windows:** tick *Also delete my settings* when you uninstall.
 - **macOS:** delete the app and the folder `~/Library/Application Support/Tessellators Player for Music Assistant` (the name of the app up to 0.6.0).

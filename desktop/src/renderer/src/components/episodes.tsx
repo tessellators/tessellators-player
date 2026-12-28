@@ -1,14 +1,13 @@
 import { Check, ListEnd, ListPlus, MoreHorizontal, Play } from 'lucide-react'
 import { playMedia } from '../store'
 import { fmtTime, pickImage } from '../ma/media'
+import { episodeTime } from '../ma/episodes'
 import type { PodcastEpisode } from '../ma/types'
 import { Art, Eq, type MenuItem } from './common'
 
-export function episodeDate(e: PodcastEpisode): Date | null {
-  const raw = (e.metadata as { release_date?: string | null } | null | undefined)?.release_date ?? null
-  if (!raw) return null
-  const d = new Date(raw)
-  return Number.isNaN(d.getTime()) ? null : d
+function episodeDate(e: PodcastEpisode): Date | null {
+  const t = episodeTime(e)
+  return t === null ? null : new Date(t)
 }
 
 const DATE_FMT = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })

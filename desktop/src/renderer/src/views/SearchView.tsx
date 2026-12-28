@@ -82,7 +82,7 @@ export function SearchView({ active }: { active: boolean }) {
   }, [query, kind, source, status])
 
   if (details.length) {
-    return <DetailPage where="search" detail={details[details.length - 1]} />
+    return <DetailPage detail={details[details.length - 1]} />
   }
 
   const tracks = res?.tracks ?? []
