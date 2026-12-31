@@ -516,7 +516,7 @@ await step('from Now playing, back returns there', async () => {
   await page.click('.back-btn')
   await page.waitForSelector('.view:not(.hidden) .now-title', { timeout: 2000 })
 })
-await step('podcasts jump 15 s back and forward, music does not', async () => {
+await step('podcasts jump 15 s back and forward', async () => {
   const at = async () => { const [m, s] = (await page.textContent('.now .seek .time')).split(':').map(Number); return m * 60 + s }
   const jump = async (title, by) => {
     const from = await at()
