@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.0-beta] - 2026-12-31
+
 ### Added
 - Android: Settings is one tap away on every screen, always in the top right corner, also on album, artist and podcast pages. A dot there says that an update is available.
 - Android: the mini player has a Next button, and shows the position around the play button.
