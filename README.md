@@ -62,6 +62,7 @@ The two work side by side against the same server, so you can use both.
 
 **Listening**
 - Now playing with a cover-coloured design, seek, shuffle and repeat.
+- Podcasts: jump 15 seconds back and forward, in every player and in the system's controls (not in Control Center on macOS).
 - A format line with codec, bit depth and sample rate; hi-res is shown in gold.
 - Choose the player and set its volume, or see that it is fixed for bit-perfect playback.
 - Move what is playing to another player in one click, at the same track and position, or group more players to play along in sync.

@@ -65,6 +65,7 @@ import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
 import io.github.tessellators.player.ma.NowPlaying
 import io.github.tessellators.player.ma.Player
+import io.github.tessellators.player.ma.SKIP_SECONDS
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.ui.components.Backdrop
@@ -114,7 +115,8 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
             } else {
                 Spacer(Modifier.weight(0.4f))
                 val scale by animateFloatAsState(if (np.playing) 1f else 0.92f, tween(350), label = "cover")
-                Artwork(np.imageUrl, Modifier.fillMaxWidth().aspectRatio(1f).scale(scale), RoundedCornerShape(28.dp))
+                // a podcast has one more row of buttons below, so its cover leaves room for it
+                Artwork(np.imageUrl, Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(if (np.isEpisode) 0.86f else 1f).aspectRatio(1f).scale(scale), RoundedCornerShape(28.dp))
                 Spacer(Modifier.weight(0.5f))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -152,13 +154,24 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
                     valueRange = 0f..np.durationSec.toFloat().coerceAtLeast(1f),
                     enabled = np.canSeek,
                 )
-                Row(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(fmtTime((preview ?: np.elapsedSec.toFloat()).toDouble()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
                     Spacer(Modifier.weight(1f))
+                    // podcasts: between the times, so the transport below stays the same for everything that plays
+                    if (np.isEpisode) {
+                        IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.seekBy(-SKIP_SECONDS) }, enabled = np.canSkip) {
+                            AppIcon(R.drawable.ic_back_15, stringResource(R.string.action_back_15), Modifier.size(32.dp))
+                        }
+                        Spacer(Modifier.width(24.dp))
+                        IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.seekBy(SKIP_SECONDS) }, enabled = np.canSkip) {
+                            AppIcon(R.drawable.ic_forward_15, stringResource(R.string.action_forward_15), Modifier.size(32.dp))
+                        }
+                        Spacer(Modifier.weight(1f))
+                    }
                     Text(if (np.durationSec > 0) fmtTime(np.durationSec) else "--:--", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(if (np.isEpisode) 0.dp else 12.dp))
                 val enabled = np.player.available
                 val queue = np.queue
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

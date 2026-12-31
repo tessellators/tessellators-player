@@ -107,7 +107,17 @@ data class NowPlaying(
     val hiRes: Boolean,
     val isEpisode: Boolean,
     val canSeek: Boolean,
-)
+) {
+    /** A podcast episode that can jump back and forward 15 s. */
+    val canSkip: Boolean get() = isEpisode && canSeek && player?.available == true
+}
+
+/** How far the podcast buttons jump, in the app and in Android's media controls. */
+const val SKIP_SECONDS = 15
+
+/** Where a jump lands: at the start at the earliest, a second before the end at the latest. */
+internal fun jumpTarget(elapsed: Double, by: Int, duration: Double): Double =
+    (elapsed + by).coerceIn(0.0, maxOf(0.0, duration - 1))
 
 class MaRepository(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -651,6 +661,12 @@ class MaRepository(private val context: Context) {
             _state.update { it.copy(queues = it.queues + (q.queueId to q.copy(elapsedTime = pos.toDouble(), elapsedTimeLastUpdated = now))) }
             exec("player_queues/seek", buildJsonObject { put("queue_id", q.queueId); put("position", pos) })
         } else pid()?.let { exec("players/cmd/seek", buildJsonObject { put("player_id", it); put("position", pos) }) }
+    }
+
+    /** Jump forward or back within what plays; never past its end. */
+    fun seekBy(seconds: Int) {
+        val np = nowPlaying()
+        if (np.canSeek) seek(jumpTarget(np.elapsedSec, seconds, np.durationSec))
     }
 
     fun setVolume(level: Int) {

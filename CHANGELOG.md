@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Podcasts: buttons to jump 15 seconds back and forward, in Now playing, the player bar and the mini player. On Windows also on the taskbar thumbnail, on Android also in the notification, on the lock screen and in Quick Settings, and in the desktop app's tray or menu bar menu.
+
 ## [0.9.0-beta] - 2026-12-28
 
 ### Security

@@ -17,6 +17,7 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **Another server at a plain http address must be confirmed before it gets the token.** This stops a device that happens to take over the address, not someone who can read or change the traffic; only https or a VPN does (`client.ts`, `MaClient.kt`).
 - **A found server is only offered at a private address.** Any device on the network can announce a server with any `base_url` (`netpolicy.ts`, `NetworkPolicy.kt`).
 - **The media session shows three items.** Previous, current and next are always there, so the system always offers both skip buttons (`MaRemotePlayer.kt`).
+- **macOS Control Center has no 15-second buttons.** Chromium switches the system's skip commands off, so the app cannot offer them there; the menu bar menu has them (`main/index.ts`, `macNowPlaying.ts`).
 - **Only trusted controllers reach the media session.** Other installed apps can neither see what plays nor control it (`PlaybackService.kt`).
 - **Checks and releases run on the maintainer's PC, not on GitHub, except the macOS disk images, which need a Mac.** That workflow starts by hand only (`scripts/`, `macos.yml`; `DEV-25`, `DEV-30`).
 - **Dependencies are scanned and updated by hand** before each release, at least once a month (`docs/BUILDING.md`; `DEV-15`, `SEC-22`).

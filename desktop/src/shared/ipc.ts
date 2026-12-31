@@ -65,13 +65,15 @@ export interface WindowState {
   focused: boolean
 }
 
-export type MediaAction = 'play_pause' | 'next' | 'previous' | 'show_mini' | 'show_full'
+export type MediaAction = 'play_pause' | 'next' | 'previous' | 'back_15' | 'forward_15' | 'show_mini' | 'show_full'
 
 export interface NowPlayingInfo {
   title: string | null
   artist: string | null
   playing: boolean
   hasPlayer: boolean
+  /** a podcast episode that can jump back and forward 15 s */
+  canSkip: boolean
 }
 
 export interface MediaKeyStatus {

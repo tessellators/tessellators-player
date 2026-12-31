@@ -68,6 +68,7 @@ import io.github.tessellators.player.data.Updates
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.NowPlaying
+import io.github.tessellators.player.ma.SKIP_SECONDS
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.ui.theme.AppTheme
@@ -200,15 +201,21 @@ private fun MiniPlayer(repo: MaRepository, np: NowPlaying, open: () -> Unit) {
         color = c.surfaceContainerHigh,
     ) {
         Column {
-            Row(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = if (np.isEpisode) 4.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                 Artwork(np.imageUrl?.replace(Regex("size=\\d+"), "size=160"), Modifier.size(48.dp), RoundedCornerShape(16.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(np.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(np.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (np.isEpisode) IconButton(onClick = { repo.seekBy(-SKIP_SECONDS) }, enabled = np.canSkip) {
+                    AppIcon(R.drawable.ic_back_15, stringResource(R.string.action_back_15), Modifier.size(28.dp))
+                }
                 IconButton(onClick = { repo.playPause() }, modifier = Modifier.size(56.dp)) {
                     AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) stringResource(R.string.action_pause) else stringResource(R.string.action_play), Modifier.size(28.dp))
+                }
+                if (np.isEpisode) IconButton(onClick = { repo.seekBy(SKIP_SECONDS) }, enabled = np.canSkip) {
+                    AppIcon(R.drawable.ic_forward_15, stringResource(R.string.action_forward_15), Modifier.size(28.dp))
                 }
             }
             val frac = if (np.durationSec > 0) (np.elapsedSec / np.durationSec).toFloat().coerceIn(0f, 1f) else 0f

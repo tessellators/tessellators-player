@@ -20,7 +20,7 @@ let tray: Tray | null = null
 let quitting = false
 let mini = false
 let fullBounds: Electron.Rectangle | null = null
-let nowPlaying: NowPlayingInfo = { title: null, artist: null, playing: false, hasPlayer: false }
+let nowPlaying: NowPlayingInfo = { title: null, artist: null, playing: false, hasPlayer: false, canSkip: false }
 let mediaKeys: MediaKeyStatus = { enabled: false, registered: [], failed: [] }
 
 const resourcesDir = (): string =>
@@ -247,14 +247,17 @@ function miniPosition(from: Electron.Rectangle): { x: number; y: number } {
 function updateThumbar(): void {
   if (!win || process.platform !== 'win32') return
   const enabled = nowPlaying.hasPlayer
+  const skip = enabled && nowPlaying.canSkip
   win.setThumbarButtons([
     { tooltip: 'Previous', icon: icon('thumb-prev.png'), flags: enabled ? [] : ['disabled'], click: () => sendAction('previous') },
+    ...(skip ? [{ tooltip: 'Back 15 seconds', icon: icon('thumb-back-15.png'), click: () => sendAction('back_15') }] : []),
     {
       tooltip: nowPlaying.playing ? 'Pause' : 'Play',
       icon: icon(nowPlaying.playing ? 'thumb-pause.png' : 'thumb-play.png'),
       flags: enabled ? [] : ['disabled'],
       click: () => sendAction('play_pause')
     },
+    ...(skip ? [{ tooltip: 'Forward 15 seconds', icon: icon('thumb-forward-15.png'), click: () => sendAction('forward_15') }] : []),
     { tooltip: 'Next', icon: icon('thumb-next.png'), flags: enabled ? [] : ['disabled'], click: () => sendAction('next') }
   ])
 }
@@ -270,6 +273,12 @@ function rebuildTrayMenu(): void {
       { label: label.length > 60 ? label.slice(0, 59) + '…' : label, enabled: false },
       { type: 'separator' },
       { label: nowPlaying.playing ? 'Pause' : 'Play', enabled: nowPlaying.hasPlayer, click: () => sendAction('play_pause') },
+      ...(nowPlaying.hasPlayer && nowPlaying.canSkip
+        ? [
+            { label: 'Back 15 seconds', click: () => sendAction('back_15') },
+            { label: 'Forward 15 seconds', click: () => sendAction('forward_15') }
+          ]
+        : []),
       { label: 'Next', enabled: nowPlaying.hasPlayer, click: () => sendAction('next') },
       { label: 'Previous', enabled: nowPlaying.hasPlayer, click: () => sendAction('previous') },
       { type: 'separator' },
@@ -391,7 +400,7 @@ function registerIpc(): void {
     applyTheme(s.theme)
     applyPin()
     resetUpdates()
-    nowPlaying = { title: null, artist: null, playing: false, hasPlayer: false }
+    nowPlaying = { title: null, artist: null, playing: false, hasPlayer: false, canSkip: false }
     rebuildTrayMenu()
     updateThumbar()
     // start again at the setup screen, with nothing left in the page's memory
@@ -454,7 +463,8 @@ function registerIpc(): void {
       title: typeof i.title === 'string' ? i.title : null,
       artist: typeof i.artist === 'string' ? i.artist : null,
       playing: !!i.playing,
-      hasPlayer: !!i.hasPlayer
+      hasPlayer: !!i.hasPlayer,
+      canSkip: !!i.canSkip
     }
     const changed = JSON.stringify(next) !== JSON.stringify(nowPlaying)
     nowPlaying = next

@@ -7,7 +7,7 @@ import { UpdateNotices, useOfferedUpdate } from './components/update'
 import { BrandMark } from './components/BrandMark'
 import { accentFor } from './contrast'
 import { useMacNowPlaying } from './macNowPlaying'
-import { PlayerPicker, SeekBar, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
+import { PlayerPicker, SKIP_SECONDS, SeekBar, SkipButton, Transport, VolumeControl, useNowPlaying, type NowPlaying } from './components/player'
 import { NowPlayingView } from './views/NowPlayingView'
 import { SearchView } from './views/SearchView'
 import { LibraryView } from './views/LibraryView'
@@ -82,6 +82,8 @@ export function App() {
       if (a === 'play_pause') playback.playPause()
       else if (a === 'next') playback.next()
       else if (a === 'previous') playback.previous()
+      else if (a === 'back_15') playback.seekBy(-SKIP_SECONDS)
+      else if (a === 'forward_15') playback.seekBy(SKIP_SECONDS)
     })
     // after sleep or a network blip, reconnect at once instead of waiting for the backoff
     const wake = () => ma()?.reconnectNow()
@@ -111,9 +113,9 @@ export function App() {
 
   // tray, taskbar buttons and window title follow the player
   useEffect(() => {
-    window.desk.reportNowPlaying({ title: np.title, artist: np.artist, playing: np.playing, hasPlayer: !!np.player?.available })
+    window.desk.reportNowPlaying({ title: np.title, artist: np.artist, playing: np.playing, hasPlayer: !!np.player?.available, canSkip: np.isEpisode && np.canSeek })
     document.title = np.title ? `${np.title}${np.artist ? ' · ' + np.artist : ''} · Player` : 'Player'
-  }, [np.title, np.artist, np.playing, np.player?.available])
+  }, [np.title, np.artist, np.playing, np.player?.available, np.isEpisode, np.canSeek])
 
   // keyboard shortcuts
   useEffect(() => {
@@ -416,7 +418,8 @@ function PlayerBar({ np }: { np: NowPlaying }) {
 /**
  * Mini player, 400 x 96. Every element earns its place:
  * cover (what is playing at a glance), title and artist, the stream format
- * (gold when hi-res), previous / play / next, and a thin seekable progress line.
+ * (gold when hi-res), previous / play / next, 15 s back and forward for a podcast,
+ * and a thin seekable progress line.
  * Window buttons only appear on hover.
  */
 function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
@@ -431,7 +434,7 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
   return (
     <div className="app" style={{ display: 'block' }}>
       <Backdrop url={np.imageUrl} />
-      <div className="mini">
+      <div className={`mini${np.isEpisode ? ' podcast' : ''}`}>
         <Art url={np.imageUrl ? np.imageUrl.replace(/size=\d+/, 'size=160') : null} />
         <div className="mini-text">
           <div className="mini-title" title={np.title ?? ''}>
@@ -452,9 +455,11 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
           <button className="t-btn" onClick={playback.previous} disabled={disabled} title="Previous">
             <SkipBack size={16} fill="currentColor" />
           </button>
+          <SkipButton np={np} dir="back" size={20} />
           <button className="t-play" onClick={playback.playPause} disabled={disabled} title="Play/Pause">
             {np.playing ? <Pause size={16} fill="currentColor" strokeWidth={0} /> : <Play size={16} fill="currentColor" strokeWidth={0} style={{ marginLeft: 2 }} />}
           </button>
+          <SkipButton np={np} dir="forward" size={20} />
           <button className="t-btn" onClick={playback.next} disabled={disabled} title="Next">
             <SkipForward size={16} fill="currentColor" />
           </button>

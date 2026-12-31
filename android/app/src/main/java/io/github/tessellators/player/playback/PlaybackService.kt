@@ -3,10 +3,13 @@ package io.github.tessellators.player.playback
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Looper
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import io.github.tessellators.player.PlayerApp
+import io.github.tessellators.player.R
 import io.github.tessellators.player.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,11 @@ class PlaybackService : MediaSessionService() {
         )
         session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(TrustedOnly()).build()
         scope.launch { repo.state.collectLatest { player.update(it) } }
+        scope.launch {
+            repo.state.map { repo.nowPlaying(it).canSkip }.distinctUntilChanged().collectLatest { podcast ->
+                session?.setMediaButtonPreferences(if (podcast) podcastButtons() else emptyList())
+            }
+        }
         // keep the extrapolated position honest while something plays; paused, there is nothing to refresh
         scope.launch {
             repo.state.map { repo.nowPlaying(it).playing }.distinctUntilChanged().collectLatest { playing ->
@@ -47,6 +55,17 @@ class PlaybackService : MediaSessionService() {
             }
         }
     }
+
+    /** For a podcast, 15 s back and forward sit next to play; previous and next move to the outer places. Music keeps Android's own buttons. */
+    private fun podcastButtons() = listOf(
+        button(CommandButton.ICON_SKIP_BACK_15, Player.COMMAND_SEEK_BACK, R.string.action_back_15).setSlots(CommandButton.SLOT_BACK).build(),
+        button(CommandButton.ICON_SKIP_FORWARD_15, Player.COMMAND_SEEK_FORWARD, R.string.action_forward_15).setSlots(CommandButton.SLOT_FORWARD).build(),
+        button(CommandButton.ICON_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS, R.string.action_previous).setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW).build(),
+        button(CommandButton.ICON_NEXT, Player.COMMAND_SEEK_TO_NEXT, R.string.action_next).setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW).build(),
+    )
+
+    private fun button(icon: Int, command: Int, name: Int): CommandButton.Builder =
+        CommandButton.Builder(icon).setPlayerCommand(command).setDisplayName(getString(name))
 
     /**
      * Only this app (its notification and screens), the system (lock screen, Quick Settings, Bluetooth) and apps
