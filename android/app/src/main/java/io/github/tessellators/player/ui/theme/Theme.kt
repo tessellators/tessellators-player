@@ -32,7 +32,8 @@ private fun inter(weight: Int) = Font(
 val Inter = FontFamily(inter(400), inter(500), inter(600), inter(700))
 
 private val base = Typography()
-private fun TextStyle.inter() = copy(fontFamily = Inter)
+/** The scale's letter spacing is made for Roboto; Inter is already spaced for text sizes. */
+private fun TextStyle.inter() = copy(fontFamily = Inter, letterSpacing = 0.sp)
 
 /** The three smallest styles are raised to 14 sp, so no text in the app is smaller. */
 private fun TextStyle.atLeast14() = inter().copy(fontSize = 14.sp, lineHeight = 20.sp)
@@ -46,7 +47,7 @@ val AppTypography = Typography(
     headlineMedium = base.headlineMedium.inter().copy(fontWeight = FontWeight.SemiBold),
     headlineSmall = base.headlineSmall.inter().copy(fontWeight = FontWeight.SemiBold),
     titleLarge = base.titleLarge.inter().copy(fontWeight = FontWeight.SemiBold),
-    titleMedium = base.titleMedium.inter(),
+    titleMedium = base.titleMedium.inter().copy(fontWeight = FontWeight.SemiBold),
     titleSmall = base.titleSmall.inter(),
     bodyLarge = base.bodyLarge.inter(),
     bodyMedium = base.bodyMedium.inter(),

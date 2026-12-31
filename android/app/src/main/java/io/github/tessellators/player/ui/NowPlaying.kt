@@ -1,9 +1,14 @@
 package io.github.tessellators.player.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,14 +27,17 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -37,6 +45,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -50,14 +60,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tessellators.player.R
@@ -80,144 +95,185 @@ import io.github.tessellators.player.ui.theme.HiResGold
 /**
  * The player, top to bottom: where the music comes from (tap to open it), the cover, what plays
  * and in which format, the position, the transport, and at the bottom, within thumb reach, the
- * player it plays on and the queue. Volume belongs to the player, so it lives in the player
- * sheet (and on the phone's volume buttons), not here.
+ * player it plays on and the queue. The cover takes the room that is left, so everything fits on
+ * every phone; on its side the phone shows it next to the controls. Volume belongs to the player,
+ * so it lives in the player sheet (and on the phone's volume buttons), not here.
  */
 @Composable
 fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
     val c = MaterialTheme.colorScheme
-    val haptic = LocalHapticFeedback.current
-    val st by repo.state.collectAsStateWithLifecycle()
+    val window = LocalWindowInfo.current.containerSize
     Box(Modifier.fillMaxSize()) {
         Backdrop(np.imageUrl)
-        Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
-            // context: the album, playlist or show this comes from
-            val context = np.album
-            Column(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(16.dp))
-                    .clickable(enabled = context?.uri?.isNotBlank() == true) {
-                        context?.let { app.open(DetailRef(if (np.isEpisode) "podcast" else "album", it), Tab.Library) }
+        if (np.player != null && window.width > window.height) {
+            Row(Modifier.fillMaxSize().statusBarsPadding().padding(start = 24.dp, end = 56.dp), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(0.8f)) {
+                    Cover(np, Modifier.weight(1f).fillMaxWidth())
+                    PlayerAndQueue(np, app)
+                }
+                Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState())) { Controls(repo, np, app, low = true) }
+            }
+            ScreenBar(app) { Spacer(Modifier.weight(1f)) }
+            return@Box
+        }
+        Column(Modifier.fillMaxSize()) {
+            ScreenBar(app) {
+                Spacer(Modifier.width(48.dp)) // as wide as the settings button, so the text is centred
+                // context: the album, playlist or show this comes from
+                val context = np.album
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                        .clickable(enabled = context?.uri?.isNotBlank() == true) {
+                            context?.let { app.open(DetailRef(if (np.isEpisode) "podcast" else "album", it), Tab.Library) }
+                        }
+                        .padding(vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (context != null) {
+                        Text(if (np.isEpisode) stringResource(R.string.now_from_podcast) else stringResource(R.string.now_from_album), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                        Text(context.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
-                    .padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                if (context != null) {
-                    Text(if (np.isEpisode) stringResource(R.string.now_from_podcast) else stringResource(R.string.now_from_album), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                    Text(context.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }
             }
-
             if (np.player == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     EmptyState(stringResource(R.string.now_no_player), stringResource(R.string.now_no_player_text))
                 }
-            } else {
-                Spacer(Modifier.weight(0.4f))
-                val scale by animateFloatAsState(if (np.playing) 1f else 0.92f, tween(350), label = "cover")
-                // a podcast has one more row of buttons below, so its cover leaves room for it
-                Artwork(np.imageUrl, Modifier.align(Alignment.CenterHorizontally).fillMaxWidth(if (np.isEpisode) 0.86f else 1f).aspectRatio(1f).scale(scale), RoundedCornerShape(28.dp))
-                Spacer(Modifier.weight(0.5f))
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(np.title ?: stringResource(R.string.now_nothing), style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    // like the current track; podcast episodes are starred in Pocket Casts instead
-                    val track = np.track
-                    if (track != null && track.uri.isNotBlank() && !np.isEpisode) {
-                        val liked = st.isFav(track)
-                        IconToggleButton(checked = liked, onCheckedChange = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.toggleFavorite(track) }) {
-                            AppIcon(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (liked) stringResource(R.string.action_unlike) else stringResource(R.string.action_like))
-                        }
-                    }
-                }
-                val artistRef = if (np.isEpisode) null else np.track?.artists?.firstOrNull()?.takeIf { it.uri.isNotBlank() }
-                Text(
-                    np.subtitle.orEmpty(), style = MaterialTheme.typography.titleMedium, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 2.dp).clickable(enabled = artistRef != null) { artistRef?.let { app.open(DetailRef("artist", it), Tab.Library) } },
-                )
-                if (np.qualityParts.isNotEmpty()) {
-                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (np.hiRes) {
-                            AppIcon(R.drawable.ic_audio_lines, stringResource(R.string.now_hires), Modifier.size(18.dp), tint = HiResGold)
-                            Spacer(Modifier.width(6.dp))
-                        }
-                        Text(np.qualityParts.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = if (np.hiRes) HiResGold else c.onSurfaceVariant)
-                    }
-                }
-
-                Spacer(Modifier.height(16.dp))
-                var preview by remember { mutableStateOf<Float?>(null) }
-                Slider(
-                    value = preview ?: np.elapsedSec.toFloat().coerceIn(0f, np.durationSec.toFloat().coerceAtLeast(0f)),
-                    onValueChange = { preview = it },
-                    onValueChangeFinished = { preview?.let { repo.seek(it.toDouble()) }; preview = null },
-                    valueRange = 0f..np.durationSec.toFloat().coerceAtLeast(1f),
-                    enabled = np.canSeek,
-                )
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(fmtTime((preview ?: np.elapsedSec.toFloat()).toDouble()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
-                    Spacer(Modifier.weight(1f))
-                    // podcasts: between the times, so the transport below stays the same for everything that plays
-                    if (np.isEpisode) {
-                        IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.seekBy(-SKIP_SECONDS) }, enabled = np.canSkip) {
-                            AppIcon(R.drawable.ic_back_15, stringResource(R.string.action_back_15), Modifier.size(32.dp))
-                        }
-                        Spacer(Modifier.width(24.dp))
-                        IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.seekBy(SKIP_SECONDS) }, enabled = np.canSkip) {
-                            AppIcon(R.drawable.ic_forward_15, stringResource(R.string.action_forward_15), Modifier.size(32.dp))
-                        }
-                        Spacer(Modifier.weight(1f))
-                    }
-                    Text(if (np.durationSec > 0) fmtTime(np.durationSec) else "--:--", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
-                }
-
-                Spacer(Modifier.height(if (np.isEpisode) 0.dp else 12.dp))
-                val enabled = np.player.available
-                val queue = np.queue
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    IconToggleButton(checked = queue?.shuffleEnabled == true, onCheckedChange = { repo.toggleShuffle() }, enabled = enabled && queue != null) {
-                        AppIcon(R.drawable.ic_shuffle, stringResource(R.string.action_shuffle))
-                    }
-                    FilledTonalIconButton(
-                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.previous() },
-                        enabled = enabled, modifier = Modifier.size(width = 64.dp, height = 56.dp),
-                    ) { AppIcon(R.drawable.ic_skip_back_filled, stringResource(R.string.action_previous), Modifier.size(28.dp)) }
-                    // expressive: the play button is round while paused and squarer while playing
-                    FilledIconButton(
-                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.playPause() },
-                        enabled = enabled, shape = if (np.playing) RoundedCornerShape(24.dp) else CircleShape,
-                        modifier = Modifier.size(width = 104.dp, height = 80.dp),
-                    ) { AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) stringResource(R.string.action_pause) else stringResource(R.string.action_play), Modifier.size(36.dp)) }
-                    FilledTonalIconButton(
-                        onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.next() },
-                        enabled = enabled, modifier = Modifier.size(width = 64.dp, height = 56.dp),
-                    ) { AppIcon(R.drawable.ic_skip_forward_filled, stringResource(R.string.action_next), Modifier.size(28.dp)) }
-                    val repeat = queue?.repeatMode ?: "off"
-                    IconToggleButton(checked = repeat == "one" || repeat == "all", onCheckedChange = { repo.cycleRepeat() }, enabled = enabled && queue != null) {
-                        AppIcon(if (repeat == "one") R.drawable.ic_repeat_1 else R.drawable.ic_repeat, stringResource(when (repeat) { "one" -> R.string.repeat_one; "all" -> R.string.repeat_all; else -> R.string.repeat_off }))
-                    }
-                }
-                Spacer(Modifier.weight(0.3f))
+                PlayerAndQueue(np, app, Modifier.padding(horizontal = 24.dp))
+            } else Column(Modifier.weight(1f).padding(horizontal = 24.dp)) {
+                Cover(np, Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp, bottom = 20.dp))
+                Controls(repo, np, app)
+                PlayerAndQueue(np, app)
             }
+        }
+    }
+}
 
-            // the player and the queue: the two things one reaches for with the thumb
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    onClick = { app.playOn = true }, shape = RoundedCornerShape(50), color = c.surfaceContainerHigh,
-                    modifier = Modifier.weight(1f).height(56.dp),
-                ) {
-                    Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AppIcon(R.drawable.ic_speaker, null, tint = c.primary)
-                        Spacer(Modifier.width(12.dp))
-                        Text(np.player?.name ?: stringResource(R.string.now_choose_player), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        AppIcon(R.drawable.ic_chevron_down, null, tint = c.onSurfaceVariant)
-                    }
-                }
+/** The largest square that fits; a little smaller while paused. */
+@Composable
+private fun Cover(np: NowPlaying, modifier: Modifier) = Box(modifier, contentAlignment = Alignment.Center) {
+    val scale by animateFloatAsState(if (np.playing) 1f else 0.92f, tween(350), label = "cover")
+    Crossfade(np.imageUrl, animationSpec = tween(350), label = "art", modifier = Modifier.aspectRatio(1f).graphicsLayer { scaleX = scale; scaleY = scale }) {
+        Artwork(it, Modifier.fillMaxSize(), RoundedCornerShape(28.dp))
+    }
+}
+
+/** Everything between the cover and the player; [low] saves height for a phone on its side. */
+@Composable
+private fun Controls(repo: MaRepository, np: NowPlaying, app: AppState, low: Boolean = false) {
+    val high = if (low) 64.dp else 72.dp
+    val c = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
+    val st by repo.state.collectAsStateWithLifecycle()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            // one line, so the cover keeps its size from track to track; a long title runs through once
+            Text(np.title ?: stringResource(R.string.now_nothing), style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2000))
+            val artistRef = if (np.isEpisode) null else np.track?.artists?.firstOrNull()?.takeIf { it.uri.isNotBlank() }
+            Text(
+                np.subtitle.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = artistRef != null) { artistRef?.let { app.open(DetailRef("artist", it), Tab.Library) } }.padding(vertical = 2.dp),
+            )
+        }
+        // like the current track; podcast episodes are starred in Pocket Casts instead
+        val track = np.track
+        if (track != null && track.uri.isNotBlank() && !np.isEpisode) {
+            val liked = st.isFav(track)
+            IconToggleButton(checked = liked, onCheckedChange = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.toggleFavorite(track) }) {
+                AppIcon(if (liked) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (liked) stringResource(R.string.action_unlike) else stringResource(R.string.action_like))
+            }
+        }
+    }
+    Row(Modifier.padding(top = 6.dp).heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (np.hiRes) {
+            AppIcon(R.drawable.ic_audio_lines, stringResource(R.string.now_hires), Modifier.size(18.dp), tint = HiResGold)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(np.qualityParts.joinToString(" · "), style = MaterialTheme.typography.labelMedium, color = if (np.hiRes) HiResGold else c.onSurfaceVariant)
+    }
+
+    Spacer(Modifier.height(8.dp))
+    var preview by remember { mutableStateOf<Float?>(null) }
+    LineSlider(
+        preview ?: np.elapsedSec.toFloat(), np.durationSec.toFloat().coerceAtLeast(1f), enabled = np.canSeek,
+        onChange = { preview = it }, onDone = { preview?.let { repo.seek(it.toDouble()) }; preview = null },
+    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(fmtTime((preview ?: np.elapsedSec.toFloat()).toDouble()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+        Spacer(Modifier.weight(1f))
+        // podcasts: between the times, so the transport below stays the same for everything that plays
+        if (np.isEpisode) {
+            IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.seekBy(-SKIP_SECONDS) }, enabled = np.canSkip) {
+                AppIcon(R.drawable.ic_back_15, stringResource(R.string.action_back_15), Modifier.size(32.dp))
+            }
+            Spacer(Modifier.width(24.dp))
+            IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.seekBy(SKIP_SECONDS) }, enabled = np.canSkip) {
+                AppIcon(R.drawable.ic_forward_15, stringResource(R.string.action_forward_15), Modifier.size(32.dp))
+            }
+            Spacer(Modifier.weight(1f))
+        }
+        Text(if (np.durationSec > 0) fmtTime(np.durationSec) else "--:--", style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
+    }
+
+    Spacer(Modifier.height(if (low) 0.dp else 12.dp))
+    val enabled = np.player?.available == true
+    val queue = np.queue
+    // the three playing controls share the width, so they fit a narrow phone too
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconToggleButton(checked = queue?.shuffleEnabled == true, onCheckedChange = { repo.toggleShuffle() }, enabled = enabled && queue != null) {
+            AppIcon(R.drawable.ic_shuffle, stringResource(R.string.action_shuffle))
+        }
+        FilledTonalIconButton(
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.previous() },
+            enabled = enabled, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).height(high),
+        ) { AppIcon(R.drawable.ic_skip_back_filled, stringResource(R.string.action_previous), Modifier.size(28.dp)) }
+        // expressive: the play button is round while paused and squarer while playing
+        val corner by animateDpAsState(if (np.playing) 24.dp else high / 2, tween(180), label = "play")
+        FilledIconButton(
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.Confirm); repo.playPause() },
+            enabled = enabled, shape = RoundedCornerShape(corner), modifier = Modifier.weight(1.5f).height(high),
+        ) { AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) stringResource(R.string.action_pause) else stringResource(R.string.action_play), Modifier.size(32.dp)) }
+        FilledTonalIconButton(
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.next() },
+            enabled = enabled, shape = RoundedCornerShape(24.dp), modifier = Modifier.weight(1f).height(high),
+        ) { AppIcon(R.drawable.ic_skip_forward_filled, stringResource(R.string.action_next), Modifier.size(28.dp)) }
+        val repeat = queue?.repeatMode ?: "off"
+        IconToggleButton(checked = repeat == "one" || repeat == "all", onCheckedChange = { repo.cycleRepeat() }, enabled = enabled && queue != null) {
+            AppIcon(if (repeat == "one") R.drawable.ic_repeat_1 else R.drawable.ic_repeat, stringResource(when (repeat) { "one" -> R.string.repeat_one; "all" -> R.string.repeat_all; else -> R.string.repeat_off }))
+        }
+    }
+}
+
+/** The one slider of the app, from 0 to [end]: a slim line, so it does not compete with the buttons. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LineSlider(value: Float, end: Float, modifier: Modifier = Modifier, enabled: Boolean = true, onChange: (Float) -> Unit, onDone: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val state = remember(end) { SliderState(0f, trackRange = 0f..end) }
+    state.value = value.coerceIn(0f, end)
+    Slider(
+        state = state, modifier = modifier, enabled = enabled, interactionSource = touch, onValueChange = onChange, onValueChangeFinished = onDone,
+        thumb = { SliderDefaults.Thumb(touch, enabled = enabled, thumbSize = DpSize(4.dp, 28.dp)) },
+        track = { SliderDefaults.Track(it, Modifier.height(8.dp), enabled = enabled, drawStopIndicator = null, thumbTrackGapSize = 4.dp) },
+    )
+}
+
+/** The player and the queue: the two things one reaches for with the thumb. */
+@Composable
+private fun PlayerAndQueue(np: NowPlaying, app: AppState, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    Row(modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Surface(onClick = { app.playOn = true }, shape = CircleShape, color = c.surfaceContainerHigh, modifier = Modifier.weight(1f).height(56.dp)) {
+            Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(R.drawable.ic_speaker, null, tint = c.primary)
                 Spacer(Modifier.width(12.dp))
-                FilledTonalIconButton(onClick = { app.queue = true }, modifier = Modifier.size(56.dp), enabled = np.queue != null) {
-                    AppIcon(R.drawable.ic_list_music, stringResource(R.string.queue))
-                }
+                Text(np.player?.name ?: stringResource(R.string.now_choose_player), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                AppIcon(R.drawable.ic_chevron_down, null, tint = c.onSurfaceVariant)
             }
+        }
+        Spacer(Modifier.width(8.dp))
+        Surface(onClick = { app.queue = true }, shape = CircleShape, color = c.surfaceContainerHigh, enabled = np.queue != null, modifier = Modifier.size(56.dp)) {
+            Box(contentAlignment = Alignment.Center) { AppIcon(R.drawable.ic_list_music, stringResource(R.string.queue)) }
         }
     }
 }
@@ -237,7 +293,7 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
     fun canJoin(p: Player) = p.playerId != s.selectedPlayerId && p.available && current?.canGroupWith?.contains(p.playerId) == true
     ModalBottomSheet(onDismissRequest = dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Text(stringResource(R.string.play_on), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
-        LazyColumn(Modifier.padding(bottom = 16.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(s.visiblePlayers, key = { it.playerId }) { p ->
                 val selected = p.playerId == s.selectedPlayerId
                 val q = p.activeSource?.let { s.queues[it] } ?: s.queues[p.playerId]
@@ -249,37 +305,39 @@ fun PlayOnSheet(repo: MaRepository, s: MaState, dismiss: () -> Unit) {
                     p.playbackState == "paused" -> stringResource(R.string.player_paused) + (what?.let { " · $it" } ?: "")
                     else -> stringResource(R.string.player_idle)
                 }
-                ListItem(
-                    modifier = Modifier.clickable(enabled = p.available) { repo.selectPlayer(p.playerId); dismiss() },
-                    colors = ListItemDefaults.colors(containerColor = if (selected) c.secondaryContainer else Color.Transparent),
-                    leadingContent = { AppIcon(R.drawable.ic_speaker, null, tint = if (p.available) (if (selected) c.onSecondaryContainer else c.onSurfaceVariant) else c.outline) },
-                    headlineContent = { Text(p.name, color = if (p.available) Color.Unspecified else c.outline) },
-                    supportingContent = { Text(state, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    trailingContent = if (selected) { { AppIcon(R.drawable.ic_check, stringResource(R.string.selected)) } } else { {
-                        val joined = current?.groupMembers?.contains(p.playerId) == true
-                        // Group on the left, Move here / Replace always at the right edge, one button style
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (canJoin(p)) PlayOnButton(
-                                label = if (joined) stringResource(R.string.player_grouped) else stringResource(R.string.player_group), icon = if (joined) R.drawable.ic_check else R.drawable.ic_plus, on = joined,
-                                onClick = { repo.setMember(p.playerId, !joined) },
-                            )
-                            if (canMoveFrom && p.available && !joined) {
-                                // a player with its own music asks once before it is replaced
-                                val busy = p.playbackState == "playing" || p.playbackState == "paused"
-                                PlayOnButton(
-                                    label = if (confirm == p.playerId) stringResource(R.string.player_replace_ask) else if (busy) stringResource(R.string.player_replace) else stringResource(R.string.player_move_here),
-                                    icon = R.drawable.ic_arrow_right, on = confirm == p.playerId,
-                                    onClick = {
-                                        if (busy && confirm != p.playerId) confirm = p.playerId
-                                        else { repo.transfer(p.playerId); dismiss() }
-                                    },
+                // the volume belongs to the chosen player, so both share one block
+                Column(Modifier.clip(RoundedCornerShape(24.dp)).background(if (selected) c.surfaceContainerHighest else c.surfaceContainer)) {
+                    ListItem(
+                        modifier = Modifier.clickable(enabled = p.available) { repo.selectPlayer(p.playerId); dismiss() }.semantics { this.selected = selected },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        leadingContent = { AppIcon(R.drawable.ic_speaker, null, tint = if (!p.available) c.outline else if (selected) c.primary else c.onSurfaceVariant) },
+                        headlineContent = { Text(p.name, fontWeight = FontWeight.Medium, color = if (!p.available) c.outline else if (selected) c.primary else c.onSurface) },
+                        supportingContent = { Text(state, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        trailingContent = if (selected) { { AppIcon(R.drawable.ic_check, null, tint = c.primary) } } else { {
+                            val joined = current?.groupMembers?.contains(p.playerId) == true
+                            // Group on the left, Move here / Replace always at the right edge, one button style
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (canJoin(p)) PlayOnButton(
+                                    label = if (joined) stringResource(R.string.player_grouped) else stringResource(R.string.player_group), icon = if (joined) R.drawable.ic_check else R.drawable.ic_plus, on = joined,
+                                    onClick = { repo.setMember(p.playerId, !joined) },
                                 )
+                                if (canMoveFrom && p.available && !joined) {
+                                    // a player with its own music asks once before it is replaced
+                                    val busy = p.playbackState == "playing" || p.playbackState == "paused"
+                                    PlayOnButton(
+                                        label = if (confirm == p.playerId) stringResource(R.string.player_replace_ask) else if (busy) stringResource(R.string.player_replace) else stringResource(R.string.player_move_here),
+                                        icon = R.drawable.ic_arrow_right, on = confirm == p.playerId,
+                                        onClick = {
+                                            if (busy && confirm != p.playerId) confirm = p.playerId
+                                            else { repo.transfer(p.playerId); dismiss() }
+                                        },
+                                    )
+                                }
                             }
-                        }
-                    } },
-                )
-                // the volume belongs to the chosen player, so it sits right under it
-                if (selected) VolumeRow(repo, p)
+                        } },
+                    )
+                    if (selected) VolumeRow(repo, p)
+                }
             }
         }
     }
@@ -301,9 +359,9 @@ private fun PlayOnButton(label: String, @DrawableRes icon: Int, on: Boolean, onC
 @Composable
 private fun VolumeRow(repo: MaRepository, player: Player) {
     val c = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (!player.canSetVolume) {
-            Text(stringResource(R.string.volume_fixed, player.name), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp))
+            Text(stringResource(R.string.volume_fixed, player.name), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp, bottom = 8.dp))
             return@Row
         }
         val level = (if (player.isGroup) player.groupVolume else player.volumeLevel) ?: 0
@@ -311,10 +369,9 @@ private fun VolumeRow(repo: MaRepository, player: Player) {
         IconButton(onClick = { repo.setMuted(player.volumeMuted != true) }, enabled = player.has("volume_mute")) {
             AppIcon(if (player.volumeMuted == true) R.drawable.ic_volume_x else R.drawable.ic_volume_2, if (player.volumeMuted == true) stringResource(R.string.action_unmute) else stringResource(R.string.action_mute))
         }
-        Slider(
-            value = pending ?: level.toFloat(), valueRange = 0f..100f, modifier = Modifier.weight(1f),
-            onValueChange = { pending = it; repo.setVolume(it.toInt()) },
-            onValueChangeFinished = { pending?.let { repo.setVolume(it.toInt()) } },
+        LineSlider(
+            pending ?: level.toFloat(), 100f, Modifier.weight(1f),
+            onChange = { pending = it; repo.setVolume(it.toInt()) }, onDone = { pending?.let { repo.setVolume(it.toInt()) } },
         )
         Text("${(pending ?: level.toFloat()).toInt()}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(40.dp), textAlign = TextAlign.End)
     }
@@ -351,9 +408,10 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             )
         }
-        LazyColumn(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-            items(items, key = { it.queueItemId }) { qi ->
-                val pos = items.indexOf(qi)
+        // opens at what plays, with the track before it as the way back up
+        val list = rememberLazyListState((curPos - 1).coerceAtLeast(0))
+        LazyColumn(Modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
+            itemsIndexed(items, key = { _, it -> it.queueItemId }) { pos, qi ->
                 val isCur = qi.queueItemId == curId
                 val upcoming = pos > curPos
                 val t = qi.mediaItem
@@ -374,7 +432,7 @@ fun QueueSheet(repo: MaRepository, s: MaState, app: AppState, dismiss: () -> Uni
                 }
                 TrackListItem(
                     title = t?.name ?: qi.name, supporting = t?.artistLine().orEmpty(), trailing = fmtTime(qi.duration?.toDouble()),
-                    artUrl = art, current = isCur,
+                    artUrl = art, current = isCur, dimmed = pos < curPos,
                     onClick = { repo.playIndex(qi.queueItemId) }, onMore = actions,
                 )
             }

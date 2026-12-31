@@ -10,7 +10,7 @@ const OUT = join(import.meta.dirname, '../app/src/main/res/drawable')
 
 const OUTLINE = [
   'arrow-down', 'arrow-down-up', 'arrow-left', 'arrow-right', 'arrow-up', 'audio-lines', 'check', 'chevron-down', 'disc-3', 'download',
-  'ellipsis-vertical', 'external-link', 'heart', 'history', 'infinity', 'info', 'key-round', 'library', 'list-end',
+  'ellipsis-vertical', 'external-link', 'heart', 'history', 'infinity', 'key-round', 'library', 'list-end',
   'list-music', 'list-plus', 'log-out', 'mic-vocal', 'music-2', 'network', 'palette', 'plus', 'podcast', 'radio',
   'refresh-cw', 'repeat', 'repeat-1', 'search', 'server', 'settings', 'shuffle', 'speaker', 'trash-2', 'volume-2', 'volume-x', 'x',
 ]

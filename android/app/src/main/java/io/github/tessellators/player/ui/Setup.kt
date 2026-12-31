@@ -1,9 +1,8 @@
 package io.github.tessellators.player.ui
 
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,27 +16,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -55,6 +52,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -72,6 +72,9 @@ import io.github.tessellators.player.ma.NetworkPolicy
 import io.github.tessellators.player.ma.text
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.BrandMark
+import io.github.tessellators.player.ui.components.FitLabel
+import io.github.tessellators.player.ui.components.Group
+import io.github.tessellators.player.ui.components.GroupRow
 import kotlinx.coroutines.launch
 
 /** Android 17 asks before an app may talk to devices on the home network; say why first. */
@@ -199,7 +202,7 @@ fun SetupScreen(repo: MaRepository, s: MaState, onCancel: (() -> Unit)? = null) 
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -> Unit) {
     val u by updates.state.collectAsStateWithLifecycle()
@@ -210,6 +213,7 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
     val co = rememberCoroutineScope()
     val c = MaterialTheme.colorScheme
     if (editing) {
+        BackHandler { editing = false }
         SetupScreen(repo, s) { editing = false }
         return
     }
@@ -225,69 +229,58 @@ fun SettingsScreen(repo: MaRepository, s: MaState, updates: Updates, close: () -
             MaClient.Status.Stopped -> stringResource(R.string.status_not_connected)
             else -> stringResource(R.string.status_connecting)
         }
-        val tc = ListItemDefaults.colors(containerColor = Color.Transparent)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()) {
-            ListItem(
-                colors = tc, modifier = Modifier.clickable { editing = true },
-                leadingContent = { AppIcon(R.drawable.ic_server, null) },
-                headlineContent = { Text(stringResource(R.string.music_assistant)) },
-                supportingContent = { Text(stringResource(R.string.settings_server_line, s.serverUrl, status)) },
-                trailingContent = { Text(stringResource(R.string.settings_change), color = c.primary, style = MaterialTheme.typography.labelLarge) },
-            )
-            ListItem(
-                colors = tc, modifier = Modifier.clickable { repo.reconnectNow() },
-                leadingContent = { AppIcon(R.drawable.ic_refresh_cw, null) },
-                headlineContent = { Text(stringResource(R.string.settings_reconnect)) },
-            )
-            ListItem(
-                colors = tc,
-                leadingContent = { AppIcon(R.drawable.ic_palette, null) },
-                headlineContent = { Text(stringResource(R.string.settings_theme)) },
-                supportingContent = {
-                    val modes = AppThemeMode.entries
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                        modes.forEachIndexed { i, m ->
-                            SegmentedButton(
-                                selected = s.theme == m,
-                                onClick = { repo.setTheme(m) },
-                                shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                            ) { Text(stringResource(m.label)) }
-                        }
-                    }
-                },
-            )
-            ListItem(
-                colors = tc, modifier = Modifier.clickable { confirmForget = !confirmForget },
-                leadingContent = { AppIcon(R.drawable.ic_log_out, null, tint = c.error) },
-                headlineContent = { Text(stringResource(R.string.settings_forget), color = c.error) },
-                supportingContent = { Text(stringResource(R.string.settings_forget_text)) },
-            )
-            if (confirmForget) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.action_cancel)) }
-                    TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text(stringResource(R.string.settings_forget_confirm), color = c.error) }
-                }
-            }
-            ListItem(
-                colors = tc, modifier = Modifier.clickable { confirmDelete = true },
-                leadingContent = { AppIcon(R.drawable.ic_trash_2, null, tint = c.error) },
-                headlineContent = { Text(stringResource(R.string.settings_delete), color = c.error) },
-                supportingContent = { Text(stringResource(R.string.settings_delete_text)) },
-            )
-            if (confirmDelete) {
-                AlertDialog(
-                    onDismissRequest = { confirmDelete = false },
-                    title = { Text(stringResource(R.string.settings_delete_title)) },
-                    text = {
-                        Text(stringResource(R.string.settings_delete_question))
-                    },
-                    dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
-                    confirmButton = { TextButton(onClick = { co.launch { repo.deleteAllData(context) } }) { Text(stringResource(R.string.settings_delete_confirm), color = c.error) } },
+            Group(stringResource(R.string.music_assistant)) {
+                GroupRow(
+                    status, s.serverUrl, R.drawable.ic_server, onClick = { editing = true },
+                    trailing = { Text(stringResource(R.string.settings_change), color = c.primary, style = MaterialTheme.typography.labelLarge) },
+                )
+                // only while there is something to reconnect
+                if (s.status != MaClient.Status.Connected) GroupRow(stringResource(R.string.settings_reconnect), icon = R.drawable.ic_refresh_cw, onClick = { repo.reconnectNow() })
+                if (s.localProviderIds.isNotEmpty()) GroupRow(
+                    stringResource(if (s.syncing) R.string.library_rescanning else R.string.library_rescan), stringResource(R.string.settings_rescan_text), R.drawable.ic_library,
+                    enabled = !s.syncing && s.status == MaClient.Status.Connected, onClick = { repo.rescanLocal() },
                 )
             }
+            Group(stringResource(R.string.settings_look)) {
+                GroupRow(stringResource(R.string.settings_theme), stringResource(R.string.settings_theme_text), R.drawable.ic_palette, below = {
+                    val modes = AppThemeMode.entries
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                        modes.forEachIndexed { i, m ->
+                            ToggleButton(
+                                checked = s.theme == m, onCheckedChange = { repo.setTheme(m) },
+                                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                                shapes = when (i) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                },
+                                colors = ToggleButtonDefaults.colors(containerColor = c.surfaceContainerHighest),
+                            ) { FitLabel(stringResource(m.label)) }
+                        }
+                    }
+                })
+            }
             UpdateSettings(updates, u)
-            HorizontalDivider(Modifier.padding(16.dp))
-            AboutSection(updates, u)
+            Group(stringResource(R.string.settings_data)) {
+                GroupRow(stringResource(R.string.settings_forget), stringResource(R.string.settings_forget_text), R.drawable.ic_log_out, danger = true, onClick = { confirmForget = true })
+                GroupRow(stringResource(R.string.settings_delete), stringResource(R.string.settings_delete_text), R.drawable.ic_trash_2, danger = true, onClick = { confirmDelete = true })
+            }
+            AboutSection()
         }
     }
+    if (confirmForget) AlertDialog(
+        onDismissRequest = { confirmForget = false },
+        title = { Text(stringResource(R.string.settings_forget_title)) },
+        text = { Text(stringResource(R.string.settings_forget_question)) },
+        dismissButton = { TextButton(onClick = { confirmForget = false }) { Text(stringResource(R.string.action_cancel)) } },
+        confirmButton = { TextButton(onClick = { co.launch { repo.forgetToken(); close() } }) { Text(stringResource(R.string.settings_forget_confirm), color = c.error) } },
+    )
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text(stringResource(R.string.settings_delete_title)) },
+        text = { Text(stringResource(R.string.settings_delete_question)) },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+        confirmButton = { TextButton(onClick = { co.launch { repo.deleteAllData(context) } }) { Text(stringResource(R.string.settings_delete_confirm), color = c.error) } },
+    )
 }

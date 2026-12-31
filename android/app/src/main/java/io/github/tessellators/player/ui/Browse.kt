@@ -1,6 +1,9 @@
 package io.github.tessellators.player.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,13 +14,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -25,23 +30,22 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -49,16 +53,9 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,19 +68,26 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tessellators.player.R
 import io.github.tessellators.player.ma.MaClient
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MediaItem
-import io.github.tessellators.player.ma.RecommendationRow
 import io.github.tessellators.player.ma.SearchRank
 import io.github.tessellators.player.ma.errorText
 import io.github.tessellators.player.ma.filterByName
@@ -93,11 +97,14 @@ import io.github.tessellators.player.ma.sortEpisodes
 import io.github.tessellators.player.ui.Tab as AppTab
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
+import io.github.tessellators.player.ui.components.Backdrop
 import io.github.tessellators.player.ui.components.EmptyState
+import io.github.tessellators.player.ui.components.FitLabel
 import io.github.tessellators.player.ui.components.MediaCard
 import io.github.tessellators.player.ui.components.TrackListItem
 import io.github.tessellators.player.ui.components.artistLine
 import io.github.tessellators.player.ui.components.bestImage
+import io.github.tessellators.player.ui.components.bleed
 import io.github.tessellators.player.ui.components.fmtTime
 import io.github.tessellators.player.ui.components.img
 import io.github.tessellators.player.ui.components.releaseDate
@@ -189,12 +196,12 @@ private fun typeName(item: MediaItem): Int? = when (item.mediaType) {
 private fun cardSupporting(item: MediaItem): String = ownLine(item) ?: typeName(item)?.let { stringResource(it) }.orEmpty()
 
 @Composable
-private fun TrackItem(repo: MaRepository, app: AppState, t: MediaItem, number: Int? = null, current: Boolean = false, inShow: Boolean = false, onPlay: (() -> Unit)? = null) {
+private fun TrackItem(repo: MaRepository, app: AppState, t: MediaItem, number: Int? = null, current: Boolean = false, inShow: Boolean = false, albumArtist: String? = null, onPlay: (() -> Unit)? = null) {
     val episode = t.mediaType == "podcast_episode"
     TrackListItem(
         // MA sends an empty version for most tracks: no "()" then
         title = t.name + (t.version?.trim()?.takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""),
-        supporting = if (episode) listOfNotNull(t.podcast?.name.takeUnless { inShow }, t.releaseDate()).joinToString(" · ") else t.artistLine(),
+        supporting = if (episode) listOfNotNull(t.podcast?.name.takeUnless { inShow }, t.releaseDate()).joinToString(" · ") else t.artistLine().takeUnless { it == albumArtist }.orEmpty(),
         trailing = t.duration?.let { d ->
             val left = if (episode) episodeProgress(t)?.let { p -> d * (1 - p) } else null
             if (left != null) stringResource(R.string.queue_left, fmtTime(left.toDouble())) else fmtTime(d.toDouble())
@@ -208,10 +215,12 @@ private fun TrackItem(repo: MaRepository, app: AppState, t: MediaItem, number: I
 }
 
 @Composable
-private fun CardItem(repo: MaRepository, app: AppState, m: MediaItem, width: Int? = null, badge: Boolean = false) {
+private fun CardItem(repo: MaRepository, app: AppState, m: MediaItem, width: Int? = null, source: Boolean = false) {
+    // where it comes from is worth more in a mixed list than the year, which is on the page
+    val from = if (source) sourceLabel(m) else null
     MediaCard(
-        title = m.name, supporting = cardSupporting(m), artUrl = img(repo.ma, m.bestImage(), 512), kind = m.mediaType,
-        badge = if (badge) sourceLabel(m) else null, width = width?.dp,
+        title = m.name, supporting = if (from == null) cardSupporting(m) else listOf(m.artistLine().ifBlank { cardSupporting(m) }, from).filter { it.isNotBlank() }.joinToString(" · "),
+        artUrl = img(repo.ma, m.bestImage(), 512), kind = m.mediaType, width = width?.dp,
         onClick = { app.open(DetailRef(m.mediaType, m)) },
         onMore = { app.sheet = containerActions(repo, app, m) },
     )
@@ -220,18 +229,27 @@ private fun CardItem(repo: MaRepository, app: AppState, m: MediaItem, width: Int
 /** A cover in a horizontal row: a track plays, anything else opens. */
 @Composable
 private fun ShelfCard(repo: MaRepository, app: AppState, m: MediaItem, width: Int, supporting: String = "", tab: AppTab? = null) {
+    val opens = m.mediaType in OPENS
     MediaCard(
-        title = m.name, supporting = supporting, artUrl = img(repo.ma, m.bestImage(), 256), kind = m.mediaType, badge = null, width = width.dp,
-        onClick = { if (m.mediaType in OPENS) (if (tab != null) app.open(DetailRef(m.mediaType, m), tab) else app.open(DetailRef(m.mediaType, m))) else repo.playMedia(m.uri, "play") },
+        title = m.name, supporting = supporting, artUrl = img(repo.ma, m.bestImage(), 512), kind = m.mediaType, width = width.dp, plays = !opens,
+        onClick = { if (opens) (if (tab != null) app.open(DetailRef(m.mediaType, m), tab) else app.open(DetailRef(m.mediaType, m))) else repo.playMedia(m.uri, "play") },
         onMore = { app.sheet = if (m.mediaType == "track") trackActions(repo, app, m) else containerActions(repo, app, m) },
     )
 }
+
+/** The side padding of every list; rows and covers have 8 dp of their own, so all content starts at 16 dp. */
+private val SIDE = 8.dp
+
+/** Covers in one row that scrolls sideways, up to the edges of the screen. */
+@Composable
+private fun <T> Shelf(list: List<T>, key: ((T) -> Any)? = null, card: @Composable (T) -> Unit) =
+    LazyRow(Modifier.bleed(SIDE), contentPadding = PaddingValues(horizontal = SIDE)) { items(list, key = key) { card(it) } }
 
 private fun LazyGridScope.full(key: String? = null, content: @Composable () -> Unit) = item(key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
 @Composable
 private fun SectionTitle(t: String) =
-    Text(t, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp))
+    Text(t, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 4.dp).semantics { heading() })
 
 @Composable
 private fun Loading() = Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -287,30 +305,32 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        // a docked Material search field
-        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()) {
-            SearchBarDefaults.InputField(
+    Column(Modifier.fillMaxSize()) {
+        ScreenBar(app, start = 16.dp) {
+            // a docked Material search field
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f)) {
+                SearchBarDefaults.InputField(
                 state = field, onSearch = { repo.rememberSearch() }, expanded = false, onExpandedChange = {},
                 placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = { AppIcon(R.drawable.ic_search, null) },
                 trailingIcon = if (field.text.isNotEmpty()) { { IconButton(onClick = { field.clearText() }) { AppIcon(R.drawable.ic_x, stringResource(R.string.action_clear)) } } } else null,
-            )
+              )
+            }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SEARCH_TYPES.forEach { (k, label) ->
-                FilterChip(selected = kind == k, onClick = { repo.setSearch(type = k) }, label = { Text(stringResource(label)) })
+                Choice(kind == k, stringResource(label)) { repo.setSearch(type = k) }
             }
         }
         if (loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) else Spacer(Modifier.height(12.dp))
 
         val r = res
-        LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp), modifier = Modifier.fillMaxSize()) {
+        LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = SIDE), modifier = Modifier.fillMaxSize()) {
             when {
                 error != null -> full { EmptyState(stringResource(R.string.search_failed), error?.let { stringResource(it) }) }
                 query.isBlank() && field.text.isBlank() && st.recentSearches.isNotEmpty() -> {
                     full {
-                        Row(Modifier.padding(start = 6.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(start = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.search_recent), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                             TextButton(onClick = { repo.saveRecent(emptyList()) }) { Text(stringResource(R.string.action_clear_all)) }
                         }
@@ -331,17 +351,13 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                 r == null -> {}
                 listOf(r.tracks, r.albums, r.artists, r.playlists, r.podcasts).all { it.isEmpty() } && !loading -> full { EmptyState(stringResource(R.string.search_none), stringResource(R.string.search_none_text)) }
                 kind == "track" -> items(r.tracks, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
-                kind != "all" -> items(r.artists + r.albums + r.playlists + r.podcasts) { m -> CardItem(repo, app, m, badge = m.mediaType != "podcast") }
+                kind != "all" -> items(r.artists + r.albums + r.playlists + r.podcasts) { m -> CardItem(repo, app, m, source = m.mediaType != "podcast") }
                 else -> {
                     val top = SearchRank.top(r, query)
                     if (top.isNotEmpty()) {
                         // the best three across types; a track plays, anything else opens
                         full { SectionTitle(stringResource(R.string.search_top)) }
-                        full {
-                            LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
-                                items(top, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 152, supporting = cardSupporting(m).ifBlank { m.artistLine() }) }
-                            }
-                        }
+                        full { Shelf(top, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 160, supporting = cardSupporting(m).ifBlank { m.artistLine() }) } }
                     }
                     if (r.tracks.isNotEmpty()) {
                         full { SectionTitle(stringResource(R.string.type_track)) }
@@ -350,11 +366,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                     listOf(R.string.type_artist to r.artists, R.string.type_album to r.albums, R.string.type_playlist to r.playlists, R.string.type_podcast to r.podcasts).forEach { (title, list) ->
                         if (list.isNotEmpty()) {
                             full { SectionTitle(stringResource(title)) }
-                            full {
-                                LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
-                                    items(list.take(12)) { m -> CardItem(repo, app, m, width = 152, badge = m.mediaType != "podcast") }
-                                }
-                            }
+                            full { Shelf(list.take(12)) { m -> CardItem(repo, app, m, width = 160, source = m.mediaType != "podcast") } }
                         }
                     }
                 }
@@ -372,152 +384,168 @@ internal val SCOPES = listOf("all" to R.string.scope_all, "local" to R.string.sc
 internal val ORDERS = listOf("sort_name" to R.string.order_sort_name, "sort_name_desc" to R.string.order_sort_name_desc, "timestamp_added_desc" to R.string.order_timestamp_added_desc, "last_played_desc" to R.string.order_last_played_desc, "play_count_desc" to R.string.order_play_count_desc)
 internal val POD_LISTS = listOf("shows" to R.string.podcasts_shows, "up_next" to R.string.podcasts_up_next, "new_releases" to R.string.podcasts_new_releases, "in_progress" to R.string.podcasts_in_progress, "starred" to R.string.podcasts_starred, "history" to R.string.podcasts_history)
 private const val PAGE = 60
+/** A longer list is not renewed while you are in it. */
+private const val REFRESH_MAX = 300
 private val OPENS = setOf("album", "playlist", "artist", "podcast")
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(repo: MaRepository, app: AppState) {
     val s by repo.state.collectAsStateWithLifecycle()
     val (scope, podList, order, fav) = app.prefs
-    var items by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
-    var done by remember { mutableStateOf(false) }
-    var loading by remember { mutableStateOf(false) }
+    // lives in the app's state: coming back from a page finds the list as it was
+    val lib = app.library
+    var loadingMore by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
-    var menu by remember { mutableStateOf(false) }
-    val grid = rememberLazyGridState()
 
     // For you only when a streaming provider offers rows (Deezer Flow, Tidal mixes, …)
     val hasForYou = s.providers.values.any { it.type == "music" && it.domain != "builtin" && it.supportedFeatures?.contains("recommendations") == true }
     val tab = if (app.place.section == "foryou" && s.loaded && !hasForYou) "albums" else app.place.section
     val tabs = LIB_TABS.filter { it.first != "foryou" || hasForYou || tab == "foryou" }
     val forYou = tab == "foryou"
-    var rows by remember { mutableStateOf<List<Pair<RecommendationRow, List<MediaItem>>>?>(null) }
-    LaunchedEffect(forYou, s.status, s.loaded) { if (forYou && rows == null && s.loaded && s.status == MaClient.Status.Connected) rows = repo.forYou() }
+    LaunchedEffect(forYou, s.status, s.loaded) {
+        if (forYou && s.loaded && s.status == MaClient.Status.Connected) repo.forYou().let { if (it.isNotEmpty() || lib.rows == null) lib.rows = it }
+    }
     val showScope = tab != "podcasts" && !forYou && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
     val smart = tab == "podcasts" && podList != "shows"
-    // the fast way back to what you just had on; read each time Library opens
-    var recent by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
-    LaunchedEffect(s.status) { if (s.status == MaClient.Status.Connected) recent = repo.recentlyPlayed() }
+    // the fast way back to what you just had on, where the library starts; read each time it opens
+    val start = tab == if (hasForYou) "foryou" else "albums"
+    LaunchedEffect(s.status) { if (s.status == MaClient.Status.Connected) lib.recent = repo.recentlyPlayed() }
 
-    suspend fun load(more: Boolean) {
-        loading = true
+    val key = listOf(tab, if (tab == "podcasts") podList else if (showScope) scope else "all", order, fav).joinToString("|")
+    val current = lib.key == key
+
+    suspend fun page(offset: Int, limit: Int): List<MediaItem> = if (smart) {
+        val pc = s.pocketCasts ?: throw IllegalStateException("The Pocket Casts provider is not set up in Music Assistant.")
+        repo.list("music/browse", buildJsonObject { put("path", "${pc.instanceId}://$podList") })
+    } else repo.list("music/$tab/library_items", buildJsonObject {
+        put("limit", limit); put("offset", offset); put("order_by", order)
+        if (fav) put("favorite", true)
+        if (showScope && scope != "all") {
+            val ids = if (scope == "local") s.localProviderIds else s.onlineProviderIds
+            put("provider", JsonArray(ids.map { JsonPrimitive(it) }))
+        }
+    })
+
+    LaunchedEffect(key, s.status, s.libraryVersion) {
+        if (s.status != MaClient.Status.Connected || forYou) return@LaunchedEffect
         error = null
         try {
-            val page = if (smart) {
-                val pc = s.pocketCasts ?: throw IllegalStateException("The Pocket Casts provider is not set up in Music Assistant.")
-                repo.list("music/browse", buildJsonObject { put("path", "${pc.instanceId}://$podList") })
-            } else {
-                val args = buildJsonObject {
-                    put("limit", PAGE); put("offset", if (more) items.size else 0); put("order_by", order)
-                    if (fav) put("favorite", true)
-                    if (showScope && scope != "all") {
-                        val ids = if (scope == "local") s.localProviderIds else s.onlineProviderIds
-                        put("provider", JsonArray(ids.map { JsonPrimitive(it) }))
-                    }
-                }
-                repo.list("music/$tab/library_items", args)
-            }
-            items = if (more) items + page else page
-            done = smart || page.size < PAGE
+            // the same list again: renew what is shown without moving it
+            val same = lib.key == key && lib.version == s.libraryVersion
+            if (same && lib.items.size > REFRESH_MAX) return@LaunchedEffect
+            val limit = if (same) lib.items.size.coerceAtLeast(PAGE) else PAGE
+            val items = page(0, limit)
+            if (!same) lib.grid.requestScrollToItem(0)
+            lib.version = s.libraryVersion
+            lib.items = items
+            lib.done = smart || items.size < limit
+            lib.key = key
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive() // replaced by a newer request: not an error
             error = errorText(e)
-        } finally {
-            loading = false
         }
     }
-
-    LaunchedEffect(tab, scope, order, podList, fav, s.status, showScope, s.libraryVersion) {
-        if (s.status != MaClient.Status.Connected || forYou) return@LaunchedEffect
-        items = emptyList()
-        load(false)
+    val nearEnd by remember(lib) { derivedStateOf { (lib.grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > lib.items.size - 10 } }
+    LaunchedEffect(nearEnd, lib.items.size, current) {
+        if (!nearEnd || !current || forYou || lib.done || lib.items.isEmpty() || s.status != MaClient.Status.Connected) return@LaunchedEffect
+        loadingMore = true
+        try {
+            val more = page(lib.items.size, PAGE)
+            lib.items += more
+            lib.done = more.size < PAGE
+        } catch (e: Exception) {
+            currentCoroutineContext().ensureActive()
+            error = errorText(e)
+        } finally {
+            loadingMore = false
+        }
     }
-    val nearEnd by remember { derivedStateOf { (grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) > items.size - 10 } }
-    LaunchedEffect(nearEnd, items.size) { if (nearEnd && !done && !loading && items.isNotEmpty()) load(true) }
 
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(stringResource(R.string.tab_library)) },
-            actions = {
-                // favourites filter the whole library, so the switch lives in the app bar
-                if (tab != "podcasts" && !forYou) IconToggleButton(checked = fav, onCheckedChange = { app.show(app.prefs.copy(fav = it)) }) {
-                    AppIcon(if (fav) R.drawable.ic_heart_filled else R.drawable.ic_heart, if (fav) stringResource(R.string.library_favourites_on) else stringResource(R.string.library_favourites_off))
-                }
-                IconButton(onClick = { menu = true }) {
-                    BadgedBox(badge = { if (app.updateDot) Badge() }) { AppIcon(R.drawable.ic_ellipsis_vertical, if (app.updateDot) stringResource(R.string.more_update) else stringResource(R.string.action_more)) }
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    if (s.localProviderIds.isNotEmpty() && tab != "podcasts") DropdownMenuItem(
-                        text = { Text(if (s.syncing) stringResource(R.string.library_rescanning) else stringResource(R.string.library_rescan)) },
-                        leadingIcon = { AppIcon(R.drawable.ic_refresh_cw, null) }, enabled = !s.syncing,
-                        onClick = { menu = false; repo.rescanLocal() },
-                    )
-                    DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, leadingIcon = { BadgedBox(badge = { if (app.updateDot) Badge() }) { AppIcon(R.drawable.ic_settings, null) } }, onClick = { menu = false; app.settings = true })
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-        )
-        SecondaryScrollableTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), edgePadding = 16.dp, containerColor = Color.Transparent) {
-            tabs.forEach { (k, label) -> Tab(selected = tab == k, onClick = { app.openSection(k) }, text = { Text(stringResource(label)) }) }
+        ScreenBar(app, start = 16.dp) {
+            Text(stringResource(R.string.tab_library), style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f).semantics { heading() })
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (tab == "podcasts") {
-                if (s.pocketCasts != null) POD_LISTS.forEach { (k, label) -> FilterChip(selected = podList == k, onClick = { app.show(app.prefs.copy(podList = k)) }, label = { Text(stringResource(label)) }) }
-            } else {
-                if (showScope) {
-                    SingleChoiceSegmentedButtonRow {
-                        SCOPES.forEachIndexed { i, (k, label) ->
-                            // no check mark: the filled segment already says which one is on, and the row must fit
-                            SegmentedButton(selected = scope == k, onClick = { app.show(app.prefs.copy(scope = k)) }, shape = SegmentedButtonDefaults.itemShape(i, SCOPES.size), icon = {}, label = { Text(stringResource(label)) })
-                        }
-                    }
-                }
-                if (!forYou && !smart) SortButton(ORDERS, order) { app.show(app.prefs.copy(order = it)) }
-            }
+        val chips = rememberLazyListState()
+        val chosen = tabs.indexOfFirst { it.first == tab }
+        LaunchedEffect(chosen) { chips.animateScrollToItem((chosen - 1).coerceAtLeast(0)) }
+        LazyRow(state = chips, contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)) {
+            items(tabs, key = { it.first }) { (k, label) -> Choice(tab == k, stringResource(label)) { app.openSection(k) } }
         }
 
-        LazyVerticalGrid(GridCells.Adaptive(160.dp), state = grid, contentPadding = PaddingValues(horizontal = 10.dp), modifier = Modifier.fillMaxSize()) {
-            if (recent.isNotEmpty() && !smart) {
-                full { SectionTitle(stringResource(R.string.order_last_played_desc)) }
-                full {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
-                        items(recent, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 140, tab = AppTab.Library) }
-                    }
+        LazyVerticalGrid(GridCells.Adaptive(160.dp), state = lib.grid, contentPadding = PaddingValues(horizontal = SIDE), modifier = Modifier.fillMaxSize()) {
+            // the filters belong to the list and scroll away with it
+            if (tab == "podcasts" && s.pocketCasts != null) full("filters") {
+                Row(Modifier.bleed(SIDE).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    POD_LISTS.forEach { (k, label) -> Filter(podList == k, stringResource(label)) { app.show(app.prefs.copy(podList = k)) } }
                 }
             }
+            if (tab != "podcasts" && !forYou) full("filters") {
+                Row(Modifier.fillMaxWidth().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Filter(fav, stringResource(R.string.library_favourites), if (fav) R.drawable.ic_heart_filled else R.drawable.ic_heart) { app.show(app.prefs.copy(fav = !fav)) }
+                        // neither chosen means both
+                        if (showScope) SCOPES.drop(1).forEach { (k, label) -> Filter(scope == k, stringResource(label)) { app.show(app.prefs.copy(scope = if (scope == k) "all" else k)) } }
+                    }
+                    SortButton(ORDERS, order) { app.show(app.prefs.copy(order = it)) }
+                }
+            }
+            if (start && lib.recent.isNotEmpty()) {
+                full { SectionTitle(stringResource(R.string.order_last_played_desc)) }
+                full { Shelf(lib.recent, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 144, tab = AppTab.Library) } }
+                if (!forYou) full { SectionTitle(stringResource(R.string.library_albums)) }
+            }
             if (forYou) {
-                val r = rows
+                val r = lib.rows
                 if (r == null) full { Loading() }
                 else if (r.isEmpty()) full { EmptyState(stringResource(R.string.for_you_empty), stringResource(R.string.for_you_empty_text)) }
                 else r.forEach { (row, list) ->
                     full { SectionTitle(row.name) }
-                    full {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 6.dp)) {
-                            items(list, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 140, tab = AppTab.Library) }
-                        }
-                    }
+                    full { Shelf(list, key = { it.uri }) { m -> ShelfCard(repo, app, m, width = 144, tab = AppTab.Library) } }
                 }
-            } else if (error != null) full { EmptyState(stringResource(R.string.load_failed), error?.let { stringResource(it) }) }
-            else if (items.isEmpty() && !loading) full {
-                EmptyState(
-                    if (smart) stringResource(R.string.podcasts_empty) else stringResource(R.string.library_empty),
-                    when {
-                        tab == "podcasts" && s.pocketCasts == null -> stringResource(R.string.podcasts_setup)
-                        scope == "local" && showScope -> stringResource(R.string.library_empty_local)
-                        fav -> stringResource(R.string.library_no_favourites)
-                        else -> null
-                    },
-                )
+            } else if (!current) full { if (error == null) Loading() else EmptyState(stringResource(R.string.load_failed), error?.let { stringResource(it) }) }
+            else {
+                if (lib.items.isEmpty()) full {
+                    val local = scope == "local" && showScope
+                    EmptyState(
+                        if (smart) stringResource(R.string.podcasts_empty) else stringResource(R.string.library_empty),
+                        when {
+                            tab == "podcasts" && s.pocketCasts == null -> stringResource(R.string.podcasts_setup)
+                            fav && tab != "podcasts" -> stringResource(R.string.library_no_favourites)
+                            local -> stringResource(R.string.library_empty_local)
+                            else -> null
+                        },
+                        action = if (local && !fav) { { FilledTonalButton(onClick = { repo.rescanLocal() }, enabled = !s.syncing) { Text(stringResource(if (s.syncing) R.string.library_rescanning else R.string.library_rescan)) } } } else null,
+                    )
+                }
+                if (smart || tab == "tracks") items(lib.items, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
+                // the source only says something while both are shown
+                else items(lib.items) { m -> CardItem(repo, app, m, source = showScope && scope == "all") }
+                if (loadingMore) full { Loading() }
             }
-            if (forYou) {}
-            else if (smart || tab == "tracks") items(items, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
-            // a source badge only says something while both sources are shown
-            else items(items) { m -> CardItem(repo, app, m, badge = showScope && scope == "all") }
-            if (loading) full { Loading() }
             full { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
+
+/** One of several views, of which exactly one is open. */
+@Composable
+private fun Choice(selected: Boolean, label: String, onClick: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Surface(
+        selected = selected, onClick = onClick, shape = CircleShape, modifier = Modifier.heightIn(min = 40.dp).semantics { role = Role.Tab },
+        color = if (selected) c.primary else c.surfaceContainerHigh, contentColor = if (selected) c.onPrimary else c.onSurface,
+    ) {
+        Box(Modifier.padding(horizontal = 16.dp), contentAlignment = Alignment.Center) { Text(label, style = MaterialTheme.typography.labelLarge) }
+    }
+}
+
+/** Narrows the list below; quieter than a [Choice]. */
+@Composable
+private fun Filter(selected: Boolean, label: String, @DrawableRes icon: Int? = null, onClick: () -> Unit) =
+    FilterChip(
+        selected = selected, onClick = onClick, label = { Text(label) }, shape = CircleShape,
+        leadingIcon = icon?.let { { AppIcon(it, null, Modifier.size(18.dp)) } },
+    )
 
 // ---------- detail pages ----------
 
@@ -527,7 +555,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
 private fun EpisodeTools(app: AppState, ref: DetailRef, dated: Boolean) {
     val field = ref.query
     val focus = LocalFocusManager.current
-    Row(Modifier.fillMaxWidth().padding(start = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.weight(1f)) {
             SearchBarDefaults.InputField(
                 state = field, onSearch = { focus.clearFocus() }, expanded = false, onExpandedChange = {},
@@ -559,42 +587,44 @@ private fun SortButton(orders: List<Pair<String, Int>>, order: String, choose: (
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> Unit) {
     val s by repo.state.collectAsStateWithLifecycle()
-    var full by remember(ref) { mutableStateOf(ref.item) }
-    var tracks by remember(ref) { mutableStateOf<List<MediaItem>?>(null) }
-    var albums by remember(ref) { mutableStateOf<List<MediaItem>>(emptyList()) }
-    var error by remember(ref) { mutableStateOf<Int?>(null) }
+    val page = ref.page
     val item = ref.item
+    val full = page.full ?: item
+    val tracks = page.tracks
+    var error by remember(ref) { mutableStateOf<Int?>(null) }
     val currentUri = s.selectedQueue?.currentItem?.mediaItem?.uri
 
     LaunchedEffect(ref, s.status) {
         if (s.status != MaClient.Status.Connected) return@LaunchedEffect
+        error = null
         try {
             when (ref.kind) {
                 "album" -> {
-                    repo.item("music/albums/get", item)?.let { full = it }
-                    tracks = repo.list("music/albums/album_tracks", item.refArgs())
+                    repo.item("music/albums/get", item)?.let { page.full = it }
+                    page.tracks = repo.list("music/albums/album_tracks", item.refArgs())
                 }
                 "playlist" -> {
-                    repo.item("music/playlists/get", item)?.let { full = it }
-                    tracks = repo.list("music/playlists/playlist_tracks", item.refArgs())
+                    repo.item("music/playlists/get", item)?.let { page.full = it }
+                    page.tracks = repo.list("music/playlists/playlist_tracks", item.refArgs())
                 }
                 "podcast" -> {
-                    repo.item("music/podcasts/get", item)?.let { full = it }
-                    tracks = sortEpisodes(repo.list("music/podcasts/podcast_episodes", item.refArgs()), oldestFirst = false)
+                    repo.item("music/podcasts/get", item)?.let { page.full = it }
+                    page.tracks = sortEpisodes(repo.list("music/podcasts/podcast_episodes", item.refArgs()), oldestFirst = false)
                 }
                 else -> {
-                    repo.item("music/artists/get", item)?.let { full = it }
-                    tracks = runCatching { repo.list("music/artists/top_tracks", item.refArgs()).take(10) }.getOrDefault(emptyList())
-                    albums = runCatching { repo.list("music/artists/artist_albums", item.refArgs()) }.getOrDefault(emptyList())
+                    repo.item("music/artists/get", item)?.let { page.full = it }
+                    page.tracks = attempt { repo.list("music/artists/top_tracks", item.refArgs()).take(10) } ?: page.tracks.orEmpty()
+                    attempt { repo.list("music/artists/artist_albums", item.refArgs()) }?.let { page.albums = it }
                 }
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive() // replaced by a newer request: not an error
-            error = errorText(e)
+            // what is already on the page stays there
+            if (page.tracks == null) error = errorText(e)
         }
     }
 
@@ -603,58 +633,27 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
     // while you search a show, its header makes room, so the results stay above the keyboard
     val searching = ref.kind == "podcast" && (query.isNotEmpty() || WindowInsets.isImeVisible)
     val list = remember(all, query, app.prefs.oldestFirst) { if (ref.kind == "podcast") filterByName(sortEpisodes(all, app.prefs.oldestFirst), query) else all }
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { if (searching) Text(full.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            navigationIcon = { IconButton(onClick = back) { AppIcon(R.drawable.ic_arrow_left, stringResource(R.string.action_back)) } },
-            actions = { IconButton(onClick = { app.sheet = containerActions(repo, app, full) }) { AppIcon(R.drawable.ic_ellipsis_vertical, stringResource(R.string.action_more)) } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-        )
-        LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = PaddingValues(horizontal = 10.dp), modifier = Modifier.fillMaxSize()) {
-            if (!searching) full {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Artwork(img(repo.ma, full.bestImage(), 512), Modifier.size(232.dp), if (ref.kind == "artist") CircleShape else RoundedCornerShape(28.dp), ref.kind)
-                    Spacer(Modifier.height(20.dp))
-                    Text(full.name, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    val sub = when (ref.kind) {
-                        "album" -> listOfNotNull(full.artistLine().ifBlank { null }, full.year?.toString(), tracks?.let { pluralStringResource(R.plurals.queue_tracks, it.size, it.size) })
-                        "playlist" -> listOfNotNull(full.owner, tracks?.let { pluralStringResource(R.plurals.queue_tracks, it.size, it.size) })
-                        "podcast" -> listOfNotNull(full.publisher, tracks?.let { pluralStringResource(R.plurals.episodes, it.size, it.size) })
-                        else -> listOf(stringResource(R.string.artist))
-                    }
-                    Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-                    Spacer(Modifier.height(20.dp))
-                    // one primary action, one secondary: same weight, side by side
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (ref.kind == "podcast") {
-                            Button(onClick = { repo.playMedia(full.uri, "play") }, modifier = Modifier.weight(1f).height(56.dp)) {
-                                AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.action_continue))
-                            }
-                            FilledTonalButton(onClick = { all.firstOrNull()?.let { repo.playMedia(it.uri, "play") } }, enabled = all.isNotEmpty(), modifier = Modifier.weight(1f).height(56.dp)) { Text(stringResource(R.string.podcast_play_latest)) }
-                        } else {
-                            Button(onClick = { repo.playMedia(full.uri, "replace") }, modifier = Modifier.weight(1f).height(56.dp)) {
-                                AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.action_play))
-                            }
-                            FilledTonalButton(onClick = { repo.playMedia(full.uri, "replace", shuffle = true) }, modifier = Modifier.weight(1f).height(56.dp)) {
-                                AppIcon(R.drawable.ic_shuffle, null); Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.action_shuffle))
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
-            }
+    val barSpace = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BAR_HEIGHT
+    val past = with(LocalDensity.current) { 260.dp.roundToPx() }
+    val scrolled by remember(page) { derivedStateOf { page.grid.firstVisibleItemIndex > 0 || page.grid.firstVisibleItemScrollOffset > past } }
+    val solid by animateFloatAsState(if (scrolled || searching) 1f else 0f, tween(180), label = "bar")
+    val surface = MaterialTheme.colorScheme.surface
+    Box(Modifier.fillMaxSize()) {
+        LazyVerticalGrid(GridCells.Adaptive(160.dp), state = page.grid, contentPadding = PaddingValues(horizontal = SIDE), modifier = Modifier.fillMaxSize()) {
+            full("header") { if (searching) Spacer(Modifier.height(barSpace)) else DetailHeader(repo, app, ref, full, tracks, barSpace) }
             if (error != null) full { EmptyState(stringResource(R.string.load_failed), error?.let { stringResource(it) }) }
             else if (tracks == null) full { Loading() }
             if (ref.kind == "podcast" && all.size > 1) full("tools") { EpisodeTools(app, ref, dated = all.first().releaseTime() != null) }
             if (all.isNotEmpty() && list.isEmpty()) full { EmptyState(stringResource(R.string.episodes_none), stringResource(R.string.search_none_text)) }
             if (ref.kind == "artist" && list.isNotEmpty()) full { SectionTitle(stringResource(R.string.artist_popular)) }
-            items(list, span = { GridItemSpan(maxLineSpan) }) { t ->
-                val i = list.indexOf(t)
+            itemsIndexed(list, span = { _, _ -> GridItemSpan(maxLineSpan) }) { i, t ->
                 TrackItem(
                     repo, app, t,
                     number = if (ref.kind == "album") (t.trackNumber ?: (i + 1)) else null,
                     current = t.uri == currentUri,
                     inShow = ref.kind == "podcast",
+                    // on an album only a guest needs naming
+                    albumArtist = if (ref.kind == "album") full.artistLine() else null,
                     onPlay = when (ref.kind) {
                         // inside an album or playlist: start here and keep the rest queued
                         "album", "playlist" -> { { repo.playMedia(full.uri, "replace", startItem = t.uri) } }
@@ -662,11 +661,60 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                     },
                 )
             }
-            if (albums.isNotEmpty()) {
+            if (page.albums.isNotEmpty()) {
                 full { SectionTitle(stringResource(R.string.library_albums)) }
-                items(albums) { a -> CardItem(repo, app, a) }
+                items(page.albums) { a -> CardItem(repo, app, a) }
             }
             full { Spacer(Modifier.height(16.dp)) }
         }
+        // over the header's colours; it turns solid, with the name, once the header has gone
+        ScreenBar(app, Modifier.drawBehind { drawRect(surface, alpha = solid) }) {
+            IconButton(onClick = back) { AppIcon(R.drawable.ic_arrow_left, stringResource(R.string.action_back)) }
+            Text(
+                if (scrolled || searching) full.name else "", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 4.dp).graphicsLayer { alpha = solid },
+            )
+        }
+    }
+}
+
+/** Null when it fails, except when the page is left meanwhile. */
+private suspend fun <T> attempt(load: suspend () -> T): T? = try { load() } catch (e: Exception) { currentCoroutineContext().ensureActive(); null }
+
+/** Cover, name and what to do with it, in the light of its own cover. */
+@Composable
+private fun DetailHeader(repo: MaRepository, app: AppState, ref: DetailRef, full: MediaItem, tracks: List<MediaItem>?, barSpace: Dp) = Box(Modifier.bleed(SIDE)) {
+    Backdrop(img(repo.ma, full.bestImage(), 160), Modifier.matchParentSize())
+    Column(Modifier.fillMaxWidth().padding(top = barSpace, start = 16.dp, end = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Artwork(img(repo.ma, full.bestImage(), 512), Modifier.size(216.dp), if (ref.kind == "artist") CircleShape else RoundedCornerShape(24.dp), ref.kind)
+        Spacer(Modifier.height(20.dp))
+        Text(full.name, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        val sub = when (ref.kind) {
+            "album" -> listOfNotNull(full.artistLine().ifBlank { null }, full.year?.toString(), tracks?.let { pluralStringResource(R.plurals.queue_tracks, it.size, it.size) })
+            "playlist" -> listOfNotNull(full.owner, tracks?.let { pluralStringResource(R.plurals.queue_tracks, it.size, it.size) })
+            "podcast" -> listOfNotNull(full.publisher, tracks?.let { pluralStringResource(R.plurals.episodes, it.size, it.size) })
+            else -> listOf(stringResource(R.string.artist))
+        }
+        Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+        Spacer(Modifier.height(20.dp))
+        // one primary action, one secondary, and everything else behind "more"
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val size = Modifier.weight(1f).height(56.dp)
+            if (ref.kind == "podcast") {
+                Button(onClick = { repo.playMedia(full.uri, "play") }, modifier = size) {
+                    AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); FitLabel(stringResource(R.string.action_continue))
+                }
+                FilledTonalButton(onClick = { tracks?.firstOrNull()?.let { repo.playMedia(it.uri, "play") } }, enabled = !tracks.isNullOrEmpty(), modifier = size) { FitLabel(stringResource(R.string.podcast_play_latest)) }
+            } else {
+                Button(onClick = { repo.playMedia(full.uri, "replace") }, modifier = size) {
+                    AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); FitLabel(stringResource(R.string.action_play))
+                }
+                FilledTonalButton(onClick = { repo.playMedia(full.uri, "replace", shuffle = true) }, modifier = size) {
+                    AppIcon(R.drawable.ic_shuffle, null); Spacer(Modifier.width(8.dp)); FitLabel(stringResource(R.string.action_shuffle))
+                }
+            }
+            FilledTonalIconButton(onClick = { app.sheet = containerActions(repo, app, full) }, modifier = Modifier.size(56.dp)) { AppIcon(R.drawable.ic_ellipsis_vertical, stringResource(R.string.action_more)) }
+        }
+        Spacer(Modifier.height(16.dp))
     }
 }
