@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowRightToLine, Check, ChevronDown, Heart, Plus, Pause, Play, Power, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRightToLine, Check, ChevronDown, Heart, Plus, Pause, Play, Power, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { isFav, ma, playback, selectPlayer, selectedPlayer, selectedQueue, toggleFavorite, useStore, visiblePlayers } from '../store'
 import { artistNames, fmtTime, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
 import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, PodcastEpisode, QueueItem, Track } from '../ma/types'
@@ -88,6 +88,24 @@ export function useNowPlaying(): NowPlaying {
 
 // ---------- transport ----------
 
+export const SKIP_SECONDS = 15
+
+/** 15 s back or forward, for podcast episodes only. */
+export function SkipButton({ np, dir, size }: { np: NowPlaying; dir: 'back' | 'forward'; size: number }) {
+  if (!np.isEpisode) return null
+  const Icon = dir === 'back' ? RotateCcw : RotateCw
+  const label = dir === 'back' ? 'Back 15 seconds' : 'Forward 15 seconds'
+  return (
+    <button className="t-btn" onClick={() => playback.seekBy(dir === 'back' ? -SKIP_SECONDS : SKIP_SECONDS)} disabled={!np.player?.available || !np.canSeek} title={label} aria-label={label}>
+      <Icon size={size}>
+        {/* "15", the same drawing as in android/scripts/icons.mjs */}
+        <path d="M8.2 9.6 10 8.4v7.2" strokeWidth={1.5} />
+        <path d="M15.8 8.4h-2.9l-.3 3.1c.5-.3 1-.4 1.5-.4a2.25 2.25 0 0 1 0 4.5c-.8 0-1.4-.3-1.8-.8" strokeWidth={1.5} />
+      </Icon>
+    </button>
+  )
+}
+
 export function Transport({ np, size = 'full' }: { np: NowPlaying; size?: 'full' | 'bar' | 'mini' }) {
   const { player, queue } = np
   const disabled = !player || !player.available
@@ -110,6 +128,7 @@ export function Transport({ np, size = 'full' }: { np: NowPlaying; size?: 'full'
       <button className="t-btn" onClick={playback.previous} disabled={disabled} title="Previous (Ctrl+←)">
         <SkipBack size={iconSize} fill="currentColor" />
       </button>
+      <SkipButton np={np} dir="back" size={iconSize + 4} />
       <button className="t-play" onClick={playback.playPause} disabled={disabled} title="Play/Pause (Space)">
         {np.playing ? (
           <Pause size={size === 'full' ? 28 : 18} fill="currentColor" strokeWidth={0} />
@@ -117,6 +136,7 @@ export function Transport({ np, size = 'full' }: { np: NowPlaying; size?: 'full'
           <Play size={size === 'full' ? 28 : 18} fill="currentColor" strokeWidth={0} style={{ marginLeft: 3 }} />
         )}
       </button>
+      <SkipButton np={np} dir="forward" size={iconSize + 4} />
       <button className="t-btn" onClick={playback.next} disabled={disabled} title="Next (Ctrl+→)">
         <SkipForward size={iconSize} fill="currentColor" />
       </button>

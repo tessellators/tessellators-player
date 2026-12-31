@@ -16,6 +16,9 @@ const OUTLINE = [
 ]
 // filled only for playing controls and an active state
 const FILLED = ['heart', 'pause', 'play', 'skip-back', 'skip-forward']
+// 15 s back and forward for podcasts: an arrow around "15", the same drawing as in desktop's player.tsx
+const JUMPS = { 'rotate-ccw': 'back_15', 'rotate-cw': 'forward_15' }
+const FIFTEEN = ['M8.2 9.6 10 8.4v7.2', 'M15.8 8.4h-2.9l-.3 3.1c.5-.3 1-.4 1.5-.4a2.25 2.25 0 0 1 0 4.5c-.8 0-1.4-.3-1.8-.8']
 const MIRRORED = new Set(['arrow-left', 'arrow-right', 'external-link', 'list-end', 'list-music', 'list-plus', 'log-out'])
 
 // some names are aliases: a file that only points to the icon's current name
@@ -46,4 +49,10 @@ for (const [names, filled] of [[OUTLINE, false], [FILLED, true]]) {
     writeFileSync(join(OUT, file), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"${MIRRORED.has(name) ? ' android:autoMirrored="true"' : ''}>\n${paths.join('\n')}\n</vector>\n`)
   }
 }
-console.log(`${OUTLINE.length + FILLED.length} icons written`)
+for (const [name, file] of Object.entries(JUMPS)) {
+  const { __iconData } = await import(pathToFileURL(join(LUCIDE, resolve(name) + '.mjs')))
+  const line = (d, width) => `    <path android:pathData="${d}" android:strokeColor="#FFFFFFFF" android:strokeWidth="${width}" android:strokeLineCap="round" android:strokeLineJoin="round" />`
+  const paths = [...__iconData.node.map((n) => line(pathData(n), 1.75)), ...FIFTEEN.map((d) => line(d, 1.5))]
+  writeFileSync(join(OUT, `ic_${file}.xml`), `<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">\n${paths.join('\n')}\n</vector>\n`)
+}
+console.log(`${OUTLINE.length + FILLED.length + Object.keys(JUMPS).length} icons written`)

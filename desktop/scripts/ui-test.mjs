@@ -516,6 +516,27 @@ await step('from Now playing, back returns there', async () => {
   await page.click('.back-btn')
   await page.waitForSelector('.view:not(.hidden) .now-title', { timeout: 2000 })
 })
+await step('podcasts jump 15 s back and forward, music does not', async () => {
+  const at = async () => { const [m, s] = (await page.textContent('.now .seek .time')).split(':').map(Number); return m * 60 + s }
+  const jump = async (title, by) => {
+    const from = await at()
+    await page.click(`.now button[title="${title}"]`)
+    await page.waitForTimeout(150)
+    const moved = (await at()) - from
+    if (moved < by || moved > by + 2) throw new Error(`${title}: moved ${moved} s`)
+  }
+  await jump('Forward 15 seconds', 15)
+  await jump('Forward 15 seconds', 15)
+  await jump('Back 15 seconds', -15)
+  await page.waitForTimeout(900)
+  if ((await at()) < 15) throw new Error('fell back after the server answered')
+  // the taskbar and tray buttons arrive as media actions
+  const from = await at()
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('media:action', 'forward_15'))
+  await page.waitForTimeout(300)
+  if ((await at()) - from < 15) throw new Error('media action did not jump')
+  await shot('36-podcast-skip')
+})
 await step('the next start opens the last screen', async () => {
   await page.click('.rail-btn[aria-label="Library"]')
   await page.locator('.view:not(.hidden) .grid .card-open').nth(1).click({ timeout: 4000 })
@@ -674,6 +695,7 @@ await step('mini mode', async () => {
   await page.waitForSelector('.mini', { timeout: 5000 })
   const q = await page.textContent('.mini-q')
   if (!/MP3/.test(q ?? '')) throw new Error('quality text: ' + q)
+  for (const t of ['Back 15 seconds', 'Forward 15 seconds']) if (!(await page.isEnabled(`.mini button[title="${t}"]`))) throw new Error('missing: ' + t)
 })
 await shot('12-mini-episode')
 await step('mini shows hi-res track quality', async () => {
@@ -683,6 +705,7 @@ await step('mini shows hi-res track quality', async () => {
   await page.waitForTimeout(800)
   const cls = await page.getAttribute('.mini-q', 'class')
   if (!/hires/.test(cls ?? '')) throw new Error('not marked hi-res: ' + cls)
+  if (await page.locator('button[title$="15 seconds"]').count()) throw new Error('podcast buttons on a music track')
 })
 await shot('12b-mini-track')
 await step('keyboard: every mini player control shows its focus', () => tabThrough('mini player'))

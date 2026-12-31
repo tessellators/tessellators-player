@@ -15,6 +15,7 @@ import io.github.tessellators.player.R
 import io.github.tessellators.player.ma.MaRepository
 import io.github.tessellators.player.ma.MaState
 import io.github.tessellators.player.ma.NowPlaying
+import io.github.tessellators.player.ma.SKIP_SECONDS
 
 /**
  * A Media3 player that plays nothing itself: it mirrors the selected Music Assistant player.
@@ -52,12 +53,15 @@ class MaRemotePlayer(looper: Looper, private val repo: MaRepository, private val
                 COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, COMMAND_SEEK_TO_MEDIA_ITEM,
             )
             if (np.canSeek) commands.add(COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+            if (np.canSkip) commands.addAll(COMMAND_SEEK_BACK, COMMAND_SEEK_FORWARD)
             if (canVolume) commands.addAll(COMMAND_SET_DEVICE_VOLUME_WITH_FLAGS, COMMAND_ADJUST_DEVICE_VOLUME_WITH_FLAGS)
             if (np.queue != null) commands.addAll(COMMAND_SET_SHUFFLE_MODE, COMMAND_SET_REPEAT_MODE)
         }
 
         val builder = State.Builder()
             .setAvailableCommands(commands.build())
+            .setSeekBackIncrementMs(SKIP_SECONDS * 1000L)
+            .setSeekForwardIncrementMs(SKIP_SECONDS * 1000L)
             .setDeviceInfo(
                 DeviceInfo.Builder(DeviceInfo.PLAYBACK_TYPE_REMOTE)
                     .setMinVolume(0)
@@ -125,6 +129,8 @@ class MaRemotePlayer(looper: Looper, private val repo: MaRepository, private val
 
     override fun handleSeek(mediaItemIndex: Int, positionMs: Long, seekCommand: Int): ListenableFuture<*> {
         when {
+            seekCommand == COMMAND_SEEK_BACK -> repo.seekBy(-SKIP_SECONDS)
+            seekCommand == COMMAND_SEEK_FORWARD -> repo.seekBy(SKIP_SECONDS)
             mediaItemIndex > 1 || seekCommand == COMMAND_SEEK_TO_NEXT || seekCommand == COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> repo.next()
             mediaItemIndex < 1 || seekCommand == COMMAND_SEEK_TO_PREVIOUS || seekCommand == COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> repo.previous()
             else -> repo.seek(positionMs / 1000.0)

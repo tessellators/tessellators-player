@@ -100,6 +100,8 @@
     <string name="now_hires">Hi-Res</string>
     <string name="action_previous">Previous</string>
     <string name="action_next">Next</string>
+    <string name="action_back_15">Back 15 seconds</string>
+    <string name="action_forward_15">Forward 15 seconds</string>
     <string name="repeat_one">Repeat one</string>
     <string name="repeat_all">Repeat all</string>
     <string name="repeat_off">Repeat off</string>

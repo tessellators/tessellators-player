@@ -37,6 +37,12 @@ const GLYPHS = {
   'thumb-prev.png': '<path d="M18.5 5.5v13l-9-6.5z"/><rect x="5.4" y="5.5" width="2.6" height="13" rx="1"/>'
 }
 
+// 15 s back and forward: Lucide's rotate-ccw and rotate-cw around "15", as in player.tsx
+const FIFTEEN = '<g stroke-width="1.6"><path d="M8.2 9.6 10 8.4v7.2"/><path d="M15.8 8.4h-2.9l-.3 3.1c.5-.3 1-.4 1.5-.4a2.25 2.25 0 0 1 0 4.5c-.8 0-1.4-.3-1.8-.8"/></g>'
+const outline = (path) => `<g fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}${FIFTEEN}</g>`
+GLYPHS['thumb-back-15.png'] = outline('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>')
+GLYPHS['thumb-forward-15.png'] = outline('<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>')
+
 async function render(svg, size) {
   const win = new BrowserWindow({ width: size, height: size, show: false, transparent: true, frame: false, webPreferences: { offscreen: true } })
   const html = `<html><body style="margin:0;background:transparent;overflow:hidden">${svg}</body></html>`

@@ -645,6 +645,10 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 :root[data-theme='light'] .mini-q.hires { color: #6e4600; }
 /* a little lower, clear of the window buttons above */
 .mini-controls { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
+/* two more buttons for a podcast: closer together, so the title keeps its room */
+.mini.podcast { gap: 10px; }
+.mini.podcast .mini-controls { gap: 0; }
+.mini.podcast .t-play { margin: 0; }
 .mini-controls .t-btn { width: 32px; height: 32px; color: var(--text-2); }
 .mini-controls .t-play { width: 38px; height: 38px; margin: 0 2px; box-shadow: none; }
 .mini-controls .t-play:hover:not(:disabled) { transform: scale(1.05); box-shadow: none; }

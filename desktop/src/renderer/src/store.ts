@@ -585,10 +585,11 @@ export const playback = {
       void run('player_queues/seek', { queue_id: q.queue_id, position: pos })
     } else if (id) void run('players/cmd/seek', { player_id: id, position: pos })
   },
-  /** Keyboard: jump forward or back within the current track. */
+  /** Jump forward or back within the current track. */
   seekBy: (delta: number) => {
     const q = selectedQueue()
-    if (!q?.active || !q.current_item) return
+    // an idle queue counts only while nothing else plays on the player, as in useNowPlaying
+    if (!q?.current_item || (!q.active && selectedPlayer()?.current_media)) return
     const now = client?.serverNow() ?? Date.now() / 1000
     const at = q.elapsed_time + (q.state === 'playing' ? Math.max(0, now - q.elapsed_time_last_updated) : 0)
     const max = q.current_item.duration ?? 0
