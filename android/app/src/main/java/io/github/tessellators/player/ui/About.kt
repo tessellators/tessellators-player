@@ -1,26 +1,29 @@
 package io.github.tessellators.player.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.tessellators.player.BuildConfigInfo
 import io.github.tessellators.player.R
-import io.github.tessellators.player.data.UpdateState
-import io.github.tessellators.player.data.Updates
 import io.github.tessellators.player.ui.components.AppIcon
+import io.github.tessellators.player.ui.components.BrandMark
+import io.github.tessellators.player.ui.components.Group
+import io.github.tessellators.player.ui.components.GroupRow
 
 /**
  * Settings > About. The same sentence, links and order as on the desktop (shared/about.ts). The
@@ -38,32 +41,25 @@ object AboutInfo {
 }
 
 @Composable
-fun AboutSection(updates: Updates, u: UpdateState) {
+fun AboutSection() {
     val uri = LocalUriHandler.current
     val c = MaterialTheme.colorScheme
-    val tc = ListItemDefaults.colors(containerColor = Color.Transparent)
-    Column {
-        ListItem(
-            colors = tc,
-            leadingContent = { AppIcon(R.drawable.ic_info, null) },
-            headlineContent = { Text(stringResource(R.string.app_name_full)) },
-            supportingContent = { Text(stringResource(R.string.about_maker) + "\n" + stringResource(R.string.about_version, BuildConfigInfo.VERSION) + "\n" + updateStatus(u)) },
-            trailingContent = {
-                Row {
-                    if (u.offered != null) TextButton(onClick = { runCatching { uri.openUri(u.offered.url) } }) { Text(stringResource(R.string.update_download)) }
-                    TextButton(onClick = { updates.checkNow() }, enabled = !u.checking) { Text(stringResource(R.string.update_check_now), color = if (u.checking) c.outline else c.primary) }
-                }
-            },
-        )
-        Text(stringResource(R.string.about_open_source), style = MaterialTheme.typography.bodyLarge, color = c.onSurface, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    Group(stringResource(R.string.settings_about)) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(c.surfaceContainer).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            BrandMark(48.dp)
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text(stringResource(R.string.app_name_full), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.about_maker) + "\n" + stringResource(R.string.about_version, BuildConfigInfo.VERSION), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Text(stringResource(R.string.about_open_source), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
         AboutInfo.LINKS.forEach { (label, url) ->
-            ListItem(
-                colors = tc,
-                modifier = Modifier.clickable(role = Role.Button) { runCatching { uri.openUri(url) } },
-                headlineContent = { Text(stringResource(label)) },
-                trailingContent = { AppIcon(R.drawable.ic_external_link, null) },
+            GroupRow(
+                stringResource(label), onClick = { runCatching { uri.openUri(url) } },
+                trailing = { AppIcon(R.drawable.ic_external_link, null, Modifier.size(20.dp), tint = c.onSurfaceVariant) },
             )
         }
-        Text(stringResource(R.string.about_ai), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
     }
+    Text(stringResource(R.string.about_ai), style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(horizontal = 32.dp, vertical = 16.dp))
 }

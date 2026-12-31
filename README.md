@@ -126,7 +126,7 @@ The Android app is a lean remote with the same design and most features, and add
 
 - **Music Assistant 2.7 or newer** (tested against 2.10). The app connects to Music Assistant's own API; it does not need Home Assistant, but works fine with Music Assistant running as a Home Assistant app.
 - A **long-lived access token** from your Music Assistant profile.
-- Windows 10 or 11 (64-bit), macOS 12 or newer (Apple silicon or Intel), or Android 13 or newer.
+- Windows 10 or 11 (64-bit), macOS 13 or newer (Apple silicon or Intel), or Android 13 or newer.
 
 ### Download
 
@@ -135,8 +135,8 @@ Get the newest version from the **[latest release](../../releases/latest)**. Pic
 | App | System | File |
 |---|---|---|
 | Desktop | Windows 10 and 11 (64-bit) | `Tessellators-Player-Setup-<version>.exe` |
-| Desktop | macOS 12+, Apple silicon (M1 and newer) | `Tessellators-Player-<version>-arm64.dmg` |
-| Desktop | macOS 12+, Intel | `Tessellators-Player-<version>-x64.dmg` |
+| Desktop | macOS 13+, Apple silicon (M1 and newer) | `Tessellators-Player-<version>-arm64.dmg` |
+| Desktop | macOS 13+, Intel | `Tessellators-Player-<version>-x64.dmg` |
 | Android | Android 13+ | `Tessellators-Player-<version>.apk` |
 
 Older versions are on the [Releases](../../releases) page.

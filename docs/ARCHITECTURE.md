@@ -17,7 +17,7 @@ Library commands beyond browsing: `music/favorites/add_item` (`item`: the uri; M
 
 ### Navigation
 
-`nav.ts` and `ui/Nav.kt` follow the same rules. A place is the view (tab), the open pages of Search and Library and the library section. Every move puts the old place on a history of up to 50 steps, and Back takes the last one. The place and the list settings (scope, podcast list, orders, favourites) are stored without the history: desktop in the renderer's `localStorage` (origin `app://player`, served by `src/main/page.ts`), Android in its settings DataStore. A stored page keeps only its id, name and cover reference and loads the rest from the server. Pages are dropped when the server changes or the token is forgotten.
+`nav.ts` and `ui/Nav.kt` follow the same rules. A place is the view (tab), the open pages of Search and Library and the library section. Every move puts the old place on a history of up to 50 steps, and Back takes the last one. The place and the list settings (scope, podcast list, orders, favourites) are stored without the history: desktop in the renderer's `localStorage` (origin `app://player`, served by `src/main/page.ts`), Android in its settings DataStore. A stored page keeps only its id, name and cover reference and loads the rest from the server. Pages are dropped when the server changes or the token is forgotten. Android also keeps what a page or the library list has loaded and its scroll position while the app runs (`PageState`, `LibraryState`), so Back shows it at once and renews it in the background.
 
 The full command list of a server is at `http://<server>/api-docs/commands`.
 
@@ -57,7 +57,7 @@ Media keys: Windows registers them with `globalShortcut` in main. macOS would ne
 
 Update check (`src/main/update.ts`, opt-in): `updateCheck` is `ask` until the user answers the card after setup. When `on`, main fetches `https://api.github.com/repositories/1511289783/releases/latest` (the repository by its ID, so that a rename of the repository does not break the check) with `net.fetch` at most once per 24 h (first a few minutes after start), with `If-None-Match`; 404 means no release info. It ignores drafts and pre-releases, compares strict semver with `app.getVersion()`, keeps the release URL only under this repository's releases page and turns the notes into a few plain-text lines. IPC: `update:status` (both ways), `update:check` (Check now, also when off), `update:skip` (only the offered version). Development builds read `PLAYER_UPDATE_URL` for the UI test's local stub.
 
-Android does the same in `data/Updates.kt` with its own OkHttp client (no redirects, 15 s call timeout, 256 kB cap) and a separate DataStore (`updates`). It checks only while the app is in the foreground (`MainActivity.onStart`/`onStop`), never in the background, and compares with `BuildConfig.VERSION_NAME`. Consent and update cards: `ui/Updates.kt`; the dot sits on the Library menu and its Settings item.
+Android does the same in `data/Updates.kt` with its own OkHttp client (no redirects, 15 s call timeout, 256 kB cap) and a separate DataStore (`updates`). It checks only while the app is in the foreground (`MainActivity.onStart`/`onStop`), never in the background, and compares with `BuildConfig.VERSION_NAME`. Consent and update cards: `ui/Updates.kt`; the dot sits on the Settings button (`ui/Bar.kt`).
 
 Security choices: `contextIsolation`, `sandbox`, no `nodeIntegration`, a strict Content Security Policy in production, navigation blocked, external links opened in the system browser.
 

@@ -101,9 +101,9 @@ jobs:
           (cd assets && sha256sum --check SHA256SUMS.txt && sha256sum *.exe *.dmg *.apk > SHA256SUMS.txt && cat SHA256SUMS.txt)
           url="https://github.com/$GH_REPO/releases/download/$TAG"
           gh release view "$TAG" --json body --jq .body | tr -d '\r' > notes.md
-          awk -v a="| Desktop | macOS 12+, Apple silicon (M1 and newer) | [$arm]($url/$arm) |" \
-              -v b="| Desktop | macOS 12+, Intel | [$x64]($url/$x64) |" \
-              '$0 == "| Desktop | macOS 12+ | follows shortly |" {print a; print b; next} {print}' notes.md > notes.new
+          awk -v a="| Desktop | macOS 13+, Apple silicon (M1 and newer) | [$arm]($url/$arm) |" \
+              -v b="| Desktop | macOS 13+, Intel | [$x64]($url/$x64) |" \
+              '$0 == "| Desktop | macOS 13+ | follows shortly |" {print a; print b; next} {print}' notes.md > notes.new
           for f in "$arm" "$x64"; do
             grep -qF "($url/$f)" notes.new || { echo "The notes do not link to $f"; exit 1; }
           done

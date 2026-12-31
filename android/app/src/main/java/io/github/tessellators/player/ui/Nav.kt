@@ -1,11 +1,13 @@
 package io.github.tessellators.player.ui
 
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.tessellators.player.ma.MaJson
 import io.github.tessellators.player.ma.MediaItem
+import io.github.tessellators.player.ma.RecommendationRow
 import io.github.tessellators.player.ui.components.bestImage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -23,6 +25,27 @@ enum class Tab { Now, Search, Library }
 data class DetailRef(val kind: String, val item: MediaItem) {
     /** the search inside a show; it stays with the page while Back can still reach it */
     @Transient val query = TextFieldState()
+    /** what the page has loaded and how far it is scrolled, so Back shows it again at once */
+    @Transient val page = PageState()
+}
+
+class PageState {
+    var full by mutableStateOf<MediaItem?>(null)
+    var tracks by mutableStateOf<List<MediaItem>?>(null)
+    var albums by mutableStateOf(emptyList<MediaItem>())
+    val grid by lazy { LazyGridState() }
+}
+
+/** The same for the library: [key] says which list [items] belongs to. */
+class LibraryState {
+    var key by mutableStateOf<String?>(null)
+    /** the server's library had this state when [items] were loaded */
+    var version = 0
+    var items by mutableStateOf(emptyList<MediaItem>())
+    var done by mutableStateOf(false)
+    var rows by mutableStateOf<List<Pair<RecommendationRow, List<MediaItem>>>?>(null)
+    var recent by mutableStateOf(emptyList<MediaItem>())
+    val grid by lazy { LazyGridState() }
 }
 
 @Serializable
@@ -79,6 +102,8 @@ class AppState(private val save: (SavedNav) -> Unit = {}) {
         private set
     private var history by mutableStateOf(emptyList<Place>())
 
+    var library by mutableStateOf(LibraryState())
+        private set
     var sheet by mutableStateOf<ActionSheet?>(null)
     var updateDot by mutableStateOf(false)
     var playOn by mutableStateOf(false)
@@ -142,6 +167,7 @@ class AppState(private val save: (SavedNav) -> Unit = {}) {
     /** Close every open page and forget the way back: another server, or no token any more. */
     fun forgetPlaces() {
         history = emptyList()
+        library = LibraryState()
         place = place.copy(search = emptyList(), library = emptyList())
         save(SavedNav(place, prefs))
     }

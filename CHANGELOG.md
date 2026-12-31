@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Android: Settings is one tap away on every screen, always in the top right corner, also on album, artist and podcast pages. A dot there says that an update is available.
+- Android: the mini player has a Next button, and shows the position around the play button.
+- Android: Now playing shows the cover next to the controls when you turn the phone.
+
+### Changed
+- Android: new look for all screens. Larger titles, tighter text, more room for covers, and one line where all content starts.
+- Android: Library has its sections as buttons. Favourites, Local, Online and sorting sit above the list and scroll away with it. Recently played shows once, where the library starts.
+- Android: album, artist, playlist and podcast pages take their background from their own cover. Their other actions are next to Play and Shuffle.
+- Android: Settings is in groups. Rescan local music moved there from the Library menu, and Forget token asks in a dialog.
+- Android: the queue opens at the track that plays.
+
+### Fixed
+- Android: Back returns to the same place in a list, without loading it again.
+- Android: a long wait for the server is shown above the navigation bar, and a tap on it opens Settings. The short moment at every start is no longer shown.
+- The README and the release notes name macOS 13 as the oldest version that works. Before, they said macOS 12.
+
 ## [0.10.0-beta] - 2026-12-31
 
 ### Added

@@ -114,7 +114,7 @@ $notes = @(
     '|---|---|---|'
     "| Desktop | Windows 10 and 11 (64-bit) | [$exe]($url/$exe) |"
     # .github/workflows/macos.yml replaces this row with the two disk images
-    '| Desktop | macOS 12+ | follows shortly |'
+    '| Desktop | macOS 13+ | follows shortly |'
     "| Android | Android 13+ | [$apk]($url/$apk) |"
     ''
     "Checksums: [SHA256SUMS.txt]($url/SHA256SUMS.txt)."

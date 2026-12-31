@@ -5,19 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -26,7 +23,8 @@ import io.github.tessellators.player.R
 import io.github.tessellators.player.data.UpdateState
 import io.github.tessellators.player.data.Updates
 import io.github.tessellators.player.ma.text
-import io.github.tessellators.player.ui.components.AppIcon
+import io.github.tessellators.player.ui.components.Group
+import io.github.tessellators.player.ui.components.GroupRow
 import java.text.DateFormat
 import java.util.Date
 
@@ -40,8 +38,8 @@ fun UpdateNotices(updates: Updates, u: UpdateState) {
     val offered = u.offered
     if (!u.loaded || (u.mode != "ask" && (offered == null || u.cardHidden))) return
     Card(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = c.secondaryContainer),
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = c.surfaceContainerHigh),
     ) {
         Column(Modifier.padding(16.dp)) {
             if (u.mode == "ask") {
@@ -68,20 +66,22 @@ fun UpdateNotices(updates: Updates, u: UpdateState) {
     }
 }
 
-/** Settings > Updates: the switch. Version, status and Check now are in About. */
+/** Settings > Updates: the daily check, and one right now with what it found. */
 @Composable
-fun UpdateSettings(updates: Updates, u: UpdateState) {
-    val tc = ListItemDefaults.colors(containerColor = Color.Transparent)
-    ListItem(
-        colors = tc,
-        leadingContent = { AppIcon(R.drawable.ic_download, null) },
-        headlineContent = { Text(stringResource(R.string.update_auto)) },
-        supportingContent = { Text(stringResource(R.string.update_auto_text)) },
-        trailingContent = { Switch(checked = u.mode == "on", onCheckedChange = { updates.setMode(it) }) },
+fun UpdateSettings(updates: Updates, u: UpdateState) = Group(stringResource(R.string.settings_updates)) {
+    val uri = LocalUriHandler.current
+    GroupRow(
+        stringResource(R.string.update_auto), stringResource(R.string.update_auto_text), R.drawable.ic_download,
+        trailing = { Switch(checked = u.mode == "on", onCheckedChange = { updates.setMode(it) }) },
+    )
+    GroupRow(
+        stringResource(R.string.update_check_now), updateStatus(u), R.drawable.ic_refresh_cw,
+        enabled = !u.checking, onClick = { updates.checkNow() },
+        trailing = u.offered?.let { o -> { Button(onClick = { runCatching { uri.openUri(o.url) } }) { Text(stringResource(R.string.update_download)) } } },
     )
 }
 
-/** The status line under the version in Settings > About. */
+/** The status line under Check now. */
 @Composable
 fun updateStatus(u: UpdateState): String {
     val checked = u.checkedAt?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
