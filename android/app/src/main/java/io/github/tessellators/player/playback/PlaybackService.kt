@@ -58,14 +58,14 @@ class PlaybackService : MediaSessionService() {
 
     /** For a podcast, 15 s back and forward sit next to play; previous and next move to the outer places. Music keeps Android's own buttons. */
     private fun podcastButtons() = listOf(
-        button(CommandButton.ICON_SKIP_BACK_15, Player.COMMAND_SEEK_BACK, R.string.action_back_15, CommandButton.SLOT_BACK),
-        button(CommandButton.ICON_SKIP_FORWARD_15, Player.COMMAND_SEEK_FORWARD, R.string.action_forward_15, CommandButton.SLOT_FORWARD),
-        button(CommandButton.ICON_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS, R.string.action_previous, CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW),
-        button(CommandButton.ICON_NEXT, Player.COMMAND_SEEK_TO_NEXT, R.string.action_next, CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW),
+        button(CommandButton.ICON_SKIP_BACK_15, Player.COMMAND_SEEK_BACK, R.string.action_back_15).setSlots(CommandButton.SLOT_BACK).build(),
+        button(CommandButton.ICON_SKIP_FORWARD_15, Player.COMMAND_SEEK_FORWARD, R.string.action_forward_15).setSlots(CommandButton.SLOT_FORWARD).build(),
+        button(CommandButton.ICON_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS, R.string.action_previous).setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW).build(),
+        button(CommandButton.ICON_NEXT, Player.COMMAND_SEEK_TO_NEXT, R.string.action_next).setSlots(CommandButton.SLOT_FORWARD_SECONDARY, CommandButton.SLOT_OVERFLOW).build(),
     )
 
-    private fun button(icon: Int, command: Int, name: Int, vararg slots: Int): CommandButton =
-        CommandButton.Builder(icon).setPlayerCommand(command).setDisplayName(getString(name)).setSlots(*slots).build()
+    private fun button(icon: Int, command: Int, name: Int): CommandButton.Builder =
+        CommandButton.Builder(icon).setPlayerCommand(command).setDisplayName(getString(name))
 
     /**
      * Only this app (its notification and screens), the system (lock screen, Quick Settings, Bluetooth) and apps
