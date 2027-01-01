@@ -19,9 +19,9 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **The media session shows three items.** Previous, current and next are always there, so the system always offers both skip buttons (`MaRemotePlayer.kt`).
 - **macOS Control Center has no 15-second buttons.** Chromium switches the system's skip commands off, so the app cannot offer them there; the menu bar menu has them (`main/index.ts`, `macNowPlaying.ts`).
 - **Only trusted controllers reach the media session.** Other installed apps can neither see what plays nor control it (`PlaybackService.kt`).
-- **Checks and releases run on the maintainer's PC, not on GitHub, except the macOS disk images, which need a Mac.** That workflow starts by hand only (`scripts/`, `macos.yml`; `DEV-25`, `DEV-30`).
+- **Checks and releases run on the maintainer's PC, except the macOS disk images, which need a Mac.** CircleCI builds those, because GitHub often had no free Mac; the one GitHub workflow is the fallback. Both start by hand only (`scripts/`, `.circleci/config.yml`, `macos.yml`; `DEV-25`, `DEV-30`).
 - **Dependencies are scanned and updated by hand** before each release, at least once a month (`docs/BUILDING.md`; `DEV-15`, `SEC-22`).
-- **macOS builds run on an Apple silicon runner.** Two runs for 0.7.0-beta got no Intel Mac from GitHub. The Intel app is built there too, but not tested on an Intel Mac (`macos.yml`).
+- **macOS builds run on an Apple silicon Mac.** Two runs for 0.7.0-beta got no Intel Mac from GitHub. The Intel app is built there too, but not tested on an Intel Mac (`.circleci/config.yml`, `macos.yml`).
 - **The release build uses no dependency cache.** It installs from the lockfile only, so a changed cache cannot reach a release (`scripts/release.ps1`, `macos.yml`).
 - **Android Auto is not supported.** The app is a remote, and Music Assistant's own mobile app covers the car (`README.md`).
 - **An installer may have up to 115 MB.** Electron alone is over 105 MB of it, the app's own code is below 1 MB, and unused languages are already left out (`check-size.mjs`).

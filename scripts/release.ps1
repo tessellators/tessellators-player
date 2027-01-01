@@ -1,5 +1,6 @@
 # Builds the Windows installer and the signed Android APK of a pushed tag on this PC and opens a
-# draft release. The macOS disk images follow from .github/workflows/macos.yml (they need a Mac).
+# draft release. The macOS disk images need a Mac: they come from .circleci/config.yml, or from
+# .github/workflows/macos.yml if CircleCI fails (AGENTS.md, Release).
 #   powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Tag v1.2.3 [-DryRun]
 # -DryRun builds and checks everything and stops before the release.
 # Needs git, gh (signed in), Node.js 22+, JAVA_HOME (JDK 21), ANDROID_HOME, and the signing key:
@@ -113,7 +114,7 @@ $notes = @(
     '| App | System | Download |'
     '|---|---|---|'
     "| Desktop | Windows 10 and 11 (64-bit) | [$exe]($url/$exe) |"
-    # .github/workflows/macos.yml replaces this row with the two disk images
+    # replaced with the two disk images when they are added to the draft
     '| Desktop | macOS 13+ | follows shortly |'
     "| Android | Android 13+ | [$apk]($url/$apk) |"
     ''
@@ -143,4 +144,4 @@ $options = @('--draft', '--verify-tag', '--title', $Tag, '--notes-file', $notesF
 if ($preRelease) { $options += '--prerelease' }
 $files = $exe, $apk, 'SHA256SUMS.txt' | ForEach-Object { Join-Path $assets $_ }
 Invoke-Step 'Draft release' { gh release create $Tag @files --repo $repo @options }
-Write-Host "`nDraft for $Tag is ready. Next: start the macOS build by hand." -ForegroundColor Green
+Write-Host "`nDraft for $Tag is ready. Next: get the macOS disk images from CircleCI (AGENTS.md, Release). Do not publish without them." -ForegroundColor Green

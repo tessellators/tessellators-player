@@ -136,4 +136,9 @@ powershell -ExecutionPolicy Bypass -File scripts\release.ps1 -Tag vX.Y.Z -DryRun
 
 `scripts/release.ps1` builds the Windows installer and the signed Android APK from a fresh clone of the pushed tag in a temporary folder. It needs `JAVA_HOME` (JDK 21), `ANDROID_HOME`, a signed-in `gh` and the signing key (see above). It checks the sizes, the app ID, the version and the certificate of the APK, writes `SHA256SUMS.txt` and opens a draft release. With `-DryRun` it stops before the release. It never changes a published release.
 
-macOS disk images can only be built on a Mac. The maintainer starts `.github/workflows/macos.yml` by hand with the tag, once per release. It runs the interface test, builds both disk images on GitHub's Apple silicon Mac runner and adds them to the draft, its checksums and its notes. It is the only workflow. All steps are in `AGENTS.md`.
+macOS disk images can only be built on a Mac, so a cloud service builds them from the public tag. Nothing starts by itself:
+
+- **CircleCI, the first choice** (`.circleci/config.yml`). Started by hand with the parameter `tag`. It builds both disk images on an Apple silicon Mac, writes their checksums, runs the interface test and keeps the files as artifacts. It holds no secrets and cannot change the release, so the maintainer adds the files to the draft.
+- **GitHub, the fallback** (`.github/workflows/macos.yml`), the only workflow. Started by hand with the tag, only if CircleCI fails. It does the same on GitHub's Mac and adds the files to the draft, its checksums and its notes by itself.
+
+All steps are in `AGENTS.md`.

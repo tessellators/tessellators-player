@@ -24,7 +24,8 @@ Commits use the maintainer's GitHub no-reply address; never commit with a person
 | `desktop/scripts/` | Interface test, screenshots, icons, size budgets |
 | `android/app/src/main/java/io/github/tessellators/player/` | `ma/` (client, repository, address rule), `data/` (token, settings, updates, discovery), `playback/` (media session), `ui/` (screens) |
 | `scripts/` | `check.ps1` (all checks), `release.ps1` (Windows and Android release), both run on the maintainer's PC |
-| `.github/workflows/macos.yml` | The only workflow: macOS disk images, started by hand |
+| `.circleci/config.yml` | macOS disk images on CircleCI, started by hand with the tag |
+| `.github/workflows/macos.yml` | The only workflow, the fallback for the disk images, started by hand |
 
 Details are in `docs/ARCHITECTURE.md`, the reasons for unusual choices in `DECISIONS.md`.
 
@@ -79,7 +80,7 @@ The app stays small and the work stays cheap, without trading away quality or se
 
 ## Release
 
-Windows, macOS and Android from one tag. Windows and Android are built on the maintainer's PC, only the macOS disk images on GitHub.
+Windows, macOS and Android from one tag. Windows and Android are built on the maintainer's PC, only the macOS disk images in the cloud: on CircleCI, or on GitHub if CircleCI fails.
 
 Versions follow SemVer: stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no number; a fixed beta gets a new patch number). First stable is `1.0.0`. Tag, release title and CHANGELOG heading are the same version.
 
@@ -88,8 +89,13 @@ Versions follow SemVer: stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no n
 3. Scan and update the dependencies (`docs/BUILDING.md`, at least once a month), merge, and run `scripts\check.ps1` on `main`.
 4. Push the tag `vX.Y.Z` or `vX.Y.Z-beta`. Nothing on GitHub reacts to it.
 5. Run `scripts\release.ps1 -Tag vX.Y.Z` (try it with `-DryRun` first). It checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` and the signed `Tessellators-Player-X.Y.Z.apk` from a fresh clone, checks the certificate, writes `SHA256SUMS.txt` and opens a **draft** release. The release title is the tag. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them.
-6. The maintainer starts `macos.yml` with the tag. It builds `Tessellators-Player-X.Y.Z-arm64.dmg` and `-x64.dmg` (ad-hoc signed, not notarised) and adds them to the draft, the checksums and the notes.
-7. Check the draft, then publish it. A published release is never changed.
+6. Get `Tessellators-Player-X.Y.Z-arm64.dmg` and `-x64.dmg` (ad-hoc signed, not notarised) into the draft.
+   - **CircleCI first.** Start a pipeline by hand (*Trigger Pipeline*) with the parameter `tag` set to the tag. Wait until the whole job is green: the interface test runs last. Download both `.dmg` files and `SHA256SUMS-macOS.txt` from the artifacts and compare the checksums. Then, while the release is still a draft:
+     1. Download `SHA256SUMS.txt` from the draft and add the two lines of `SHA256SUMS-macOS.txt` to it, so that one list covers all four files.
+     2. In the release notes, replace the row `| Desktop | macOS 13+ | follows shortly |` with one row for each disk image, the same as `macos.yml` writes them.
+     3. Upload the files with `gh release upload vX.Y.Z <both .dmg> SHA256SUMS.txt --clobber` and the notes with `gh release edit vX.Y.Z --notes-file <file>`. `SHA256SUMS-macOS.txt` itself is not part of the release.
+   - **`macos.yml` as the fallback**, only if CircleCI fails. The maintainer starts it with the tag. It does all of this by itself.
+7. Check the draft: two `.dmg`, one `.exe`, one `.apk` and `SHA256SUMS.txt`, all four files match the list after a fresh download, and the notes have no "follows shortly". Only then publish it: a published release is never changed and can't get files later.
 
 ## Roadmap (in order)
 
