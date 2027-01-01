@@ -3,7 +3,7 @@
 # Player for Music Assistant
 
 **A light, unofficial player and remote for [Music Assistant](https://music-assistant.io), by Tessellators.**
-Browse music and podcasts fluidly, pick a player, and keep a mini player on top of your work.
+Browse music, podcasts and audiobooks fluidly, pick a player, and keep a mini player on top of your work.
 
 **Beta** · Windows, macOS and Android · Free and open source (Apache-2.0)
 
@@ -62,7 +62,7 @@ The two work side by side against the same server, so you can use both.
 
 **Listening**
 - Now playing with a cover-coloured design, seek, shuffle and repeat.
-- Podcasts: jump 15 seconds back and forward, in every player and in the system's controls (not in Control Center on macOS).
+- Podcasts and audiobooks: jump 15 seconds back and forward, in every player and in the system's controls (not in Control Center on macOS).
 - A format line with codec, bit depth and sample rate; hi-res is shown in gold.
 - Choose the player and set its volume, or see that it is fixed for bit-perfect playback.
 - Move what is playing to another player in one click, at the same track and position, or group more players to play along in sync.
@@ -73,10 +73,11 @@ The two work side by side against the same server, so you can use both.
 
 **Browsing**
 - Search across all your Music Assistant sources at once, with your recent searches under the empty field (kept only on your device; Clear all removes them).
-- Library of albums, playlists, artists, tracks and podcasts, filtered by All, Local or Online, with favourites and a Recently played row at the top.
+- Library of albums, playlists, artists, tracks, podcasts and audiobooks, filtered by All, Local or Online, with favourites and a Recently played row at the top.
 - For you: the mixes your music services offer through Music Assistant, such as Deezer's Flow with its mood and genre Flows, or the mixes of Tidal, YouTube Music and Apple Music. Spotify offers none to apps like this one.
 - Album, playlist, artist and show pages that link into each other.
 - Podcast lists from Music Assistant's Pocket Casts provider: Up Next, New, In progress, Starred and History. Inside a show, search its episodes and sort them by date.
+- Audiobooks with their chapters: continue where you stopped, or start at any chapter.
 - Back goes one step at a time, and the app opens where you left off.
 - Rescan your local music on demand instead of waiting for Music Assistant's schedule.
 

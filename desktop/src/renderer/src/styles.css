@@ -341,6 +341,8 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
   grid-template-columns: 28px 44px minmax(0, 1fr) minmax(0, 0.8fr) 64px 110px;
   padding: 6px 10px; border-radius: var(--r-md);
 }
+.row.chapter { grid-template-columns: 28px minmax(0, 1fr) 64px 40px; }
+.now-right .row.chapter { grid-template-columns: 24px minmax(0, 1fr) auto 32px; padding: 6px 10px; }
 .row.compact { grid-template-columns: 40px minmax(0, 1fr) auto; padding: 6px 10px; gap: 12px; }
 .row:hover { background: var(--glass-2); }
 .row.current { background: var(--accent-soft); }
@@ -645,10 +647,10 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 :root[data-theme='light'] .mini-q.hires { color: #6e4600; }
 /* a little lower, clear of the window buttons above */
 .mini-controls { display: flex; align-items: center; gap: 2px; margin-top: 8px; }
-/* two more buttons for a podcast: closer together, so the title keeps its room */
-.mini.podcast { gap: 10px; }
-.mini.podcast .mini-controls { gap: 0; }
-.mini.podcast .t-play { margin: 0; }
+/* two more buttons for a podcast or an audiobook: closer together, so the title keeps its room */
+.mini.spoken { gap: 10px; }
+.mini.spoken .mini-controls { gap: 0; }
+.mini.spoken .t-play { margin: 0; }
 .mini-controls .t-btn { width: 32px; height: 32px; color: var(--text-2); }
 .mini-controls .t-play { width: 38px; height: 38px; margin: 0 2px; box-shadow: none; }
 .mini-controls .t-play:hover:not(:disabled) { transform: scale(1.05); box-shadow: none; }

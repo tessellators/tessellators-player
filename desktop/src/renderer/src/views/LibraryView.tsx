@@ -16,7 +16,8 @@ const TABS: Array<[LibTab, string]> = [
   ['albums', 'Albums'],
   ['artists', 'Artists'],
   ['tracks', 'Tracks'],
-  ['podcasts', 'Podcasts']
+  ['podcasts', 'Podcasts'],
+  ['audiobooks', 'Audiobooks']
 ]
 const SCOPES: Array<[Scope, string]> = [
   ['all', 'All'],
@@ -72,7 +73,8 @@ export function LibraryView({ active }: { active: boolean }) {
 
   const forYou = tab === 'foryou'
   const smartList = tab === 'podcasts' && podList !== 'shows'
-  const showScope = tab !== 'podcasts' && !forYou && localIds.length > 0 && onlineIds.length > 0
+  // a self-hosted audiobook server is neither local files nor a streaming service
+  const showScope = tab !== 'podcasts' && tab !== 'audiobooks' && !forYou && localIds.length > 0 && onlineIds.length > 0
   const currentUri = selectedQueue()?.current_item?.media_item?.uri
 
   // load lazily: only once the Library view is first opened
@@ -211,6 +213,7 @@ export function LibraryView({ active }: { active: boolean }) {
             <div className="empty">
               {smartList ? 'This list is empty in Pocket Casts.' : `Nothing here${filtersActive ? ' with these filters' : ''}.`}
               {tab === 'podcasts' && !pocketCasts && <div>Add the Pocket Casts provider in Music Assistant to see your shows here.</div>}
+              {tab === 'audiobooks' && !filtersActive && <div>Add a source with audiobooks in Music Assistant, such as Audiobookshelf or a folder of audiobooks, to see them here.</div>}
               {scope === 'local' && showScope && !filtersActive && <div>New files show up after Music Assistant rescans. Use “Rescan local music” above.</div>}
             </div>
           )}

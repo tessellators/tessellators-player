@@ -5,6 +5,7 @@ import { activeQueue, isUserPlayer, pickImage } from './ma/media'
 import { START, loadNav, saveNav, step, stepBack, type BrowseView, type Detail, type LibTab, type ListPrefs, type Nav, type View } from './nav'
 import { errorText } from './ma/errors'
 import type {
+  Chapter,
   MAEvent,
   MediaItem,
   MediaItemPalette,
@@ -19,7 +20,7 @@ import type {
 } from './ma/types'
 
 export type { BrowseView, Detail, DetailKind, View } from './nav'
-export type SearchKind = 'all' | 'track' | 'album' | 'artist' | 'playlist' | 'podcast'
+export type SearchKind = 'all' | 'track' | 'album' | 'artist' | 'playlist' | 'podcast' | 'audiobook'
 
 /** The search stays as it was until the app closes (also across the mini player round trip). */
 export interface SearchState {
@@ -595,6 +596,14 @@ export const playback = {
     const max = q.current_item.duration ?? 0
     playback.seek(max > 0 ? Math.min(max - 1, at + delta) : at + delta)
   },
+  /** Start a book at one of its chapters: a jump when it is already on, else a new start. */
+  playChapter: (book: MediaItem, chapter: Chapter) => {
+    const q = selectedQueue()
+    const on = q?.active && q.state !== 'idle' && q.current_item?.media_item?.uri === book.uri
+    // MA seeks in whole seconds: rounded up, so the chapter before is not heard again
+    if (on) playback.seek(Math.ceil(chapter.start))
+    else void playMedia(book.uri, 'replace', { start_item: String(chapter.position) })
+  },
   volumeBy: (delta: number) => {
     const p = selectedPlayer()
     if (!p) return
@@ -803,7 +812,7 @@ export function openTab(libTab: LibTab): void {
   set(step(get(), { libTab }))
 }
 
-/** Open an album, playlist, artist or podcast page in the given browse view (default: the current one). */
+/** Open an album, playlist, artist, podcast or audiobook page in the given browse view (default: the current one). */
 export function openDetail(d: Detail, where?: BrowseView): void {
   rememberSearch()
   const s = get()

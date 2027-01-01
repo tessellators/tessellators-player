@@ -7,10 +7,10 @@ import type { MediaItem, MediaItemImage } from './ma/types'
  */
 
 export type View = 'now' | 'search' | 'library' | 'queue' | 'settings'
-export type DetailKind = 'album' | 'playlist' | 'artist' | 'podcast'
+export type DetailKind = 'album' | 'playlist' | 'artist' | 'podcast' | 'audiobook'
 export type Detail = { kind: DetailKind; item: MediaItem }
 export type BrowseView = 'search' | 'library'
-export type LibTab = 'foryou' | 'playlists' | 'albums' | 'artists' | 'tracks' | 'podcasts'
+export type LibTab = 'foryou' | 'playlists' | 'albums' | 'artists' | 'tracks' | 'podcasts' | 'audiobooks'
 /** Where music lives: on this network (MA's filesystem providers) or a streaming service. */
 export type Scope = 'all' | 'local' | 'online'
 /** Podcasts are online only, so their tab swaps Local/Online for Pocket Casts' own lists. */
@@ -68,8 +68,8 @@ export function stepBack(s: Place & { history: Place[] }): Partial<Nav> | null {
 // ---------- the last place, kept for the next start ----------
 
 const VIEWS: View[] = ['now', 'search', 'library', 'queue']
-const KINDS: DetailKind[] = ['album', 'playlist', 'artist', 'podcast']
-const TABS: LibTab[] = ['foryou', 'playlists', 'albums', 'artists', 'tracks', 'podcasts']
+const KINDS: DetailKind[] = ['album', 'playlist', 'artist', 'podcast', 'audiobook']
+const TABS: LibTab[] = ['foryou', 'playlists', 'albums', 'artists', 'tracks', 'podcasts', 'audiobooks']
 const SCOPES: Scope[] = ['all', 'local', 'online']
 const POD_LISTS: PodList[] = ['shows', 'up_next', 'new_releases', 'in_progress', 'starred', 'history']
 export const ORDERS: Array<[string, string]> = [

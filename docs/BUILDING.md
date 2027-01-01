@@ -75,7 +75,7 @@ The app version comes from `desktop/package.json` for all three apps: Android's 
 
 ## The demo server
 
-`desktop/mock/ma-mock.mjs` is a small fake Music Assistant: invented artists, albums, tracks, playlists and podcasts, three players, generated covers. Use it for development, tests and **all screenshots**, never a real library.
+`desktop/mock/ma-mock.mjs` is a small fake Music Assistant: invented artists, albums, tracks, playlists, podcasts and audiobooks, three players, generated covers. Use it for development, tests and **all screenshots**, never a real library.
 
 ```powershell
 cd desktop

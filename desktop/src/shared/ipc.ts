@@ -72,7 +72,7 @@ export interface NowPlayingInfo {
   artist: string | null
   playing: boolean
   hasPlayer: boolean
-  /** a podcast episode that can jump back and forward 15 s */
+  /** a podcast episode or an audiobook that can jump back and forward 15 s */
   canSkip: boolean
 }
 

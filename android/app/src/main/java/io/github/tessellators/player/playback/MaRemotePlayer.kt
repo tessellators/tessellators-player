@@ -117,7 +117,7 @@ class MaRemotePlayer(looper: Looper, private val repo: MaRepository, private val
         .setArtworkUri(np.imageUrl?.let(Uri::parse))
         .setIsPlayable(true)
         .setIsBrowsable(false)
-        .setMediaType(if (np.isEpisode) MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE else MediaMetadata.MEDIA_TYPE_MUSIC)
+        .setMediaType(if (np.isEpisode) MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE else if (np.isBook) MediaMetadata.MEDIA_TYPE_AUDIO_BOOK else MediaMetadata.MEDIA_TYPE_MUSIC)
         .build()
 
     private val done: ListenableFuture<*> get() = Futures.immediateVoidFuture()

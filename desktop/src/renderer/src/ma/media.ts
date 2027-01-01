@@ -17,10 +17,18 @@ export function artistNames(item: { artists?: Array<{ name: string }> } | null |
   return (item?.artists ?? []).map((a) => a.name).filter(Boolean).join(', ')
 }
 
-/** Second line under a title: artists for music, the show for podcast episodes. */
-export function itemSubtitle(item: { artists?: Array<{ name: string }>; podcast?: { name: string } | null; media_type?: string } | null | undefined): string {
+type People = Array<{ name: string } | string>
+
+/** Authors or narrators in one line. */
+export function peopleNames(list: People | null | undefined): string {
+  return (list ?? []).map((p) => (typeof p === 'string' ? p : p?.name)).filter(Boolean).join(', ')
+}
+
+/** Second line under a title: artists for music, the show for podcast episodes, the authors of a book. */
+export function itemSubtitle(item: { artists?: Array<{ name: string }>; authors?: People; podcast?: { name: string } | null; media_type?: string } | null | undefined): string {
   if (!item) return ''
   if (item.media_type === 'podcast_episode') return item.podcast?.name ?? ''
+  if (item.media_type === 'audiobook') return peopleNames(item.authors)
   return artistNames(item)
 }
 

@@ -87,6 +87,7 @@
     <string name="action_pause">Pause</string>
     <string name="action_play">Play</string>
     <string name="now_from_podcast">Playing from podcast</string>
+    <string name="now_from_audiobook">Playing from audiobook</string>
     <string name="now_from_album">Playing from album</string>
     <string name="now_no_player">No player chosen</string>
     <string name="now_no_player_text">Pick where to play below.</string>
@@ -101,6 +102,7 @@
     <string name="action_go_to_album">Go to album</string>
     <string name="action_go_to_artist">Go to artist</string>
     <string name="action_continue_listening">Continue listening</string>
+    <string name="action_open_chapters">Open chapters</string>
     <string name="action_open_episodes">Open episodes</string>
     <string name="action_shuffle">Shuffle</string>
     <string name="action_unlike">Remove from favourites</string>
@@ -155,12 +157,14 @@
     <string name="type_artist">Artists</string>
     <string name="type_playlist">Playlists</string>
     <string name="type_podcast">Podcasts</string>
+    <string name="type_audiobook">Audiobooks</string>
     <string name="library_foryou">For you</string>
     <string name="library_albums">Albums</string>
     <string name="library_playlists">Playlists</string>
     <string name="library_artists">Artists</string>
     <string name="library_tracks">Tracks</string>
     <string name="library_podcasts">Podcasts</string>
+    <string name="library_audiobooks">Audiobooks</string>
     <string name="scope_all">All</string>
     <string name="scope_local">Local</string>
     <string name="scope_online">Online</string>
@@ -177,9 +181,14 @@
     <string name="podcasts_history">History</string>
     <string name="playlist">Playlist</string>
     <string name="podcast">Podcast</string>
+    <string name="audiobook">Audiobook</string>
+    <string name="audiobook_read_by">Read by %1$s</string>
+    <string name="audiobook_no_chapters">This audiobook has no chapters</string>
+    <string name="audiobooks_setup">Add a source with audiobooks in Music Assistant, such as Audiobookshelf or a folder of audiobooks.</string>
+    <string name="chapter">Chapter %1$d</string>
     <string name="artist">Artist</string>
     <string name="library_sort">Sort: %1$s</string>
-    <string name="search_hint">Search music and podcasts</string>
+    <string name="search_hint">Search music, podcasts and audiobooks</string>
     <string name="action_clear">Clear</string>
     <string name="search_failed">The search didn\'t work</string>
     <string name="search_recent">Recent searches</string>

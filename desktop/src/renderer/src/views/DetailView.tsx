@@ -5,6 +5,7 @@ import { artistNames, fmtTime, pickImage } from '../ma/media'
 import type { Album, MediaItem, Track } from '../ma/types'
 import { errorText } from '../ma/errors'
 import { Art, useMenu } from '../components/common'
+import { AudiobookView } from './AudiobookView'
 import { PodcastView } from './PodcastView'
 import { MediaCard, SkeletonGrid, SkeletonRows, SourceChips, TrackRow, containerMenu, trackMenu } from '../components/media'
 
@@ -153,8 +154,9 @@ export function DetailView({ detail }: { detail: Detail }) {
   )
 }
 
-/** Album, playlist and artist pages share one layout; podcasts list episodes. */
+/** Album, playlist and artist pages share one layout; podcasts list episodes, audiobooks chapters. */
 export function DetailPage({ detail }: { detail: Detail }) {
   if (detail.kind === 'podcast') return <PodcastView key={detail.item.uri} item={detail.item} />
+  if (detail.kind === 'audiobook') return <AudiobookView key={detail.item.uri} item={detail.item} />
   return <DetailView key={detail.item.uri} detail={detail} />
 }

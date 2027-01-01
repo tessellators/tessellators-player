@@ -94,6 +94,9 @@ import io.github.tessellators.player.ma.filterByName
 import io.github.tessellators.player.ma.refArgs
 import io.github.tessellators.player.ma.releaseTime
 import io.github.tessellators.player.ma.sortEpisodes
+import io.github.tessellators.player.ma.chapterAt
+import io.github.tessellators.player.ma.chapterEnd
+import io.github.tessellators.player.ma.chapters
 import io.github.tessellators.player.ui.Tab as AppTab
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
@@ -165,6 +168,12 @@ fun containerActions(repo: MaRepository, app: AppState, item: MediaItem): Action
         Action(R.string.action_continue_listening, R.drawable.ic_play_filled) { repo.playMedia(item.uri, "play") },
         Action(R.string.action_open_episodes, R.drawable.ic_list_music) { app.open(DetailRef("podcast", item)) },
         favAction(repo, item),
+    ) else if (item.mediaType == "audiobook") listOf(
+        Action(R.string.action_continue_listening, R.drawable.ic_play_filled) { repo.playMedia(item.uri, "replace") },
+        Action(R.string.action_open_chapters, R.drawable.ic_book_audio) { app.open(DetailRef("audiobook", item)) },
+        Action(R.string.action_play_next, R.drawable.ic_list_plus) { repo.playMedia(item.uri, "next") },
+        Action(R.string.action_add_to_queue, R.drawable.ic_list_end) { repo.playMedia(item.uri, "add") },
+        favAction(repo, item),
     ) else listOf(
         Action(R.string.action_play_now, R.drawable.ic_play_filled) { repo.playMedia(item.uri, "replace") },
         Action(R.string.action_shuffle, R.drawable.ic_shuffle) { repo.playMedia(item.uri, "replace", shuffle = true) },
@@ -181,6 +190,7 @@ private fun ownLine(item: MediaItem): String? = when (item.mediaType) {
     "album" -> listOfNotNull(item.artistLine().ifBlank { null }, item.year?.toString()).joinToString(" · ")
     "playlist" -> item.owner
     "podcast" -> item.publisher
+    "audiobook" -> item.artistLine().ifBlank { null }
     else -> null
 }
 
@@ -188,6 +198,7 @@ private fun ownLine(item: MediaItem): String? = when (item.mediaType) {
 private fun typeName(item: MediaItem): Int? = when (item.mediaType) {
     "playlist" -> R.string.playlist
     "podcast" -> R.string.podcast
+    "audiobook" -> R.string.audiobook
     "artist" -> R.string.artist
     else -> null
 }
@@ -258,7 +269,7 @@ private fun Loading() = Box(Modifier.fillMaxWidth().padding(32.dp), contentAlign
 
 // ---------- search ----------
 
-private val SEARCH_TYPES = listOf("all" to R.string.type_all, "track" to R.string.type_track, "album" to R.string.type_album, "artist" to R.string.type_artist, "playlist" to R.string.type_playlist, "podcast" to R.string.type_podcast)
+private val SEARCH_TYPES = listOf("all" to R.string.type_all, "track" to R.string.type_track, "album" to R.string.type_album, "artist" to R.string.type_artist, "playlist" to R.string.type_playlist, "podcast" to R.string.type_podcast, "audiobook" to R.string.type_audiobook)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -296,7 +307,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
         error = null
         try {
             // the last results stay on screen until these replace them
-            repo.setSearchResults(repo.search(query, if (kind == "all") listOf("artist", "album", "track", "playlist", "podcast") else listOf(kind)), key)
+            repo.setSearchResults(repo.search(query, if (kind == "all") listOf("artist", "album", "track", "playlist", "podcast", "audiobook") else listOf(kind)), key)
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive() // replaced by a newer request: not an error
             error = errorText(e)
@@ -349,9 +360,9 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                 }
                 query.isBlank() -> full { EmptyState(stringResource(R.string.search_empty), stringResource(R.string.search_empty_text)) }
                 r == null -> {}
-                listOf(r.tracks, r.albums, r.artists, r.playlists, r.podcasts).all { it.isEmpty() } && !loading -> full { EmptyState(stringResource(R.string.search_none), stringResource(R.string.search_none_text)) }
+                listOf(r.tracks, r.albums, r.artists, r.playlists, r.podcasts, r.audiobooks).all { it.isEmpty() } && !loading -> full { EmptyState(stringResource(R.string.search_none), stringResource(R.string.search_none_text)) }
                 kind == "track" -> items(r.tracks, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
-                kind != "all" -> items(r.artists + r.albums + r.playlists + r.podcasts) { m -> CardItem(repo, app, m, source = m.mediaType != "podcast") }
+                kind != "all" -> items(r.artists + r.albums + r.playlists + r.podcasts + r.audiobooks) { m -> CardItem(repo, app, m, source = m.mediaType != "podcast") }
                 else -> {
                     val top = SearchRank.top(r, query)
                     if (top.isNotEmpty()) {
@@ -363,7 +374,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
                         full { SectionTitle(stringResource(R.string.type_track)) }
                         items(r.tracks.take(4), span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
                     }
-                    listOf(R.string.type_artist to r.artists, R.string.type_album to r.albums, R.string.type_playlist to r.playlists, R.string.type_podcast to r.podcasts).forEach { (title, list) ->
+                    listOf(R.string.type_artist to r.artists, R.string.type_album to r.albums, R.string.type_playlist to r.playlists, R.string.type_podcast to r.podcasts, R.string.type_audiobook to r.audiobooks).forEach { (title, list) ->
                         if (list.isNotEmpty()) {
                             full { SectionTitle(stringResource(title)) }
                             full { Shelf(list.take(12)) { m -> CardItem(repo, app, m, width = 160, source = m.mediaType != "podcast") } }
@@ -378,7 +389,7 @@ fun SearchScreen(repo: MaRepository, app: AppState) {
 
 // ---------- library ----------
 
-internal val LIB_TABS = listOf("foryou" to R.string.library_foryou, "albums" to R.string.library_albums, "playlists" to R.string.library_playlists, "artists" to R.string.library_artists, "tracks" to R.string.library_tracks, "podcasts" to R.string.library_podcasts)
+internal val LIB_TABS = listOf("foryou" to R.string.library_foryou, "albums" to R.string.library_albums, "playlists" to R.string.library_playlists, "artists" to R.string.library_artists, "tracks" to R.string.library_tracks, "podcasts" to R.string.library_podcasts, "audiobooks" to R.string.library_audiobooks)
 internal val SCOPES = listOf("all" to R.string.scope_all, "local" to R.string.scope_local, "online" to R.string.scope_online)
 /** The same orders as on desktop. */
 internal val ORDERS = listOf("sort_name" to R.string.order_sort_name, "sort_name_desc" to R.string.order_sort_name_desc, "timestamp_added_desc" to R.string.order_timestamp_added_desc, "last_played_desc" to R.string.order_last_played_desc, "play_count_desc" to R.string.order_play_count_desc)
@@ -386,7 +397,7 @@ internal val POD_LISTS = listOf("shows" to R.string.podcasts_shows, "up_next" to
 private const val PAGE = 60
 /** A longer list is not renewed while you are in it. */
 private const val REFRESH_MAX = 300
-private val OPENS = setOf("album", "playlist", "artist", "podcast")
+private val OPENS = setOf("album", "playlist", "artist", "podcast", "audiobook")
 
 @Composable
 fun LibraryScreen(repo: MaRepository, app: AppState) {
@@ -405,7 +416,8 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
     LaunchedEffect(forYou, s.status, s.loaded) {
         if (forYou && s.loaded && s.status == MaClient.Status.Connected) repo.forYou().let { if (it.isNotEmpty() || lib.rows == null) lib.rows = it }
     }
-    val showScope = tab != "podcasts" && !forYou && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
+    // a self-hosted audiobook server is neither local files nor a streaming service
+    val showScope = tab != "podcasts" && tab != "audiobooks" && !forYou && s.localProviderIds.isNotEmpty() && s.onlineProviderIds.isNotEmpty()
     val smart = tab == "podcasts" && podList != "shows"
     // the fast way back to what you just had on, where the library starts; read each time it opens
     val start = tab == if (hasForYou) "foryou" else "albums"
@@ -512,6 +524,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                             tab == "podcasts" && s.pocketCasts == null -> stringResource(R.string.podcasts_setup)
                             fav && tab != "podcasts" -> stringResource(R.string.library_no_favourites)
                             local -> stringResource(R.string.library_empty_local)
+                            tab == "audiobooks" -> stringResource(R.string.audiobooks_setup)
                             else -> null
                         },
                         action = if (local && !fav) { { FilledTonalButton(onClick = { repo.rescanLocal() }, enabled = !s.syncing) { Text(stringResource(if (s.syncing) R.string.library_rescanning else R.string.library_rescan)) } } } else null,
@@ -519,7 +532,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
                 }
                 if (smart || tab == "tracks") items(lib.items, span = { GridItemSpan(maxLineSpan) }) { t -> TrackItem(repo, app, t) }
                 // the source only says something while both are shown
-                else items(lib.items) { m -> CardItem(repo, app, m, source = showScope && scope == "all") }
+                else items(lib.items) { m -> CardItem(repo, app, m, source = (showScope && scope == "all") || tab == "audiobooks") }
                 if (loadingMore) full { Loading() }
             }
             full { Spacer(Modifier.height(16.dp)) }
@@ -615,6 +628,10 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                     repo.item("music/podcasts/get", item)?.let { page.full = it }
                     page.tracks = sortEpisodes(repo.list("music/podcasts/podcast_episodes", item.refArgs()), oldestFirst = false)
                 }
+                "audiobook" -> {
+                    page.full = repo.book(item)
+                    page.tracks = emptyList()
+                }
                 else -> {
                     repo.item("music/artists/get", item)?.let { page.full = it }
                     page.tracks = attempt { repo.list("music/artists/top_tracks", item.refArgs()).take(10) } ?: page.tracks.orEmpty()
@@ -632,6 +649,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
     val query = ref.query.text.toString()
     // while you search a show, its header makes room, so the results stay above the keyboard
     val searching = ref.kind == "podcast" && (query.isNotEmpty() || WindowInsets.isImeVisible)
+    val at = if (ref.kind == "audiobook") bookPosition(repo, s, full) else null
     val list = remember(all, query, app.prefs.oldestFirst) { if (ref.kind == "podcast") filterByName(sortEpisodes(all, app.prefs.oldestFirst), query) else all }
     val barSpace = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + BAR_HEIGHT
     val past = with(LocalDensity.current) { 260.dp.roundToPx() }
@@ -640,7 +658,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
     val surface = MaterialTheme.colorScheme.surface
     Box(Modifier.fillMaxSize()) {
         LazyVerticalGrid(GridCells.Adaptive(160.dp), state = page.grid, contentPadding = PaddingValues(horizontal = SIDE), modifier = Modifier.fillMaxSize()) {
-            full("header") { if (searching) Spacer(Modifier.height(barSpace)) else DetailHeader(repo, app, ref, full, tracks, barSpace) }
+            full("header") { if (searching) Spacer(Modifier.height(barSpace)) else DetailHeader(repo, app, ref, full, tracks, barSpace, at) }
             if (error != null) full { EmptyState(stringResource(R.string.load_failed), error?.let { stringResource(it) }) }
             else if (tracks == null) full { Loading() }
             if (ref.kind == "podcast" && all.size > 1) full("tools") { EpisodeTools(app, ref, dated = all.first().releaseTime() != null) }
@@ -660,6 +678,21 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                         else -> null
                     },
                 )
+            }
+            if (ref.kind == "audiobook" && tracks != null) {
+                val chapters = full.chapters()
+                val length = full.duration?.toDouble() ?: 0.0
+                val current = if (at != null) chapterAt(chapters, at) else -1
+                val heard = at ?: if (full.fullyPlayed == true) Double.MAX_VALUE else (full.resumePositionMs ?: 0) / 1000.0
+                if (chapters.isEmpty()) full { EmptyState(stringResource(R.string.audiobook_no_chapters)) }
+                itemsIndexed(chapters, span = { _, _ -> GridItemSpan(maxLineSpan) }) { i, ch ->
+                    val end = chapterEnd(chapters, i, length)
+                    TrackListItem(
+                        title = chapterName(ch, i), supporting = "", trailing = if (end > ch.start) fmtTime(end - ch.start) else null, artUrl = null,
+                        number = i + 1, current = i == current, dimmed = i != current && end > 0 && end <= heard,
+                        onClick = { repo.playChapter(full, ch) }, onMore = null,
+                    )
+                }
             }
             if (page.albums.isNotEmpty()) {
                 full { SectionTitle(stringResource(R.string.library_albums)) }
@@ -683,16 +716,27 @@ private suspend fun <T> attempt(load: suspend () -> T): T? = try { load() } catc
 
 /** Cover, name and what to do with it, in the light of its own cover. */
 @Composable
-private fun DetailHeader(repo: MaRepository, app: AppState, ref: DetailRef, full: MediaItem, tracks: List<MediaItem>?, barSpace: Dp) = Box(Modifier.bleed(SIDE)) {
+private fun DetailHeader(repo: MaRepository, app: AppState, ref: DetailRef, full: MediaItem, tracks: List<MediaItem>?, barSpace: Dp, at: Double?) = Box(Modifier.bleed(SIDE)) {
     Backdrop(img(repo.ma, full.bestImage(), 160), Modifier.matchParentSize())
     Column(Modifier.fillMaxWidth().padding(top = barSpace, start = 16.dp, end = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Artwork(img(repo.ma, full.bestImage(), 512), Modifier.size(216.dp), if (ref.kind == "artist") CircleShape else RoundedCornerShape(24.dp), ref.kind)
         Spacer(Modifier.height(20.dp))
         Text(full.name, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
+        // while the book plays its own position counts, else where the server says you stopped
+        val stopped = at ?: if (full.fullyPlayed == true) 0.0 else (full.resumePositionMs ?: 0) / 1000.0
         val sub = when (ref.kind) {
             "album" -> listOfNotNull(full.artistLine().ifBlank { null }, full.year?.toString(), tracks?.let { pluralStringResource(R.plurals.queue_tracks, it.size, it.size) })
             "playlist" -> listOfNotNull(full.owner, tracks?.let { pluralStringResource(R.plurals.queue_tracks, it.size, it.size) })
             "podcast" -> listOfNotNull(full.publisher, tracks?.let { pluralStringResource(R.plurals.episodes, it.size, it.size) })
+            "audiobook" -> {
+                val length = full.duration?.toDouble() ?: 0.0
+                listOfNotNull(
+                    full.artistLine().ifBlank { null },
+                    full.narrators.joinToString(", ").ifBlank { null }?.let { stringResource(R.string.audiobook_read_by, it) },
+                    if (length > 0) fmtTime(length) else null,
+                    if (stopped > 0 && length > stopped) stringResource(R.string.queue_left, fmtTime(length - stopped)) else if (full.fullyPlayed == true && at == null) stringResource(R.string.played) else null,
+                )
+            }
             else -> listOf(stringResource(R.string.artist))
         }
         Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
@@ -705,6 +749,15 @@ private fun DetailHeader(repo: MaRepository, app: AppState, ref: DetailRef, full
                     AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); FitLabel(stringResource(R.string.action_continue))
                 }
                 FilledTonalButton(onClick = { tracks?.firstOrNull()?.let { repo.playMedia(it.uri, "play") } }, enabled = !tracks.isNullOrEmpty(), modifier = size) { FitLabel(stringResource(R.string.podcast_play_latest)) }
+            } else if (ref.kind == "audiobook") {
+                val np = repo.nowPlaying()
+                // stopped or finished, it has to be started again
+                val live = at != null && np.queue?.state != "idle"
+                val playing = live && np.playing
+                Button(onClick = { if (live) repo.playPause() else repo.playMedia(full.uri, "replace") }, modifier = size) {
+                    AppIcon(if (playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp))
+                    FitLabel(stringResource(if (playing) R.string.action_pause else if (stopped > 0) R.string.action_continue else R.string.action_play))
+                }
             } else {
                 Button(onClick = { repo.playMedia(full.uri, "replace") }, modifier = size) {
                     AppIcon(R.drawable.ic_play_filled, null); Spacer(Modifier.width(8.dp)); FitLabel(stringResource(R.string.action_play))

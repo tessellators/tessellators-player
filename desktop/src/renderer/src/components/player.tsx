@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowRightToLine, Check, ChevronDown, Heart, Plus, Pause, Play, Power, Repeat, Repeat1, RotateCcw, RotateCw, Shuffle, SkipBack, SkipForward, Speaker, Volume1, Volume2, VolumeX } from 'lucide-react'
 import { isFav, ma, playback, selectPlayer, selectedPlayer, selectedQueue, toggleFavorite, useStore, visiblePlayers } from '../store'
-import { artistNames, fmtTime, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
-import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, PodcastEpisode, QueueItem, Track } from '../ma/types'
+import { fmtTime, itemSubtitle, hasFeature, pickImage, qualityLabel, qualityParts, isHiRes } from '../ma/media'
+import type { Album, AudioFormat, MediaItem, MediaItemImage, Player, PlayerQueue, QueueItem, Track } from '../ma/types'
 import { Slider, useTicker, useMenuKeys } from './common'
 
 export interface NowPlaying {
@@ -24,6 +24,9 @@ export interface NowPlaying {
   format: AudioFormat | null
   hires: boolean
   isEpisode: boolean
+  isBook: boolean
+  /** a podcast episode or an audiobook: something to jump back and forward in */
+  spoken: boolean
   canSeek: boolean
 }
 
@@ -43,11 +46,11 @@ export function useNowPlaying(): NowPlaying {
   const media = player?.current_media ?? null
 
   const isEpisode = track?.media_type === 'podcast_episode'
-  const podcast = isEpisode ? ((track as unknown as PodcastEpisode).podcast ?? null) : null
+  const isBook = track?.media_type === 'audiobook'
   const title = track?.name ?? item?.name ?? media?.title ?? null
-  const artist = (isEpisode ? podcast?.name : track ? artistNames(track) : '') || media?.artist || null
-  const albumItem = isEpisode ? null : ((track?.album as Album | undefined) ?? null)
-  const album = albumItem?.name ?? (isEpisode ? null : media?.album) ?? null
+  const artist = itemSubtitle(track) || media?.artist || null
+  const albumItem = isEpisode || isBook ? null : ((track?.album as Album | undefined) ?? null)
+  const album = albumItem?.name ?? (isEpisode || isBook ? null : media?.album) ?? null
   const image = item ? pickImage(item) : null
   const client = ma()
   const imageUrl = (image && client?.imageUrl(image, 1024)) || client?.absolute(media?.image_url) || null
@@ -82,6 +85,8 @@ export function useNowPlaying(): NowPlaying {
     format: fmt,
     hires: isHiRes(fmt),
     isEpisode,
+    isBook,
+    spoken: isEpisode || isBook,
     canSeek: duration > 0 && (useQueue || hasFeature(player, 'seek'))
   }
 }
@@ -90,9 +95,9 @@ export function useNowPlaying(): NowPlaying {
 
 export const SKIP_SECONDS = 15
 
-/** 15 s back or forward, for podcast episodes only. */
+/** 15 s back or forward, for podcast episodes and audiobooks only. */
 export function SkipButton({ np, dir, size }: { np: NowPlaying; dir: 'back' | 'forward'; size: number }) {
-  if (!np.isEpisode) return null
+  if (!np.spoken) return null
   const Icon = dir === 'back' ? RotateCcw : RotateCw
   const label = dir === 'back' ? 'Back 15 seconds' : 'Forward 15 seconds'
   return (

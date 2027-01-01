@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.0-beta] - 2027-01-01
+
+### Added
+- Audiobooks: a section in the Library and results in Search, from any source that brings audiobooks to Music Assistant. Desktop and Android.
+- Audiobooks: a page for each book with its authors, narrators, the time left and its chapters. Continue goes on where you stopped, and a chapter starts when you pick it. Desktop and Android.
+- Audiobooks: Now playing names the chapter. On desktop it also lists all chapters.
+- Audiobooks: the buttons to jump 15 seconds back and forward, in the same places as for podcasts.
+
+### Security
+- Updated three packages that are only used to build and test the desktop app (ws, minimatch, tar).
+
 ## [0.11.0-beta] - 2026-12-31
 
 ### Added

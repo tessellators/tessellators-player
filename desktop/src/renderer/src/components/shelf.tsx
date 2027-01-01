@@ -6,7 +6,7 @@ import { domainLabel, pickImage } from '../ma/media'
 import { Art, useMenu } from './common'
 import { itemMenu, MoreButton } from './media'
 
-const OPENS: string[] = ['album', 'playlist', 'artist', 'podcast']
+const OPENS: string[] = ['album', 'playlist', 'artist', 'podcast', 'audiobook']
 const unique = (l: MediaItem[] | null | undefined): MediaItem[] => (l ?? []).filter((x, i, a) => x?.uri && x.media_type !== 'folder' && a.findIndex((y) => y.uri === x.uri) === i)
 
 /**
@@ -99,7 +99,7 @@ export function RecentlyPlayed({ active }: { active: boolean }) {
     if (!active || !c || status !== 'connected') return
     c.call<MediaItem[]>('music/recently_played_items', {
       limit: 16,
-      media_types: ['album', 'playlist', 'artist', 'track', 'radio', 'podcast'],
+      media_types: ['album', 'playlist', 'artist', 'track', 'radio', 'podcast', 'audiobook'],
       // what the user started (an album, not each of its tracks), finished or not
       user_initiated_only: true,
       fully_played_only: false

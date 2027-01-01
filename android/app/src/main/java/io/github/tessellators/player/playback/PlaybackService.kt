@@ -41,8 +41,8 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, player).setSessionActivity(open).setCallback(TrustedOnly()).build()
         scope.launch { repo.state.collectLatest { player.update(it) } }
         scope.launch {
-            repo.state.map { repo.nowPlaying(it).canSkip }.distinctUntilChanged().collectLatest { podcast ->
-                session?.setMediaButtonPreferences(if (podcast) podcastButtons() else emptyList())
+            repo.state.map { repo.nowPlaying(it).canSkip }.distinctUntilChanged().collectLatest { spoken ->
+                session?.setMediaButtonPreferences(if (spoken) spokenButtons() else emptyList())
             }
         }
         // keep the extrapolated position honest while something plays; paused, there is nothing to refresh
@@ -56,8 +56,8 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
-    /** For a podcast, 15 s back and forward sit next to play; previous and next move to the outer places. Music keeps Android's own buttons. */
-    private fun podcastButtons() = listOf(
+    /** For a podcast or an audiobook, 15 s back and forward sit next to play; previous and next move to the outer places. Music keeps Android's own buttons. */
+    private fun spokenButtons() = listOf(
         button(CommandButton.ICON_SKIP_BACK_15, Player.COMMAND_SEEK_BACK, R.string.action_back_15).setSlots(CommandButton.SLOT_BACK).build(),
         button(CommandButton.ICON_SKIP_FORWARD_15, Player.COMMAND_SEEK_FORWARD, R.string.action_forward_15).setSlots(CommandButton.SLOT_FORWARD).build(),
         button(CommandButton.ICON_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS, R.string.action_previous).setSlots(CommandButton.SLOT_BACK_SECONDARY, CommandButton.SLOT_OVERFLOW).build(),

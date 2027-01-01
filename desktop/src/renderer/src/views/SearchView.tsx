@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { History, Play, Search as SearchIcon, X } from 'lucide-react'
 import { ma, openDetail, playMedia, rememberSearch, saveRecent, setSearch, useStore, type DetailKind, type SearchKind } from '../store'
-import { artistNames, pickImage, sourceOptions } from '../ma/media'
+import { itemSubtitle, pickImage, sourceOptions } from '../ma/media'
 import { pickTop, rankResults } from '../ma/rank'
 import type { MediaItem, SearchResults, Track } from '../ma/types'
 import { errorText } from '../ma/errors'
@@ -15,7 +15,8 @@ const KINDS: Array<[SearchKind, string]> = [
   ['album', 'Albums'],
   ['artist', 'Artists'],
   ['playlist', 'Playlists'],
-  ['podcast', 'Podcasts']
+  ['podcast', 'Podcasts'],
+  ['audiobook', 'Audiobooks']
 ]
 
 export function SearchView({ active }: { active: boolean }) {
@@ -63,7 +64,7 @@ export function SearchView({ active }: { active: boolean }) {
     setError(null)
     const args: Record<string, unknown> = {
       search_query: query,
-      media_types: kind === 'all' ? ['artist', 'album', 'track', 'playlist', 'podcast'] : [kind],
+      media_types: kind === 'all' ? ['artist', 'album', 'track', 'playlist', 'podcast', 'audiobook'] : [kind],
       limit: kind === 'all' ? 25 : 50
     }
     if (source === 'library') args.library_only = true
@@ -90,7 +91,8 @@ export function SearchView({ active }: { active: boolean }) {
   const artists = res?.artists ?? []
   const playlists = res?.playlists ?? []
   const podcasts = res?.podcasts ?? []
-  const total = tracks.length + albums.length + artists.length + playlists.length + podcasts.length
+  const audiobooks = res?.audiobooks ?? []
+  const total = tracks.length + albums.length + artists.length + playlists.length + podcasts.length + audiobooks.length
   const top = pickTop(res, query)
 
   return (
@@ -187,6 +189,7 @@ export function SearchView({ active }: { active: boolean }) {
           <Section title="Albums" items={albums.slice(0, 12)} onMenu={(e, it) => menu.open(e, containerMenu(it))} />
           <Section title="Playlists" items={playlists.slice(0, 12)} onMenu={(e, it) => menu.open(e, containerMenu(it))} />
           <Section title="Podcasts" items={podcasts.slice(0, 12)} onMenu={(e, it) => menu.open(e, containerMenu(it))} />
+          <Section title="Audiobooks" items={audiobooks.slice(0, 12)} onMenu={(e, it) => menu.open(e, containerMenu(it))} />
         </>
       )}
 
@@ -201,6 +204,7 @@ export function SearchView({ active }: { active: boolean }) {
       {res && kind === 'artist' && <Section title="" items={artists} onMenu={(e, it) => menu.open(e, containerMenu(it))} />}
       {res && kind === 'playlist' && <Section title="" items={playlists} onMenu={(e, it) => menu.open(e, containerMenu(it))} />}
       {res && kind === 'podcast' && <Section title="" items={podcasts} onMenu={(e, it) => menu.open(e, containerMenu(it))} />}
+      {res && kind === 'audiobook' && <Section title="" items={audiobooks} onMenu={(e, it) => menu.open(e, containerMenu(it))} />}
       {menu.node}
     </div>
   )
@@ -228,9 +232,10 @@ function TopCard({ item, onMenu }: { item: MediaItem; onMenu: (e: React.MouseEve
       album: 'Album',
       playlist: 'Playlist',
       track: 'Track',
-      podcast: 'Podcast'
+      podcast: 'Podcast',
+      audiobook: 'Audiobook'
     }[item.media_type] ?? ''
-  const sub = isTrack || item.media_type === 'album' ? artistNames(item as Track) : ''
+  const sub = isTrack || item.media_type === 'album' || item.media_type === 'audiobook' ? itemSubtitle(item) : ''
   const open = () => {
     if (isTrack) void playMedia(item.uri, 'play')
     else openDetail({ kind: item.media_type as DetailKind, item })

@@ -9,14 +9,14 @@ const LUCIDE = join(import.meta.dirname, '../../desktop/node_modules/lucide-reac
 const OUT = join(import.meta.dirname, '../app/src/main/res/drawable')
 
 const OUTLINE = [
-  'arrow-down', 'arrow-down-up', 'arrow-left', 'arrow-right', 'arrow-up', 'audio-lines', 'check', 'chevron-down', 'disc-3', 'download',
+  'arrow-down', 'arrow-down-up', 'arrow-left', 'arrow-right', 'arrow-up', 'audio-lines', 'book-audio', 'check', 'chevron-down', 'disc-3', 'download',
   'ellipsis-vertical', 'external-link', 'heart', 'history', 'infinity', 'key-round', 'library', 'list-end',
   'list-music', 'list-plus', 'log-out', 'mic-vocal', 'music-2', 'network', 'palette', 'plus', 'podcast', 'radio',
   'refresh-cw', 'repeat', 'repeat-1', 'search', 'server', 'settings', 'shuffle', 'speaker', 'trash-2', 'volume-2', 'volume-x', 'x',
 ]
 // filled only for playing controls and an active state
 const FILLED = ['heart', 'pause', 'play', 'skip-back', 'skip-forward']
-// 15 s back and forward for podcasts: an arrow around "15", the same drawing as in desktop's player.tsx
+// 15 s back and forward for podcasts and audiobooks: an arrow around "15", the same drawing as in desktop's player.tsx
 const JUMPS = { 'rotate-ccw': 'back_15', 'rotate-cw': 'forward_15' }
 const FIFTEEN = ['M8.2 9.6 10 8.4v7.2', 'M15.8 8.4h-2.9l-.3 3.1c.5-.3 1-.4 1.5-.4a2.25 2.25 0 0 1 0 4.5c-.8 0-1.4-.3-1.8-.8']
 const MIRRORED = new Set(['arrow-left', 'arrow-right', 'external-link', 'list-end', 'list-music', 'list-plus', 'log-out'])

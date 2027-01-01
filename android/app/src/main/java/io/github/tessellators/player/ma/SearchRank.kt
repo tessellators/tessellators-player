@@ -24,7 +24,7 @@ object SearchRank {
         val name = fold(item.name)
         val nameWords = words(item.name)
         val artists = item.artists.joinToString(" ") { it.name }
-        val other = words("$artists ${item.album?.name ?: ""} ${item.publisher ?: ""}")
+        val other = words("$artists ${(item.authors + item.narrators).joinToString(" ")} ${item.album?.name ?: ""} ${item.publisher ?: ""}")
         val all = nameWords + other
         val hits = qw.count { w -> all.any { it.startsWith(w) } }
         var s = hits * 100.0 / qw.size
@@ -47,13 +47,14 @@ object SearchRank {
         tracks = rank(r.tracks, query),
         playlists = rank(r.playlists, query),
         podcasts = rank(r.podcasts, query),
+        audiobooks = rank(r.audiobooks, query),
     )
 
     /** The best few across types, with a slight lean to artist, then track, album, playlist.
      *  Each type offers its two best, the second a little lower, so one type rarely fills all places. */
     fun top(r: SearchResults?, query: String, n: Int = 3): List<MediaItem> {
         if (r == null) return emptyList()
-        return listOf(r.artists to 4, r.tracks to 3, r.albums to 2, r.playlists to 1, r.podcasts to 0)
+        return listOf(r.artists to 4, r.tracks to 3, r.albums to 2, r.playlists to 1, r.podcasts to 0, r.audiobooks to 0)
             .flatMap { (list, bonus) -> list.take(2).mapIndexed { i, it -> it to score(it, query) + bonus - i * 12 } }
             .sortedByDescending { it.second }
             .take(n)

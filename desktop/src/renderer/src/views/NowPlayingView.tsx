@@ -1,9 +1,12 @@
+import { useEffect, useRef } from 'react'
 import { ListMusic, Music4, Play } from 'lucide-react'
 import { go, openDetail, queueOps, useStore } from '../store'
 import { fmtTime, itemSubtitle, pickImage } from '../ma/media'
+import { chapterAt } from '../ma/chapters'
 import type { MediaItem } from '../ma/types'
 import { Art } from '../components/common'
 import { LikeButton, PowerButton, SeekBar, Transport, VolumeControl, useNowPlaying } from '../components/player'
+import { ChapterRows, useChapters } from '../components/chapters'
 import { SourceChips } from '../components/media'
 
 export function NowPlayingView() {
@@ -12,7 +15,15 @@ export function NowPlayingView() {
   const status = useStore((s) => s.status)
   const curIdx = np.item ? queueItems.findIndex((i) => i.queue_item_id === np.item!.queue_item_id) : -1
   const upNext = curIdx >= 0 ? queueItems.slice(curIdx + 1, curIdx + 30) : queueItems.slice(0, 30)
-  const firstArtist = np.isEpisode ? undefined : (np.track?.artists?.[0] as MediaItem | undefined)
+  const book = np.isBook ? (np.track as MediaItem) : null
+  const chapters = useChapters(book)
+  const chapter = chapterAt(chapters, np.elapsed)
+  const panel = useRef<HTMLDivElement>(null)
+  // the chapter that plays stays in sight
+  useEffect(() => {
+    panel.current?.querySelector('.row.chapter.current')?.scrollIntoView({ block: 'nearest' })
+  }, [book?.uri, chapter, chapters.length])
+  const firstArtist = np.spoken ? undefined : (np.track?.artists?.[0] as MediaItem | undefined)
   const podcastItem = np.isEpisode ? ((np.track as unknown as { podcast?: MediaItem | null })?.podcast ?? null) : null
 
   if (!np.player) {
@@ -47,6 +58,11 @@ export function NowPlayingView() {
               np.artist ?? (np.title ? '' : `on ${np.player.name}`)
             )}
           </div>
+          {book && (
+            <div className="now-album">
+              <button onClick={() => openDetail({ kind: 'audiobook', item: book }, 'library')}>{chapters[chapter]?.name || 'Open audiobook'}</button>
+            </div>
+          )}
           {np.album && (
             <div className="now-album">
               {np.albumItem?.uri ? (
@@ -71,20 +87,21 @@ export function NowPlayingView() {
 
       <aside className="now-right">
         <div className="panel-head">
-          <h3>Up next</h3>
+          <h3>{chapters.length ? 'Chapters' : 'Up next'}</h3>
           <button className="link" onClick={() => go('queue')}>
             Open queue
           </button>
         </div>
-        <div className="panel-body">
-          {upNext.length === 0 && (
+        <div className="panel-body" ref={panel}>
+          {book && chapters.length > 0 && <ChapterRows book={book} chapters={chapters} duration={np.duration} current={chapter} heard={np.elapsed} playing={np.playing} />}
+          {!chapters.length && upNext.length === 0 && (
             <div className="empty" style={{ padding: '40px 10px' }}>
               <ListMusic size={36} />
-              <div>The queue is empty after this track.</div>
+              <div>The queue is empty after this{np.isBook ? ' audiobook' : ' track'}.</div>
             </div>
           )}
           <div className="rows">
-            {upNext.map((qi) => (
+            {!chapters.length && upNext.map((qi) => (
               <div key={qi.queue_item_id} className="row compact" onDoubleClick={() => queueOps.playIndex(qi.queue_item_id)} title="Double-click to play">
                 <div style={{ width: 40, position: 'relative' }}>
                   <Art image={pickImage(qi)} size={80} />
