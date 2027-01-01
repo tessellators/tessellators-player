@@ -1,11 +1,11 @@
-name: Beta feedback
+name: Feedback
 description: First impressions, what you like, what confused you
 labels: [feedback]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for trying the beta. Short notes are welcome. Please **do not** include tokens, server addresses or screenshots of your personal library.
+        Thanks for trying Player. Short notes are welcome. Please **do not** include tokens, server addresses or screenshots of your personal library.
   - type: dropdown
     id: app
     attributes:

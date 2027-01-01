@@ -6,7 +6,7 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **The Android rule is enforced in code.** Android's network security configuration cannot limit plain http to private address ranges (`network_security_config.xml`).
 - **Cover art only through the Music Assistant server.** The apps never load images from a music service's own host, so that service does not see the device (`client.ts`, `MaClient.kt`).
 - **The update check is opt-in and never installs.** It sends one request to GitHub, and the user downloads the new version by hand (`update.ts`, `Updates.kt`).
-- **0.x betas are not marked as pre-releases.** The update check and the download link skip pre-releases, so a marked beta would reach nobody (`scripts/release.ps1`).
+- **From 1.0.0 on a beta is a pre-release, and stable users are not offered betas.** The update check and the download link skip pre-releases. The 0.x betas were not marked, or the update check would have reached nobody (`scripts/release.ps1`).
 - **One version for all apps.** Android reads it from `desktop/package.json`, and a beta gets a lower version code than its stable release (`build.gradle.kts`).
 - **React components, Preact at runtime.** This keeps the interface code near 130 kB instead of 330 kB (`electron.vite.config.ts`).
 - **macOS media keys run through a silent media session.** Global shortcuts would need the Accessibility permission (`macNowPlaying.ts`).

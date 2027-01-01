@@ -5,9 +5,9 @@
 **A light, unofficial player and remote for [Music Assistant](https://music-assistant.io), by Tessellators.**
 Browse music, podcasts and audiobooks fluidly, pick a player, and keep a mini player on top of your work.
 
-**Beta** · Windows, macOS and Android · Free and open source (Apache-2.0)
+Windows, macOS and Android · Free and open source (Apache-2.0)
 
-[**Download**](../../releases/latest) · [Give feedback](../../issues/new?template=beta_feedback.yml) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
+[**Download**](../../releases/latest) · [Give feedback](../../issues/new?template=feedback.yml) · [Report a bug](../../issues/new?template=bug_report.yml) · [Suggest a feature](../../issues/new?template=feature_request.yml)
 
 <img src="docs/screenshots/desktop-now-playing.webp" alt="Desktop app: now playing" width="780">
 
@@ -18,9 +18,6 @@ Browse music, podcasts and audiobooks fluidly, pick a player, and keep a mini pl
 <sub>Unofficial. Not affiliated with or endorsed by Music Assistant, Home Assistant or the Open Home Foundation. "Music Assistant" and "Home Assistant" are names of projects of the Open Home Foundation and are used here only to describe what this app works with.</sub>
 
 </div>
-
-> [!NOTE]
-> **Beta.** The app works day to day, but it is new and has only been used on a few setups so far. Expect rough edges, and please tell us what you notice: [give feedback](../../issues/new?template=beta_feedback.yml), even if it is just a first impression.
 
 > [!IMPORTANT]
 > **Built with agentic AI. No guarantee.** Agentic AI was used to build this project, including code, tests and documents. It can contain errors and security problems that nobody has noticed yet. Review and verify the code yourself before you rely on it. See [Disclaimer](#disclaimer).
@@ -192,8 +189,6 @@ Security comes first in this project. What the app stores and sends is in the [p
 
 If you allow it, the app (desktop and Android) asks GitHub (api.github.com) once a day whether a newer release exists. GitHub sees your IP address and the app version, as with any visit to github.com ([GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)). Nothing about your Music Assistant server, players or library is sent, and nothing is downloaded or installed: the app shows what's new and links to the release page. The app asks once after setup; change it any time in Settings, where Check now also works with the daily check off. On Android it checks only while the app is open, never in the background.
 
-v0.2.0 and older don't recognise beta versions and report "up to date". If you still run one of them, download the latest release once by hand; from v0.3.0-beta on the check finds betas.
-
 Found a problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 
 ## Build from source
@@ -236,7 +231,7 @@ Both apps speak Music Assistant's WebSocket API directly. The desktop app is Ele
 
 This is a young project and your feedback shapes it. Please open an issue when something breaks, feels wrong or is missing:
 
-- [Give beta feedback](../../issues/new?template=beta_feedback.yml): first impressions, what you like, what confused you. No bug needed.
+- [Give feedback](../../issues/new?template=feedback.yml): first impressions, what you like, what confused you. No bug needed.
 - [Report a bug](../../issues/new?template=bug_report.yml): what you did, what you expected, your OS and Music Assistant version.
 - [Suggest a feature](../../issues/new?template=feature_request.yml): describe the moment where you missed it. Ideas that keep the app light are the most likely to land.
 - Security problems: please report them privately, see [SECURITY.md](SECURITY.md).
