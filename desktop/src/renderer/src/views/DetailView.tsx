@@ -3,6 +3,7 @@ import { ListEnd, ListPlus, Play, Radio, Shuffle } from 'lucide-react'
 import { ma, playMedia, selectedQueue, useStore, type Detail } from '../store'
 import { artistNames, fmtTime, pickImage } from '../ma/media'
 import type { Album, MediaItem, Track } from '../ma/types'
+import { NO_LIMIT } from '../ma/client'
 import { errorText } from '../ma/errors'
 import { Art, useMenu } from '../components/common'
 import { AudiobookView } from './AudiobookView'
@@ -38,25 +39,26 @@ export function DetailView({ detail }: { detail: Detail }) {
     setData(null)
     setError(null)
     const ref = { item_id: item.item_id, provider_instance_id_or_domain: item.provider }
+    const all = { ...ref, limit: NO_LIMIT }
     const load = async (): Promise<Loaded> => {
       if (kind === 'album') {
         const [full, tracks] = await Promise.all([
           c.call<Album>('music/albums/get', ref).catch(() => item as Album),
-          c.call<Track[]>('music/albums/album_tracks', ref, 60000)
+          c.call<Track[]>('music/albums/album_tracks', all, 60000)
         ])
         return { item: full ?? item, tracks: tracks ?? [], albums: [] }
       }
       if (kind === 'playlist') {
         const [full, tracks] = await Promise.all([
           c.call<MediaItem>('music/playlists/get', ref).catch(() => item),
-          c.call<Track[]>('music/playlists/playlist_tracks', ref, 120000)
+          c.call<Track[]>('music/playlists/playlist_tracks', all, 120000)
         ])
         return { item: full ?? item, tracks: tracks ?? [], albums: [] }
       }
       const [full, tracks, albums] = await Promise.all([
         c.call<MediaItem>('music/artists/get', ref).catch(() => item),
         c.call<Track[]>('music/artists/top_tracks', ref, 60000).catch(() => [] as Track[]),
-        c.call<Album[]>('music/artists/artist_albums', ref, 60000).catch(() => [] as Album[])
+        c.call<Album[]>('music/artists/artist_albums', all, 60000).catch(() => [] as Album[])
       ])
       return { item: full ?? item, tracks: (tracks ?? []).slice(0, 10), albums: albums ?? [] }
     }

@@ -97,7 +97,7 @@ const focused = () => page.evaluate(() => document.activeElement?.getAttribute('
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name) } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name + ': ' + e.message.split('\n')[0]) } }
 
 await page.waitForSelector('.setup-card', { timeout: 15000 })
-await page.waitForSelector('text=Music Assistant 2.10.16-mock found', { timeout: 5000 }).catch(() => errors.push('server probe text missing'))
+await page.waitForSelector('text=Music Assistant 2.11.3-mock found', { timeout: 5000 }).catch(() => errors.push('server probe text missing'))
 await shot('01-setup')
 await step('setup checks the address before any request', async () => {
   // the check runs in the main process: count what its network stack sends
@@ -112,7 +112,7 @@ await step('setup checks the address before any request', async () => {
   const early = (await asked()).filter((u) => u.includes('example.com'))
   if (early.length) throw new Error('request to a public http address: ' + early)
   await page.fill('#url', 'http://127.0.0.1:8099')
-  await page.waitForSelector('text=Music Assistant 2.10.16-mock found', { timeout: 5000 })
+  await page.waitForSelector('text=Music Assistant 2.11.3-mock found', { timeout: 5000 })
   if (!(await asked()).some((u) => u === 'http://127.0.0.1:8099/info')) throw new Error('the allowed address was not checked')
 })
 await step('the page reaches only its own files and the configured server', async () => {

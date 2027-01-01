@@ -1,6 +1,6 @@
 /**
- * The subset of Music Assistant 2.10 models (schema 65) that this app uses.
- * Checked against the server's /api-docs/openapi.json on 2026-12-13.
+ * The subset of Music Assistant 2.11 models (schema 133) that this app uses.
+ * Checked against Music Assistant 2.11.3 on 2027-01-01.
  */
 
 export type MediaType =

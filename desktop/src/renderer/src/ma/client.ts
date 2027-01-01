@@ -5,7 +5,7 @@ import type { MAEvent, ServerInfo } from './types'
 /**
  * Minimal Music Assistant websocket client.
  *
- * Protocol (MA 2.10, schema 65):
+ * Protocol (MA 2.11, schema 133):
  *  - connect to ws(s)://host:8095/ws; the server first pushes a ServerInfo message
  *  - send {message_id, command: "auth", args: {token}} before anything else, but never to another
  *    server than last time on plain http before the user confirmed it
@@ -43,6 +43,11 @@ interface Pending {
 // 20 AuthenticationRequired, 21 AuthenticationFailed, 23 InvalidToken
 const AUTH_ERRORS = new Set([20, 21, 23])
 const MIN_SCHEMA = 28
+/** MA 2.11: `providers` lists only the sources this user may see */
+const OWN_SOURCES_SCHEMA = 133
+
+/** `limit` for a whole list: MA 2.11 sends 500 entries unless asked, older servers ignore it. */
+export const NO_LIMIT = 0
 
 export interface ClientCallbacks {
   onStatus(status: ConnectionStatus, detail?: string): void
@@ -62,7 +67,10 @@ export class MAClient {
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private stopped = true
   private authed = false
-  /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all. */
+  /**
+   * Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all.
+   * Only up to MA 2.10: later servers filter `providers` themselves, also when sharing changes.
+   */
   providerFilter: string[] | null = null
   status: ConnectionStatus = 'idle'
   serverInfo: ServerInfo | null = null
@@ -222,7 +230,8 @@ export class MAClient {
       const res = (await this.send('auth', { token: this.token }, 15000)) as { authenticated?: boolean; user?: { provider_filter?: unknown } } | null
       if (res && res.authenticated === false) throw new MAError(23, 'Token rejected')
       const f = res?.user?.provider_filter
-      this.providerFilter = Array.isArray(f) && f.length ? f.filter((x): x is string => typeof x === 'string') : null
+      const filtered = (this.serverInfo?.schema_version ?? 0) >= OWN_SOURCES_SCHEMA
+      this.providerFilter = !filtered && Array.isArray(f) && f.length ? f.filter((x): x is string => typeof x === 'string') : null
       this.authed = true
       this.retry = 0
       try {

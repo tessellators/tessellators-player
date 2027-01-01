@@ -323,6 +323,12 @@ function handleEvent(ev: MAEvent): void {
       if (it?.uri && typeof it.favorite === 'boolean' && s.favs[it.uri] !== it.favorite) set({ favs: { ...s.favs, [it.uri]: it.favorite } })
       return
     }
+    case 'favorite_updated': {
+      // the same from MA 2.11 on, where every user has their own favourites
+      const f = ev.data as { uri?: string; favorite?: boolean | null } | undefined
+      if (f?.uri) set({ favs: { ...s.favs, [f.uri]: f.favorite === true } })
+      return
+    }
     case 'media_item_added':
     case 'media_item_deleted':
       bumpLibrarySoon()

@@ -29,7 +29,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
 /**
- * Music Assistant websocket client (MA 2.10, schema 65), the same protocol as the desktop app:
+ * Music Assistant websocket client (MA 2.11, schema 133), the same protocol as the desktop app:
  * the server first sends ServerInfo, the client answers with `auth` and a long-lived token,
  * then sends `{message_id, command, args}` and receives results, partial chunks and events. On plain
  * http another server than last time does not get the token before the user confirmed it.
@@ -50,6 +50,11 @@ class MaClient(
         /** another server than the known one answers; it did not get the token */
         fun onOtherServer(serverId: String)
         fun onEvent(event: String, objectId: String?, data: JsonElement?)
+    }
+
+    companion object {
+        /** MA 2.11: `providers` lists only the sources this user may see */
+        private const val OWN_SOURCES_SCHEMA = 133
     }
 
     class MaException(val code: Int, message: String) : Exception(message)
@@ -209,15 +214,18 @@ class MaClient(
                 socket?.close(1000, null)
                 return
             }
-            scope.launch { authenticate(serverId) }
+            scope.launch { authenticate(serverId, schema) }
         }
     }
 
-    /** Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all. */
+    /**
+     * Music providers this MA user may use (`user.provider_filter` in the auth reply), null = all.
+     * Only up to MA 2.10: later servers filter `providers` themselves, also when sharing changes.
+     */
     @Volatile var providerFilter: List<String>? = null
         private set
 
-    private suspend fun authenticate(serverId: String) {
+    private suspend fun authenticate(serverId: String, schema: Int) {
         setStatus(Status.Authenticating, null)
         try {
             val res = send("auth", buildJsonObject { put("token", kotlinx.serialization.json.JsonPrimitive(token)) }, 15_000)
@@ -227,7 +235,7 @@ class MaClient(
             providerFilter = ((res as? JsonObject)?.get("user") as? JsonObject)?.get("provider_filter")
                 ?.let { it as? kotlinx.serialization.json.JsonArray }
                 ?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull }
-                ?.takeIf { it.isNotEmpty() }
+                ?.takeIf { it.isNotEmpty() && schema < OWN_SOURCES_SCHEMA }
             authed = true
             retry = 0
             try {

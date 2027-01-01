@@ -6,6 +6,7 @@ import { episodeTime, sortEpisodes } from '../ma/episodes'
 import { filterByName } from '../ma/rank'
 import { pickImage } from '../ma/media'
 import type { MediaItem, Podcast, PodcastEpisode } from '../ma/types'
+import { NO_LIMIT } from '../ma/client'
 import { errorText } from '../ma/errors'
 import { Art, useMenu } from '../components/common'
 import { EpisodeRow, episodeMenu } from '../components/episodes'
@@ -37,7 +38,7 @@ export function PodcastView({ item }: { item: MediaItem }) {
     const ref = { item_id: item.item_id, provider_instance_id_or_domain: item.provider }
     Promise.all([
       c.call<Podcast>('music/podcasts/get', ref).catch(() => item as Podcast),
-      c.call<PodcastEpisode[]>('music/podcasts/podcast_episodes', ref, 120000)
+      c.call<PodcastEpisode[]>('music/podcasts/podcast_episodes', { ...ref, limit: NO_LIMIT }, 120000)
     ])
       .then(([p, eps]) => {
         if (cancelled) return
