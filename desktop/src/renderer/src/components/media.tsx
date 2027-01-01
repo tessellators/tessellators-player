@@ -1,6 +1,6 @@
-import { Heart, ListEnd, ListPlus, MoreHorizontal, Play, Radio, Disc3, Mic2 } from 'lucide-react'
+import { BookAudio, Heart, ListEnd, ListPlus, MoreHorizontal, Play, Radio, Disc3, Mic2 } from 'lucide-react'
 import { isFav, openDetail, playMedia, toggleFavorite, useStore, type DetailKind } from '../store'
-import { artistNames, fmtTime, pickImage, sourceDomains } from '../ma/media'
+import { artistNames, fmtTime, itemSubtitle, pickImage, sourceDomains } from '../ma/media'
 import type { Album, MediaItem, Podcast, Track } from '../ma/types'
 import { Art, Eq, type MenuItem } from './common'
 
@@ -33,6 +33,15 @@ export function containerMenu(item: MediaItem): MenuItem[] {
     return [
       { label: 'Continue listening', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(item.uri, 'play') },
       { label: 'Open episodes', icon: <ListEnd size={15} />, onClick: () => openDetail({ kind: 'podcast', item }) },
+      { ...favItem(item), divider: true }
+    ]
+  }
+  if (item.media_type === 'audiobook') {
+    return [
+      { label: 'Continue listening', icon: <Play size={15} fill="currentColor" strokeWidth={0} />, onClick: () => void playMedia(item.uri, 'replace') },
+      { label: 'Open chapters', icon: <BookAudio size={15} />, onClick: () => openDetail({ kind: 'audiobook', item }) },
+      { label: 'Play next', icon: <ListPlus size={15} />, onClick: () => void playMedia(item.uri, 'next') },
+      { label: 'Add to queue', icon: <ListEnd size={15} />, onClick: () => void playMedia(item.uri, 'add') },
       { ...favItem(item), divider: true }
     ]
   }
@@ -145,9 +154,11 @@ export function MediaCard({ item, onMenu, sub, showSource = true }: { item: Medi
         ? ((item as { owner?: string }).owner ?? 'Playlist')
         : kind === 'podcast'
           ? ((item as Podcast).publisher ?? 'Podcast')
-          : kind === 'artist'
-            ? 'Artist'
-            : '')
+          : kind === 'audiobook'
+            ? itemSubtitle(item) || 'Audiobook'
+            : kind === 'artist'
+              ? 'Artist'
+              : '')
   const open = () => openDetail({ kind, item })
   return (
     <div className={`card${kind === 'artist' ? ' round' : ''}`} onContextMenu={onMenu}>

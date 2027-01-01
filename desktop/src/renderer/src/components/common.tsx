@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Disc3, Mic2, ListMusic, Music2, Podcast } from 'lucide-react'
+import { BookAudio, Disc3, Mic2, ListMusic, Music2, Podcast } from 'lucide-react'
 import { ma } from '../store'
 import type { MediaItemImage, MediaType } from '../ma/types'
 
@@ -10,7 +10,8 @@ const FALLBACK_ICON: Record<string, ReactNode> = {
   album: <Disc3 size={28} />,
   playlist: <ListMusic size={28} />,
   podcast: <Podcast size={28} />,
-  podcast_episode: <Podcast size={28} />
+  podcast_episode: <Podcast size={28} />,
+  audiobook: <BookAudio size={28} />
 }
 
 export function Art({

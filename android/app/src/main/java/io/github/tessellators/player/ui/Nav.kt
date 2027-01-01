@@ -20,7 +20,7 @@ import kotlinx.serialization.Transient
 
 enum class Tab { Now, Search, Library }
 
-/** A page opened from Search or Library: an album, playlist, artist or show. */
+/** A page opened from Search or Library: an album, playlist, artist, show or audiobook. */
 @Serializable
 data class DetailRef(val kind: String, val item: MediaItem) {
     /** the search inside a show; it stays with the page while Back can still reach it */

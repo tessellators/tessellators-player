@@ -107,10 +107,25 @@ for (const p of podcasts) {
   }))
 }
 
+// audiobooks: authors as plain names or as artists, like MA; lists and the queue leave out the chapters
+const books = [
+  ["The Lighthouse Keeper's Almanac", ['Ada Merrow'], ['Tom Hale'], ['The lamp', 'Salt and rope', 'The long winter', 'A visitor', 'Morning light'], 1500],
+  ['A Short History of Fog', [{ name: 'Ines Calder', media_type: 'artist', item_id: 'au1', provider: 'library' }], [{ name: 'Mara Quill', media_type: 'artist', item_id: 'na1', provider: 'library' }], ['Before the weather', 'Harbours', 'What we could not see'], 0],
+  ['Letters from the Night Ferry', ['Jon Arden', 'Lea Voss'], [], [], 0]
+].map(([name, authors, narrators, chapters, resume], i) => ({
+  item_id: `bk${i}`, provider: 'library', name, uri: `library://audiobook/bk${i}`, media_type: 'audiobook', authors, narrators, publisher: 'Demo Books', is_playable: true,
+  duration: (chapters.length || 4) * 900, fully_played: false, resume_position_ms: resume * 1000,
+  provider_mappings: [{ item_id: `bk${i}`, provider_domain: 'audiobookshelf', provider_instance: 'audiobookshelf--a', available: true, audio_format: { content_type: 'mp3', sample_rate: 44100, bit_rate: 64 } }],
+  metadata: { images: [img(`book-${i}`, i + 5)] },
+  _chapters: chapters.map((c, k) => ({ position: k + 1, name: c, start: k * 900, end: k + 1 === chapters.length ? null : (k + 1) * 900 }))
+}))
+const bookDetails = (b) => { const { _chapters, ...rest } = b; return { ...rest, metadata: { ...b.metadata, chapters: _chapters } } }
+const bookRow = (b) => { const { _chapters, ...rest } = b; return rest }
+
 function qitem(queue_id, t, i) {
   return {
-    queue_id, queue_item_id: `${queue_id}-qi-${i}-${t.item_id}`, name: `${t.artists?.[0]?.name ?? t.podcast?.name} - ${t.name}`, duration: t.duration, sort_index: i, index: i,
-    media_item: t, image: t.album?.image ?? t.podcast?.image, available: true, streamdetails: { audio_format: t.provider_mappings[0].audio_format }
+    queue_id, queue_item_id: `${queue_id}-qi-${i}-${t.item_id}`, name: `${t.artists?.[0]?.name ?? t.podcast?.name ?? 'Audiobook'} - ${t.name}`, duration: t.duration, sort_index: i, index: i,
+    media_item: t, image: t.album?.image ?? t.podcast?.image ?? t.metadata?.images?.[0], available: true, streamdetails: { audio_format: t.provider_mappings[0].audio_format }
   }
 }
 
@@ -189,7 +204,7 @@ setInterval(() => {
 }, 5000)
 
 const allEpisodes = () => Object.values(episodes).flat()
-const byUri = (uri) => [...artists, ...albums, ...tracks, ...playlists, ...flows, ...podcasts, ...allEpisodes()].find((x) => x.uri === uri)
+const byUri = (uri) => [...artists, ...albums, ...tracks, ...playlists, ...flows, ...podcasts, ...books, ...allEpisodes()].find((x) => x.uri === uri)
 const strip = (p) => { const { _tracks, ...rest } = p; return rest }
 function resolveTracks(media) {
   const list = Array.isArray(media) ? media : [media]
@@ -203,6 +218,7 @@ function resolveTracks(media) {
     else if (it.media_type === 'playlist') out.push(...it._tracks)
     else if (it.media_type === 'artist') out.push(...tracks.filter((t) => t.artists[0].uri === uri).slice(0, 10))
     else if (it.media_type === 'podcast_episode') out.push(it)
+    else if (it.media_type === 'audiobook') out.push(bookRow(it))
     else if (it.media_type === 'podcast') out.push(episodes[it.item_id].find((e) => !e.fully_played) ?? episodes[it.item_id][0])
   }
   return out
@@ -240,7 +256,7 @@ const smartLists = {
 // what was started lately (MA's play log, user-initiated entries), newest first
 let played = [albums[2], playlists[1], artists[3], tracks[30]]
 const mapping = (x) => ({ item_id: x.item_id, provider: x.provider, media_type: x.media_type, name: x.name, uri: x.uri, image: x.image ?? x.metadata?.images?.[0] ?? x.album?.image ?? null, available: true })
-const libraryItem = (type, id) => [...artists, ...albums, ...tracks, ...playlists, ...podcasts].find((x) => x.media_type === type && x.item_id === String(id) && x.provider === 'library')
+const libraryItem = (type, id) => [...artists, ...albums, ...tracks, ...playlists, ...podcasts, ...books].find((x) => x.media_type === type && x.item_id === String(id) && x.provider === 'library')
 function setFavorite(it, on) {
   it.favorite = on
   emit('media_item_updated', it.uri, strip(it))
@@ -298,6 +314,7 @@ const handlers = {
     { instance_id: 'qobuz--x', domain: 'qobuz', name: 'Qobuz', type: 'music', available: true, supported_features: ['search'] },
     { instance_id: 'filesystem_smb--y', domain: 'filesystem_smb', name: 'Music share', type: 'music', available: true, supported_features: ['library_tracks'] },
     { instance_id: 'pocketcasts--p', domain: 'pocketcasts', name: 'Pocket Casts', type: 'music', available: true, supported_features: ['search', 'library_podcasts'] },
+    { instance_id: 'audiobookshelf--a', domain: 'audiobookshelf', name: 'Audiobookshelf', type: 'music', available: true, supported_features: ['library_audiobooks'] },
     { instance_id: 'deezer--d', domain: 'deezer', name: 'Deezer', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
     // another household member's account: MA's user settings hide it from this user
     { instance_id: 'deezer--b', domain: 'deezer', name: 'Deezer B', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
@@ -325,7 +342,7 @@ const handlers = {
     return {
       artists: types.includes('artist') ? f(artists) : [], albums: types.includes('album') ? f(albums) : [],
       tracks: types.includes('track') ? merged.slice(0, lim) : [], playlists: types.includes('playlist') ? f(playlists).map(strip) : [],
-      genres: [], radio: [], audiobooks: [], podcasts: types.includes('podcast') ? f(podcasts) : [], sound_effects: []
+      genres: [], radio: [], audiobooks: types.includes('audiobook') ? f(books).map(bookRow) : [], podcasts: types.includes('podcast') ? f(podcasts) : [], sound_effects: []
     }
   },
   'music/playlists/library_items': (a) => page(playlists, a).map(strip),
@@ -333,6 +350,8 @@ const handlers = {
   'music/artists/library_items': (a) => page(artists, a),
   'music/tracks/library_items': (a) => page(tracks, a),
   'music/podcasts/library_items': (a) => page(podcasts, a),
+  'music/audiobooks/library_items': (a) => page(books, a).map(bookRow),
+  'music/audiobooks/get': (a) => bookDetails(books.find((x) => x.item_id === a.item_id)),
   'music/podcasts/get': (a) => podcasts.find((x) => x.item_id === a.item_id),
   'music/podcasts/podcast_episodes': (a) => ({ __partial: episodes[a.item_id] ?? [] }),
   'music/albums/get': (a) => albums.find((x) => x.item_id === a.item_id),
@@ -404,6 +423,12 @@ const handlers = {
       const at = (q.current_index ?? -1) + 1
       l.splice(at, 0, ...mk(add, at))
       if (opt === 'play') setIndex(q, at)
+    }
+    // a book starts at the chapter asked for (by its number, like MA), else where it was left
+    if (started?.media_type === 'audiobook' && (opt === 'play' || opt === 'replace')) {
+      const chapter = a.start_item == null ? null : started._chapters.find((c) => c.position === Number(a.start_item))
+      if (a.start_item != null && !chapter) throw new Error('Mock: no such chapter')
+      q.elapsed_time = chapter ? chapter.start : started.resume_position_ms / 1000
     }
     queueData[a.queue_id].forEach((x, k) => { x.index = k; x.sort_index = k })
     syncQueue(q, true)

@@ -113,9 +113,9 @@ export function App() {
 
   // tray, taskbar buttons and window title follow the player
   useEffect(() => {
-    window.desk.reportNowPlaying({ title: np.title, artist: np.artist, playing: np.playing, hasPlayer: !!np.player?.available, canSkip: np.isEpisode && np.canSeek })
+    window.desk.reportNowPlaying({ title: np.title, artist: np.artist, playing: np.playing, hasPlayer: !!np.player?.available, canSkip: np.spoken && np.canSeek })
     document.title = np.title ? `${np.title}${np.artist ? ' · ' + np.artist : ''} · Player` : 'Player'
-  }, [np.title, np.artist, np.playing, np.player?.available, np.isEpisode, np.canSeek])
+  }, [np.title, np.artist, np.playing, np.player?.available, np.spoken, np.canSeek])
 
   // keyboard shortcuts
   useEffect(() => {
@@ -418,7 +418,8 @@ function PlayerBar({ np }: { np: NowPlaying }) {
 /**
  * Mini player, 400 x 96. Every element earns its place:
  * cover (what is playing at a glance), title and artist, the stream format
- * (gold when hi-res), previous / play / next, 15 s back and forward for a podcast,
+ * (gold when hi-res), previous / play / next, 15 s back and forward for a podcast
+ * or an audiobook,
  * and a thin seekable progress line.
  * Window buttons only appear on hover.
  */
@@ -434,7 +435,7 @@ function MiniView({ np, win }: { np: NowPlaying; win: WindowState }) {
   return (
     <div className="app" style={{ display: 'block' }}>
       <Backdrop url={np.imageUrl} />
-      <div className={`mini${np.isEpisode ? ' podcast' : ''}`}>
+      <div className={`mini${np.spoken ? ' spoken' : ''}`}>
         <Art url={np.imageUrl ? np.imageUrl.replace(/size=\d+/, 'size=160') : null} />
         <div className="mini-text">
           <div className="mini-title" title={np.title ?? ''}>

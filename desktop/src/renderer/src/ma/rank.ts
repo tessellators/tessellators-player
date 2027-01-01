@@ -19,17 +19,17 @@ export function words(s: string): string[] {
 }
 
 function names(list: unknown): string {
-  return Array.isArray(list) ? list.map((a) => (a as MediaItem)?.name ?? '').join(' ') : ''
+  return Array.isArray(list) ? list.map((a) => (typeof a === 'string' ? a : ((a as MediaItem)?.name ?? ''))).join(' ') : ''
 }
 
 export function score(item: MediaItem, query: string): number {
   const q = fold(query).trim()
   const qw = words(query)
   if (!qw.length) return 0
-  const it = item as MediaItem & { artists?: unknown; album?: { name?: string } | null; owner?: string; publisher?: string }
+  const it = item as MediaItem & { artists?: unknown; authors?: unknown; narrators?: unknown; album?: { name?: string } | null; owner?: string; publisher?: string }
   const name = fold(item.name ?? '')
   const nameWords = words(item.name ?? '')
-  const other = words(`${names(it.artists)} ${it.album?.name ?? ''} ${it.publisher ?? ''}`)
+  const other = words(`${names(it.artists)} ${names(it.authors)} ${names(it.narrators)} ${it.album?.name ?? ''} ${it.publisher ?? ''}`)
   const all = nameWords.concat(other)
   const hits = qw.filter((w) => all.some((h) => h.startsWith(w))).length
   let s = (hits / qw.length) * 100
@@ -65,7 +65,8 @@ export function rankResults(res: SearchResults, query: string): SearchResults {
     albums: rank(res.albums, query),
     tracks: rank(res.tracks, query),
     playlists: rank(res.playlists, query),
-    podcasts: rank(res.podcasts, query)
+    podcasts: rank(res.podcasts, query),
+    audiobooks: rank(res.audiobooks, query)
   }
 }
 
@@ -78,7 +79,8 @@ export function pickTop(res: SearchResults | null, query: string, n = 3): MediaI
     [res.tracks, 3],
     [res.albums, 2],
     [res.playlists, 1],
-    [res.podcasts, 0]
+    [res.podcasts, 0],
+    [res.audiobooks, 0]
   ]
   const all: Array<{ item: MediaItem; s: number }> = []
   for (const [list, bonus] of lean) (list ?? []).slice(0, 2).forEach((item, i) => all.push({ item, s: score(item, query) + bonus - i * 12 }))

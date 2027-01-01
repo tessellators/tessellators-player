@@ -54,9 +54,21 @@ data class ProviderMapping(
 data class Metadata(
     val images: List<MediaItemImage>? = null,
     @SerialName("release_date") val releaseDate: String? = null,
+    /** only in the full details of an item, never in lists */
+    val chapters: List<Chapter>? = null,
 )
 
-/** Shared shape of artists, albums, tracks, playlists, podcasts, episodes and item mappings. */
+@Serializable
+data class Chapter(
+    /** the chapter's number, which play_media takes as start_item */
+    @Serializable(with = LenientIntSerializer::class) val position: Int = 0,
+    val name: String = "",
+    /** seconds from the start of the book */
+    val start: Double = 0.0,
+    val end: Double? = null,
+)
+
+/** Shared shape of artists, albums, tracks, playlists, podcasts, episodes, audiobooks and item mappings. */
 @Serializable
 data class MediaItem(
     @SerialName("item_id") val itemId: String = "",
@@ -71,6 +83,8 @@ data class MediaItem(
     val artists: List<MediaItem> = emptyList(),
     val album: MediaItem? = null,
     val podcast: MediaItem? = null,
+    @Serializable(with = NamesSerializer::class) val authors: List<String> = emptyList(),
+    @Serializable(with = NamesSerializer::class) val narrators: List<String> = emptyList(),
     @Serializable(with = LenientIntSerializer::class) val duration: Int? = null,
     @Serializable(with = LenientIntSerializer::class) val year: Int? = null,
     val owner: String? = null,
@@ -166,6 +180,7 @@ data class SearchResults(
     val tracks: List<MediaItem> = emptyList(),
     val playlists: List<MediaItem> = emptyList(),
     val podcasts: List<MediaItem> = emptyList(),
+    val audiobooks: List<MediaItem> = emptyList(),
 )
 
 /** One row of `music/recommendations`; items may come later through `music/recommendations/items`. */

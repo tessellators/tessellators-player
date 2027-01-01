@@ -34,5 +34,7 @@ Choices that are not obvious from the code, one line each, with where to look.
 - **The update check asks for the repository by its ID.** It refuses redirects, so the address by name would fail in every installed app after a rename of the repository (`update.ts`, `Updates.kt`).
 - **Library sections are steps for Back, filters and sort orders are not.** Back should lead to the screen you came from, and a filter is no screen (`nav.ts`, `Nav.kt`).
 - **The app opens on the last screen, except Settings.** For you is where the library starts when nothing is stored, and choosing Library again leads there. The history and the search text are not stored (`nav.ts`, `Nav.kt`).
+- **Audiobooks have no Local and Online filter.** A self-hosted audiobook server is neither local files nor a streaming service (`LibraryView.tsx`, `Browse.kt`).
+- **Chapters are looked up once for the book that plays.** Music Assistant leaves them out of lists, and older servers also out of the queue (`chapters.tsx`, `Chapters.kt`).
 - **Rescan local music is in Settings on Android, but on the Library page on desktop.** The phone has no room for a rarely used button there; an empty Local list offers it too (`Setup.kt`, `Browse.kt`).
 - **The desktop texts are written in the code.** Android keeps them in resource files. The app is English only, so moving them would add code without a use (`LAN-13`).

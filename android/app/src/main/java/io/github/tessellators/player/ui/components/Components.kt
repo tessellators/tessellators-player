@@ -79,7 +79,11 @@ fun MediaItem.bestImage(): MediaItemImage? =
     image ?: metadata?.images?.let { imgs -> imgs.firstOrNull { it.type == "thumb" } ?: imgs.firstOrNull() } ?: album?.bestImage() ?: podcast?.bestImage()
 
 fun MediaItem.artistLine(): String =
-    if (mediaType == "podcast_episode") podcast?.name.orEmpty() else artists.joinToString(", ") { it.name }
+    when (mediaType) {
+        "podcast_episode" -> podcast?.name.orEmpty()
+        "audiobook" -> authors.joinToString(", ")
+        else -> artists.joinToString(", ") { it.name }
+    }
 
 fun MediaItem.releaseDate(): String? = metadata?.releaseDate?.let {
     runCatching { OffsetDateTime.parse(it).toLocalDate().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }.getOrNull()
@@ -98,6 +102,7 @@ private fun kindIcon(kind: String?): Int = when (kind) {
     "album" -> R.drawable.ic_disc_3
     "playlist" -> R.drawable.ic_list_music
     "podcast", "podcast_episode" -> R.drawable.ic_podcast
+    "audiobook" -> R.drawable.ic_book_audio
     else -> R.drawable.ic_music_2
 }
 
@@ -130,7 +135,7 @@ fun Backdrop(url: String?, modifier: Modifier = Modifier) {
 /**
  * One track or episode: the cover (or the track number on an album), the title with the full width
  * it needs, artist and duration on one line below, and an explicit "more" button, so the actions
- * are not hidden behind a long press. Tap plays.
+ * are not hidden behind a long press. Tap plays. A chapter has no other actions, so no button.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -140,7 +145,7 @@ fun TrackListItem(
     trailing: String?,
     artUrl: String?,
     onClick: () -> Unit,
-    onMore: () -> Unit,
+    onMore: (() -> Unit)?,
     current: Boolean = false,
     played: Boolean = false,
     dimmed: Boolean = false,
@@ -153,7 +158,7 @@ fun TrackListItem(
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
             .background(if (current) c.surfaceContainerHigh else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = more)
+            .combinedClickable(onClick = onClick, onLongClick = onMore, onLongClickLabel = if (onMore != null) more else null)
             .semantics { if (current) selected = true }
             .heightIn(min = 64.dp).padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -180,7 +185,7 @@ fun TrackListItem(
             }
             if (progress != null) LinearProgressIndicator(progress = { progress }, modifier = Modifier.padding(top = 6.dp).width(120.dp), drawStopIndicator = {})
         }
-        IconButton(onClick = onMore) { AppIcon(R.drawable.ic_ellipsis_vertical, more, tint = c.onSurfaceVariant) }
+        if (onMore != null) IconButton(onClick = onMore) { AppIcon(R.drawable.ic_ellipsis_vertical, more, tint = c.onSurfaceVariant) }
     }
 }
 

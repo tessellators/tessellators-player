@@ -6,6 +6,7 @@ import io.github.tessellators.player.R
 import io.github.tessellators.player.data.AppThemeMode
 import io.github.tessellators.player.data.SecureTokenStore
 import io.github.tessellators.player.data.SettingsStore
+import kotlin.math.ceil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -106,13 +107,15 @@ data class NowPlaying(
     val qualityParts: List<String>,
     val hiRes: Boolean,
     val isEpisode: Boolean,
+    val isBook: Boolean,
     val canSeek: Boolean,
 ) {
-    /** A podcast episode that can jump back and forward 15 s. */
-    val canSkip: Boolean get() = isEpisode && canSeek && player?.available == true
+    /** A podcast episode or an audiobook: something to jump back and forward in. */
+    val spoken: Boolean get() = isEpisode || isBook
+    val canSkip: Boolean get() = spoken && canSeek && player?.available == true
 }
 
-/** How far the podcast buttons jump, in the app and in Android's media controls. */
+/** How far the buttons for podcasts and audiobooks jump, in the app and in Android's media controls. */
 const val SKIP_SECONDS = 15
 
 /** Where a jump lands: at the start at the earliest, a second before the end at the latest. */
@@ -540,8 +543,9 @@ class MaRepository(private val context: Context) {
         val track = item?.mediaItem
         val media = player?.currentMedia
         val isEpisode = track?.mediaType == "podcast_episode"
+        val isBook = track?.mediaType == "audiobook"
         val title = track?.name ?: item?.name ?: media?.title
-        val subtitle = (if (isEpisode) track?.podcast?.name else track?.artists?.joinToString(", ") { it.name })
+        val subtitle = (if (isEpisode) track?.podcast?.name else if (isBook) track?.authors?.joinToString(", ") else track?.artists?.joinToString(", ") { it.name })
             ?.takeIf { it.isNotBlank() } ?: media?.artist
         val image = item?.let { it.image ?: it.mediaItem?.image ?: it.mediaItem?.album?.image ?: it.mediaItem?.metadata?.images?.firstOrNull() }
         val c = client
@@ -559,7 +563,7 @@ class MaRepository(private val context: Context) {
             player = player, queue = queue, item = item, track = track, title = title, subtitle = subtitle,
             album = if (isEpisode) track?.podcast else track?.album,
             imageUrl = imageUrl, durationSec = duration, elapsedSec = elapsed, playing = playing,
-            qualityParts = Quality.parts(fmt), hiRes = Quality.isHiRes(fmt), isEpisode = isEpisode,
+            qualityParts = Quality.parts(fmt), hiRes = Quality.isHiRes(fmt), isEpisode = isEpisode, isBook = isBook,
             canSeek = duration > 0 && (useQueue || player?.has("seek") == true),
         )
     }
@@ -579,7 +583,7 @@ class MaRepository(private val context: Context) {
     suspend fun recentlyPlayed(): List<MediaItem> = runCatching {
         list("music/recently_played_items", buildJsonObject {
             put("limit", 16)
-            put("media_types", buildJsonArray { listOf("album", "playlist", "artist", "track", "radio", "podcast").forEach { add(JsonPrimitive(it)) } })
+            put("media_types", buildJsonArray { listOf("album", "playlist", "artist", "track", "radio", "podcast", "audiobook").forEach { add(JsonPrimitive(it)) } })
             put("user_initiated_only", true)
             put("fully_played_only", false)
         }).filter { it.uri.isNotBlank() }.distinctBy { it.uri }.take(12)
@@ -613,6 +617,10 @@ class MaRepository(private val context: Context) {
         val res = c.call(command, args, 120_000)
         return if (res is JsonArray) MaJson.decodeFromJsonElement(res) else emptyList()
     }
+
+    /** All details of a book, its chapters among them. */
+    suspend fun book(ref: MediaItem): MediaItem =
+        MaJson.decodeFromJsonElement((client ?: throw IllegalStateException("Not connected")).call("music/audiobooks/get", ref.refArgs()))
 
     suspend fun item(command: String, ref: MediaItem): MediaItem? = runCatching {
         MaJson.decodeFromJsonElement<MediaItem>(client!!.call(command, ref.refArgs()))
@@ -667,6 +675,14 @@ class MaRepository(private val context: Context) {
     fun seekBy(seconds: Int) {
         val np = nowPlaying()
         if (np.canSeek) seek(jumpTarget(np.elapsedSec, seconds, np.durationSec))
+    }
+
+    /** Start a book at one of its chapters: a jump when it is already on, else a new start. */
+    fun playChapter(book: MediaItem, chapter: Chapter) {
+        val q = _state.value.selectedQueue
+        val on = q?.active == true && q.state != "idle" && q.currentItem?.mediaItem?.uri == book.uri
+        // MA seeks in whole seconds: rounded up, so the chapter before is not heard again
+        if (on) seek(ceil(chapter.start)) else playMedia(book.uri, "replace", startItem = chapter.position.toString())
     }
 
     fun setVolume(level: Int) {

@@ -81,6 +81,7 @@ import io.github.tessellators.player.ma.MaState
 import io.github.tessellators.player.ma.NowPlaying
 import io.github.tessellators.player.ma.Player
 import io.github.tessellators.player.ma.SKIP_SECONDS
+import io.github.tessellators.player.ma.chapterAt
 import io.github.tessellators.player.ui.components.AppIcon
 import io.github.tessellators.player.ui.components.Artwork
 import io.github.tessellators.player.ui.components.Backdrop
@@ -119,19 +120,23 @@ fun NowPlayingScreen(repo: MaRepository, np: NowPlaying, app: AppState) {
         Column(Modifier.fillMaxSize()) {
             ScreenBar(app) {
                 Spacer(Modifier.width(48.dp)) // as wide as the settings button, so the text is centred
-                // context: the album, playlist or show this comes from
-                val context = np.album
+                // context: the album or show this comes from, or the chapter of a book
+                val book = if (np.isBook) np.track else null
+                val st by repo.state.collectAsStateWithLifecycle()
+                val chapters = rememberChapters(repo, st.status, book)
+                val chapter = chapterAt(chapters, np.elapsedSec)
+                val context = book ?: np.album
                 Column(
                     Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                         .clickable(enabled = context?.uri?.isNotBlank() == true) {
-                            context?.let { app.open(DetailRef(if (np.isEpisode) "podcast" else "album", it), Tab.Library) }
+                            context?.let { app.open(DetailRef(if (np.isBook) "audiobook" else if (np.isEpisode) "podcast" else "album", it), Tab.Library) }
                         }
                         .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (context != null) {
-                        Text(if (np.isEpisode) stringResource(R.string.now_from_podcast) else stringResource(R.string.now_from_album), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
-                        Text(context.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        Text(stringResource(if (np.isBook) R.string.now_from_audiobook else if (np.isEpisode) R.string.now_from_podcast else R.string.now_from_album), style = MaterialTheme.typography.labelSmall, color = c.onSurfaceVariant)
+                        Text(chapters.getOrNull(chapter)?.let { chapterName(it, chapter) } ?: context.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -169,7 +174,7 @@ private fun Controls(repo: MaRepository, np: NowPlaying, app: AppState, low: Boo
         Column(Modifier.weight(1f)) {
             // one line, so the cover keeps its size from track to track; a long title runs through once
             Text(np.title ?: stringResource(R.string.now_nothing), style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.basicMarquee(iterations = 1, initialDelayMillis = 2000))
-            val artistRef = if (np.isEpisode) null else np.track?.artists?.firstOrNull()?.takeIf { it.uri.isNotBlank() }
+            val artistRef = if (np.spoken) null else np.track?.artists?.firstOrNull()?.takeIf { it.uri.isNotBlank() }
             Text(
                 np.subtitle.orEmpty(), style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = artistRef != null) { artistRef?.let { app.open(DetailRef("artist", it), Tab.Library) } }.padding(vertical = 2.dp),
@@ -201,8 +206,8 @@ private fun Controls(repo: MaRepository, np: NowPlaying, app: AppState, low: Boo
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(fmtTime((preview ?: np.elapsedSec.toFloat()).toDouble()), style = MaterialTheme.typography.labelMedium, color = c.onSurfaceVariant)
         Spacer(Modifier.weight(1f))
-        // podcasts: between the times, so the transport below stays the same for everything that plays
-        if (np.isEpisode) {
+        // podcasts and audiobooks: between the times, so the transport below stays the same for everything that plays
+        if (np.spoken) {
             IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); repo.seekBy(-SKIP_SECONDS) }, enabled = np.canSkip) {
                 AppIcon(R.drawable.ic_back_15, stringResource(R.string.action_back_15), Modifier.size(32.dp))
             }

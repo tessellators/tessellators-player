@@ -49,6 +49,17 @@ export interface MediaItemMetadata {
   images?: MediaItemImage[] | null
   explicit?: boolean | null
   genres?: string[] | null
+  /** sorted by position; only in the full details of an item, never in lists */
+  chapters?: Chapter[] | null
+}
+
+export interface Chapter {
+  /** the chapter's number, which play_media takes as start_item */
+  position: number
+  name: string
+  /** seconds from the start of the book */
+  start: number
+  end?: number | null
 }
 
 /** Shared base of Artist, Album, Track, Playlist, ItemMapping and BrowseFolder. */
@@ -96,6 +107,16 @@ export interface PodcastEpisode extends MediaItem {
   resume_position_ms?: number | null
   position?: number
   date_added?: string | null
+}
+
+/** Authors and narrators are artists when MA knows them, else plain names. */
+export interface Audiobook extends MediaItem {
+  duration?: number
+  publisher?: string | null
+  authors?: Array<{ name: string } | string>
+  narrators?: Array<{ name: string } | string>
+  fully_played?: boolean | null
+  resume_position_ms?: number | null
 }
 
 export interface Playlist extends MediaItem {
@@ -186,6 +207,7 @@ export interface SearchResults {
   tracks: Track[]
   playlists: Playlist[]
   podcasts?: Podcast[]
+  audiobooks?: Audiobook[]
   radio?: MediaItem[]
 }
 

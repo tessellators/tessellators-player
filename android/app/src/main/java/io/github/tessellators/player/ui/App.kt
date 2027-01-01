@@ -253,7 +253,7 @@ private fun MiniPlayer(repo: MaRepository, np: NowPlaying, open: () -> Unit) {
                 Text(np.title.orEmpty(), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(np.subtitle.orEmpty(), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (np.isEpisode) IconButton(onClick = { repo.seekBy(-SKIP_SECONDS) }, enabled = np.canSkip) {
+            if (np.spoken) IconButton(onClick = { repo.seekBy(-SKIP_SECONDS) }, enabled = np.canSkip) {
                 AppIcon(R.drawable.ic_back_15, stringResource(R.string.action_back_15), Modifier.size(28.dp))
             }
             // the position runs around the play button
@@ -262,7 +262,7 @@ private fun MiniPlayer(repo: MaRepository, np: NowPlaying, open: () -> Unit) {
                 CircularProgressIndicator(progress = { progress }, modifier = Modifier.size(40.dp).clearAndSetSemantics {}, strokeWidth = 2.dp, trackColor = c.surfaceContainerHighest, gapSize = 0.dp)
                 AppIcon(if (np.playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled, if (np.playing) stringResource(R.string.action_pause) else stringResource(R.string.action_play), Modifier.size(20.dp))
             }
-            if (np.isEpisode) IconButton(onClick = { repo.seekBy(SKIP_SECONDS) }, enabled = np.canSkip) {
+            if (np.spoken) IconButton(onClick = { repo.seekBy(SKIP_SECONDS) }, enabled = np.canSkip) {
                 AppIcon(R.drawable.ic_forward_15, stringResource(R.string.action_forward_15), Modifier.size(28.dp))
             } else IconButton(onClick = { repo.next() }, enabled = np.player?.available == true) {
                 AppIcon(R.drawable.ic_skip_forward_filled, stringResource(R.string.action_next), Modifier.size(24.dp))

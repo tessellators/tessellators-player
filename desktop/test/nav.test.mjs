@@ -43,6 +43,13 @@ test('the last place survives a restart, and its page still leads back to its li
   assert.equal(other.libTab, 'podcasts')
 })
 
+test('an open audiobook and its section survive a restart', () => {
+  const s = at(at(START, { view: 'library', libTab: 'audiobooks' }), { details: { search: [], library: [page('b', 'audiobook')] } })
+  const next = loadNav(saveNav(s, 'x', () => null), 'x')
+  assert.equal(next.libTab, 'audiobooks')
+  assert.equal(next.details.library[0].kind, 'audiobook')
+})
+
 test('nothing or nonsense stored: the start values, with the library on For you', () => {
   for (const raw of [null, '', 'null', '{', '[]', '{"view":"settings","libTab":7,"details":{"library":[null,{"kind":"x"}]},"prefs":{"order":"drop"}}']) assert.deepEqual(loadNav(raw, ''), START, String(raw))
   assert.equal(START.libTab, 'foryou')
