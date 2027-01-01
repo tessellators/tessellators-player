@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-01
+
+First stable release. Player is a light, unofficial player and remote for Music Assistant on Windows, macOS and Android. Browse music, podcasts and audiobooks, pick a speaker and control what plays there. On desktop a mini player stays on top of your work.
+
 ### Fixed
 - Music Assistant 2.11: playlists, albums and podcasts with more than 500 entries show all of them again. Desktop and Android.
 - Music Assistant 2.11: a favourite set in another app shows at once. Desktop and Android.

@@ -140,7 +140,7 @@ if ($DryRun) {
 }
 
 # From v1.0.0 on a beta is a pre-release. A 0.x beta is not, or the update check would skip it.
-$options = @('--draft', '--verify-tag', '--title', $Tag, '--notes-file', $notesFile)
+$options = @('--draft', '--verify-tag', '--title', "Player $version", '--notes-file', $notesFile)
 if ($preRelease) { $options += '--prerelease' }
 $files = $exe, $apk, 'SHA256SUMS.txt' | ForEach-Object { Join-Path $assets $_ }
 Invoke-Step 'Draft release' { gh release create $Tag @files --repo $repo @options }
