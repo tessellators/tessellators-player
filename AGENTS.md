@@ -82,13 +82,13 @@ The app stays small and the work stays cheap, without trading away quality or se
 
 Windows, macOS and Android from one tag. Windows and Android are built on the maintainer's PC, only the macOS disk images in the cloud: on CircleCI, or on GitHub if CircleCI fails.
 
-Versions follow SemVer: stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no number; a fixed beta gets a new patch number). First stable is `1.0.0`. Tag, release title and CHANGELOG heading are the same version.
+Versions follow SemVer: stable `X.Y.Z`, a beta `X.Y.Z-beta` (plain `-beta`, no number; a fixed beta gets a new patch number). First stable is `1.0.0`. Tag, release title (`Player X.Y.Z`) and CHANGELOG heading name the same version.
 
 1. Update the version in `desktop/package.json` (and `package-lock.json`: `npm version X.Y.Z[-beta] --no-git-tag-version` in `desktop/`). Android reads it from there (`versionCode` = (X*10000 + Y*100 + Z) * 10, + 9 for stable, so a beta sorts before its stable release; `versionName` keeps `-beta`).
 2. Move CHANGELOG entries from Unreleased to the new version (`## [X.Y.Z-beta] - YYYY-MM-DD`); the release notes are taken from that section.
 3. Scan and update the dependencies (`docs/BUILDING.md`, at least once a month), merge, and run `scripts\check.ps1` on `main`.
 4. Push the tag `vX.Y.Z` or `vX.Y.Z-beta`. Nothing on GitHub reacts to it.
-5. Run `scripts\release.ps1 -Tag vX.Y.Z` (try it with `-DryRun` first). It checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` and the signed `Tessellators-Player-X.Y.Z.apk` from a fresh clone, checks the certificate, writes `SHA256SUMS.txt` and opens a **draft** release. The release title is the tag. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them.
+5. Run `scripts\release.ps1 -Tag vX.Y.Z` (try it with `-DryRun` first). It checks the tag against `package.json`, builds `Tessellators-Player-Setup-X.Y.Z.exe` and the signed `Tessellators-Player-X.Y.Z.apk` from a fresh clone, checks the certificate, writes `SHA256SUMS.txt` and opens a **draft** release. The release title is `Player X.Y.Z`, without the `v`. From v1.0.0 on a `-beta` tag is marked pre-release; 0.x betas stay Latest so download links and the update check reach them.
 6. Get `Tessellators-Player-X.Y.Z-arm64.dmg` and `-x64.dmg` (ad-hoc signed, not notarised) into the draft.
    - **CircleCI first.** Start a pipeline by hand (*Trigger Pipeline*) with the parameter `tag` set to the tag. Wait until the whole job is green: the interface test runs last. Download both `.dmg` files and `SHA256SUMS-macOS.txt` from the artifacts and compare the checksums. Then, while the release is still a draft:
      1. Download `SHA256SUMS.txt` from the draft and add the two lines of `SHA256SUMS-macOS.txt` to it, so that one list covers all four files.
