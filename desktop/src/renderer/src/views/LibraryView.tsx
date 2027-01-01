@@ -167,7 +167,7 @@ export function LibraryView({ active }: { active: boolean }) {
         )}
       </div>
       <RecentlyPlayed active={active} />
-      {/* one line: what you look at, then how: filter, where it lives, favourites, order */}
+      {/* what you look at, then how: filter, where it lives, favourites, order; two lines unless the window is wide */}
       <div className="lib-bar">
         <div className="tabs" role="tablist">
           {TABS.filter(([t]) => t !== 'foryou' || hasForYou || tab === 'foryou').map(([t, label]) => (

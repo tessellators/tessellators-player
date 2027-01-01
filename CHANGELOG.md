@@ -9,6 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Music Assistant 2.11: a favourite set in another app shows at once. Desktop and Android.
 - Music Assistant 2.11: a music source that someone shares with you shows without a restart. Desktop and Android.
 - Android with Music Assistant 2.11: the heart no longer goes out by itself.
+- Desktop: the filters in the Library no longer run out of the window. They move to a second line when there is no room.
 
 ## [0.12.0-beta] - 2027-01-01
 
