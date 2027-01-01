@@ -214,7 +214,7 @@ cd android
 .\gradlew.bat :app:assembleDebug
 ```
 
-`scripts/check.ps1` runs every check on Windows. Checks and releases run on the maintainer's PC, not on GitHub; only the macOS disk images are built there.
+`scripts/check.ps1` runs every check on Windows. The macOS files of a release are built by a cloud service from the public tag; everything else is built and checked on the maintainer's PC.
 
 A demo Music Assistant server with invented data is included for development and screenshots (`desktop/mock`), so you can work on the app without touching a real library.
 

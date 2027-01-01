@@ -1,8 +1,8 @@
 name: macOS disk images
 
-# The only workflow. Disk images can only be built on a Mac, everything else runs on the
-# maintainer's PC (scripts/check.ps1, scripts/release.ps1). The maintainer starts it by hand, once
-# per release, after release.ps1 has opened the draft:
+# The only workflow, and the fallback for .circleci/config.yml. Disk images can only be built on a
+# Mac, everything else runs on the maintainer's PC (scripts/check.ps1, scripts/release.ps1). The
+# maintainer starts it by hand, only if CircleCI fails, after release.ps1 has opened the draft:
 #   gh workflow run macos.yml -f tag=v1.2.3
 on:
   workflow_dispatch:
