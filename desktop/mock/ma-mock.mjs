@@ -259,11 +259,16 @@ const mapping = (x) => ({ item_id: x.item_id, provider: x.provider, media_type: 
 const libraryItem = (type, id) => [...artists, ...albums, ...tracks, ...playlists, ...podcasts, ...books].find((x) => x.media_type === type && x.item_id === String(id) && x.provider === 'library')
 function setFavorite(it, on) {
   it.favorite = on
-  emit('media_item_updated', it.uri, strip(it))
+  // since MA 2.11 every user has their own favourites: the item comes without one
+  emit('media_item_updated', it.uri, { ...strip(it), favorite: null })
+  emit('favorite_updated', it.uri, { uri: it.uri, media_type: it.media_type, item_id: it.item_id, favorite: on || null, user_id: 'mock' })
 }
 
+// MA 2.11 cuts these lists at 500 entries unless the app asks for all (limit 0); here at 3, so that the tests notice
+const cut = (list, a) => list.slice(a.offset ?? 0, (a.limit ?? 3) ? (a.offset ?? 0) + (a.limit ?? 3) : undefined)
+
 const handlers = {
-  // MA lists only the user's providers; a library row and a hidden account's row test the app's own filter
+  // MA lists only the user's providers; a library row and another account's row test the app's own filter
   'music/recommendations': () => [
     ...Object.entries(forYou).map(([id, [name]]) => ({ item_id: id, provider: 'deezer--d', name, media_type: 'folder', items: [], enabled_by_default: true })),
     { item_id: 'recently_played', provider: 'deezer--d', name: 'Recently played', media_type: 'folder', items: [] },
@@ -317,7 +322,6 @@ const handlers = {
     { instance_id: 'audiobookshelf--a', domain: 'audiobookshelf', name: 'Audiobookshelf', type: 'music', available: true, supported_features: ['library_audiobooks'] },
     { instance_id: 'deezer--d', domain: 'deezer', name: 'Deezer', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
     // another household member's account: MA's user settings hide it from this user
-    { instance_id: 'deezer--b', domain: 'deezer', name: 'Deezer B', type: 'music', available: true, supported_features: ['search', 'recommendations'] },
     { instance_id: 'squeezelite', domain: 'squeezelite', name: 'Squeezelite', type: 'player', available: true }
   ],
   'player_queues/items': (a) => queueData[a.queue_id]?.slice(a.offset ?? 0, (a.offset ?? 0) + (a.limit ?? 500)) ?? [],
@@ -353,14 +357,14 @@ const handlers = {
   'music/audiobooks/library_items': (a) => page(books, a).map(bookRow),
   'music/audiobooks/get': (a) => bookDetails(books.find((x) => x.item_id === a.item_id)),
   'music/podcasts/get': (a) => podcasts.find((x) => x.item_id === a.item_id),
-  'music/podcasts/podcast_episodes': (a) => ({ __partial: episodes[a.item_id] ?? [] }),
+  'music/podcasts/podcast_episodes': (a) => ({ __partial: cut(episodes[a.item_id] ?? [], a) }),
   'music/albums/get': (a) => albums.find((x) => x.item_id === a.item_id),
-  'music/albums/album_tracks': (a) => tracks.filter((t) => t.album.item_id === a.item_id),
+  'music/albums/album_tracks': (a) => cut(tracks.filter((t) => t.album.item_id === a.item_id), a),
   'music/playlists/get': (a) => strip([...playlists, ...flows].find((x) => x.item_id === a.item_id)),
-  'music/playlists/playlist_tracks': (a) => ({ __partial: [...playlists, ...flows].find((x) => x.item_id === a.item_id)?._tracks ?? [] }),
+  'music/playlists/playlist_tracks': (a) => ({ __partial: cut([...playlists, ...flows].find((x) => x.item_id === a.item_id)?._tracks ?? [], a) }),
   'music/artists/get': (a) => artists.find((x) => x.item_id === a.item_id),
   'music/artists/top_tracks': (a) => tracks.filter((t) => t.artists[0].item_id === a.item_id).slice(0, 10),
-  'music/artists/artist_albums': (a) => albums.filter((x) => x.artists[0].item_id === a.item_id),
+  'music/artists/artist_albums': (a) => cut(albums.filter((x) => x.artists[0].item_id === a.item_id), a),
   'players/cmd/play_pause': (a) => { const q = queues[a.player_id]; q.elapsed_time = elapsedNow(q); q.elapsed_time_last_updated = now(); q.state = q.state === 'playing' ? 'paused' : 'playing'; syncQueue(q); return null },
   'players/cmd/play': (a) => { const q = queues[a.player_id]; if (q.state !== 'playing') { q.elapsed_time = elapsedNow(q); q.elapsed_time_last_updated = now(); q.state = 'playing'; syncQueue(q) } return null },
   'players/cmd/pause': (a) => { const q = queues[a.player_id]; if (q.state === 'playing') { q.elapsed_time = elapsedNow(q); q.elapsed_time_last_updated = now(); q.state = 'paused'; syncQueue(q) } return null },
@@ -449,7 +453,7 @@ const server = http.createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*')
   if (url.pathname === '/info') {
     res.setHeader('Content-Type', 'application/json')
-    return res.end(JSON.stringify({ server_id: 'mock', server_version: '2.10.16-mock', schema_version: 65, min_supported_schema_version: 28, base_url: BASE }))
+    return res.end(JSON.stringify({ server_id: 'mock', server_version: '2.11.3-mock', schema_version: 133, min_supported_schema_version: 28, base_url: BASE }))
   }
   if (url.pathname.startsWith('/imageproxy/')) {
     const s = svg(url.pathname.slice(12))
@@ -465,7 +469,7 @@ const wss = new WebSocketServer({ server, path: '/ws' })
 wss.on('connection', (ws) => {
   clients.add(ws)
   ws.on('close', () => clients.delete(ws))
-  ws.send(JSON.stringify({ server_id: 'mock', server_version: '2.10.16-mock', schema_version: 65, min_supported_schema_version: 28, base_url: BASE }))
+  ws.send(JSON.stringify({ server_id: 'mock', server_version: '2.11.3-mock', schema_version: 133, min_supported_schema_version: 28, base_url: BASE }))
   ws.on('message', (raw) => {
     let m
     try { m = JSON.parse(String(raw)) } catch { return }

@@ -29,6 +29,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -335,8 +336,15 @@ class MaRepository(private val context: Context) {
             "media_item_updated" -> {
                 // a favourite set here or in another Music Assistant app
                 val item = data?.let { d -> runCatching { MaJson.decodeFromJsonElement<MediaItem>(d) }.getOrNull() } ?: return
+                // null from MA 2.11 on, where favourites have their own event
                 val fav = (data as? JsonObject)?.get("favorite")
-                if (item.uri.isNotBlank() && fav is JsonPrimitive) _state.update { s -> s.copy(favs = s.favs + (item.uri to item.favorite)) }
+                if (item.uri.isNotBlank() && !fav.isNullish()) _state.update { s -> s.copy(favs = s.favs + (item.uri to item.favorite)) }
+            }
+            "favorite_updated" -> {
+                val fav = data as? JsonObject ?: return
+                val uri = (fav["uri"] as? JsonPrimitive)?.contentOrNull ?: return
+                val on = (fav["favorite"] as? JsonPrimitive)?.contentOrNull == "true"
+                _state.update { s -> s.copy(favs = s.favs + (uri to on)) }
             }
             "media_item_added", "media_item_deleted" -> bumpLibrarySoon()
             "music_sync_completed" -> {
@@ -835,6 +843,9 @@ fun MediaItem.refArgs(): JsonObject = buildJsonObject {
     put("item_id", itemId)
     put("provider_instance_id_or_domain", provider)
 }
+
+/** For a whole list: MA 2.11 sends 500 entries unless asked, older servers ignore the limit. */
+fun MediaItem.wholeListArgs(): JsonObject = JsonObject(refArgs() + ("limit" to JsonPrimitive(0)))
 
 fun JsonElement?.isNullish() = this == null || this is JsonNull
 

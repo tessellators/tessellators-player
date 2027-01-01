@@ -125,7 +125,7 @@ The Android app is a lean remote with the same design and most features, and add
 
 ### Requirements
 
-- **Music Assistant 2.7 or newer** (tested against 2.10). The app connects to Music Assistant's own API; it does not need Home Assistant, but works fine with Music Assistant running as a Home Assistant app.
+- **Music Assistant 2.7 or newer** (checked against 2.11). The app connects to Music Assistant's own API; it does not need Home Assistant, but works fine with Music Assistant running as a Home Assistant app.
 - A **long-lived access token** from your Music Assistant profile.
 - Windows 10 or 11 (64-bit), macOS 13 or newer (Apple silicon or Intel), or Android 13 or newer.
 

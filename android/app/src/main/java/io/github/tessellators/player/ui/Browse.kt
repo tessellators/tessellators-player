@@ -92,6 +92,7 @@ import io.github.tessellators.player.ma.SearchRank
 import io.github.tessellators.player.ma.errorText
 import io.github.tessellators.player.ma.filterByName
 import io.github.tessellators.player.ma.refArgs
+import io.github.tessellators.player.ma.wholeListArgs
 import io.github.tessellators.player.ma.releaseTime
 import io.github.tessellators.player.ma.sortEpisodes
 import io.github.tessellators.player.ma.chapterAt
@@ -428,7 +429,7 @@ fun LibraryScreen(repo: MaRepository, app: AppState) {
 
     suspend fun page(offset: Int, limit: Int): List<MediaItem> = if (smart) {
         val pc = s.pocketCasts ?: throw IllegalStateException("The Pocket Casts provider is not set up in Music Assistant.")
-        repo.list("music/browse", buildJsonObject { put("path", "${pc.instanceId}://$podList") })
+        repo.list("music/browse", buildJsonObject { put("path", "${pc.instanceId}://$podList"); put("limit", 0) })
     } else repo.list("music/$tab/library_items", buildJsonObject {
         put("limit", limit); put("offset", offset); put("order_by", order)
         if (fav) put("favorite", true)
@@ -618,15 +619,15 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
             when (ref.kind) {
                 "album" -> {
                     repo.item("music/albums/get", item)?.let { page.full = it }
-                    page.tracks = repo.list("music/albums/album_tracks", item.refArgs())
+                    page.tracks = repo.list("music/albums/album_tracks", item.wholeListArgs())
                 }
                 "playlist" -> {
                     repo.item("music/playlists/get", item)?.let { page.full = it }
-                    page.tracks = repo.list("music/playlists/playlist_tracks", item.refArgs())
+                    page.tracks = repo.list("music/playlists/playlist_tracks", item.wholeListArgs())
                 }
                 "podcast" -> {
                     repo.item("music/podcasts/get", item)?.let { page.full = it }
-                    page.tracks = sortEpisodes(repo.list("music/podcasts/podcast_episodes", item.refArgs()), oldestFirst = false)
+                    page.tracks = sortEpisodes(repo.list("music/podcasts/podcast_episodes", item.wholeListArgs()), oldestFirst = false)
                 }
                 "audiobook" -> {
                     page.full = repo.book(item)
@@ -635,7 +636,7 @@ fun DetailScreen(repo: MaRepository, app: AppState, ref: DetailRef, back: () -> 
                 else -> {
                     repo.item("music/artists/get", item)?.let { page.full = it }
                     page.tracks = attempt { repo.list("music/artists/top_tracks", item.refArgs()).take(10) } ?: page.tracks.orEmpty()
-                    attempt { repo.list("music/artists/artist_albums", item.refArgs()) }?.let { page.albums = it }
+                    attempt { repo.list("music/artists/artist_albums", item.wholeListArgs()) }?.let { page.albums = it }
                 }
             }
         } catch (e: Exception) {

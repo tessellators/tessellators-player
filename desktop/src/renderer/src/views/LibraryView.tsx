@@ -3,6 +3,7 @@ import { Heart, RefreshCw, Search as SearchIcon, X } from 'lucide-react'
 import { localProviderIds, ma, openTab, playMedia, rescanLocal, selectedQueue, setPrefs, useStore } from '../store'
 import { ORDERS, type LibTab, type PodList, type Scope } from '../nav'
 import type { MediaItem, PodcastEpisode, Track } from '../ma/types'
+import { NO_LIMIT } from '../ma/client'
 import { errorText } from '../ma/errors'
 import { Segmented, Spinner, useDebounced, useMenu } from '../components/common'
 import { MediaCard, SkeletonGrid, SkeletonRows, TrackRow, containerMenu, trackMenu } from '../components/media'
@@ -97,7 +98,7 @@ export function LibraryView({ active }: { active: boolean }) {
           setError("Pocket Casts isn't set up in Music Assistant. Add it there to see these lists.")
           return
         }
-        page = (await c.call<MediaItem[]>('music/browse', { path: `${pocketCasts.instance_id}://${podList}` }, 60000)) ?? []
+        page = (await c.call<MediaItem[]>('music/browse', { path: `${pocketCasts.instance_id}://${podList}`, limit: NO_LIMIT }, 60000)) ?? []
         if (my !== seq.current) return
         setItems(page)
         setDone(true)

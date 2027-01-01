@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- Music Assistant 2.11: playlists, albums and podcasts with more than 500 entries show all of them again. Desktop and Android.
+- Music Assistant 2.11: a favourite set in another app shows at once. Desktop and Android.
+- Music Assistant 2.11: a music source that someone shares with you shows without a restart. Desktop and Android.
+- Android with Music Assistant 2.11: the heart no longer goes out by itself.
+
 ## [0.12.0-beta] - 2027-01-01
 
 ### Added

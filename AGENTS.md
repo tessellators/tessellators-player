@@ -46,7 +46,7 @@ Android (`android/`): JDK 21, SDK platform 37.1, build-tools 37. `.\gradlew.bat 
 
 ## Working rules
 
-- Verify Music Assistant API details against a server's `/api-docs/commands.json` (any MA 2.10 server; the demo server implements only what the apps use) or the MA source, not from memory. Extend the demo server when you use a new command.
+- Verify Music Assistant API details against a server's `/api-docs/commands.json` (any MA 2.11 server; the demo server implements only what the apps use) or the MA source, not from memory. Extend the demo server when you use a new command.
 - Before you change UI, show the change with screenshots from the demo server.
 - Keep desktop and Android behaviour aligned where a feature exists in both.
 - Update `CHANGELOG.md` (Unreleased) with every user-visible change.

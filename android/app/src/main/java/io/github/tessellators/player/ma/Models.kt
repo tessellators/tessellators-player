@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * The subset of Music Assistant 2.10 models (API schema 65) that this app uses.
+ * The subset of Music Assistant 2.11 models (API schema 133) that this app uses.
  * Same shapes as the desktop app's ma/types.ts. Unknown fields are ignored.
  */
 
