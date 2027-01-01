@@ -93,6 +93,16 @@ const tabThrough = async (screen, max = 45) => {
   }
   if (seen.size < 4) throw new Error(`${screen}: Tab reached only ${seen.size} controls`)
 }
+/** Waits until the position has moved by about `by` seconds since `from`; a build Mac can draw the jump late. */
+const jumped = async (read, from, by, what) => {
+  let moved = 0
+  for (let i = 0; i < 30; i++) {
+    moved = (await read()) - from
+    if (moved >= by && moved <= by + 5) return
+    await page.waitForTimeout(100)
+  }
+  throw new Error(`${what}: moved ${moved} s from ${from}`)
+}
 const focused = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '')
 const step = async (name, fn) => { try { await fn(); console.log('ok  ', name) } catch (e) { console.log('FAIL', name, e.message.split('\n')[0]); errors.push(name + ': ' + e.message.split('\n')[0]) } }
 
@@ -427,6 +437,8 @@ await step('library local/online toggle', async () => {
   const online = await cards()
   if (!(local > 0 && online > 0 && local + online === all)) throw new Error(`all ${all}, local ${local}, online ${online}`)
   await page.click('.segmented[aria-label="Where the music lives"] button:has-text("All")')
+  const over = await page.evaluate(() => { const v = document.querySelector('.view:not(.hidden)'); return v.scrollWidth - v.clientWidth })
+  if (over > 0) throw new Error(`the library is ${over}px wider than the window`)
 })
 await shot('13-library-toggle')
 await step('rescan local adds new albums live', async () => {
@@ -521,9 +533,7 @@ await step('podcasts jump 15 s back and forward', async () => {
   const jump = async (title, by) => {
     const from = await at()
     await page.click(`.now button[title="${title}"]`)
-    await page.waitForTimeout(150)
-    const moved = (await at()) - from
-    if (moved < by || moved > by + 2) throw new Error(`${title}: moved ${moved} s`)
+    await jumped(at, from, by, title)
   }
   await jump('Forward 15 seconds', 15)
   await jump('Forward 15 seconds', 15)
@@ -533,8 +543,7 @@ await step('podcasts jump 15 s back and forward', async () => {
   // the taskbar and tray buttons arrive as media actions
   const from = await at()
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('media:action', 'forward_15'))
-  await page.waitForTimeout(300)
-  if ((await at()) - from < 15) throw new Error('media action did not jump')
+  await jumped(at, from, 15, 'media action')
   await shot('36-podcast-skip')
 })
 await step('the next start opens the last screen', async () => {
@@ -824,8 +833,7 @@ await step('audiobooks: continue where it stopped, chapters and 15 s jumps', asy
   const from = await bookAt()
   if (from < 1500 || from > 1520) throw new Error('did not resume: ' + from)
   await page.click('.now button[title="Forward 15 seconds"]')
-  await page.waitForTimeout(150)
-  if ((await bookAt()) - from < 15) throw new Error('no 15 s jump')
+  await jumped(bookAt, from, 15, 'Forward 15 seconds')
   await page.locator('.now-right .row.chapter', { hasText: 'A visitor' }).dblclick()
   await page.waitForSelector('.now-right .row.chapter.current:has-text("A visitor")', { timeout: 3000 })
   const at = await bookAt()

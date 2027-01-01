@@ -138,6 +138,8 @@ Get the newest version from the **[latest release](../../releases/latest)**. Pic
 | Desktop | macOS 13+, Intel | `Tessellators-Player-<version>-x64.dmg` |
 | Android | Android 13+ | `Tessellators-Player-<version>.apk` |
 
+On Android you can also use [Add to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/tessellators/tessellators-player): Obtainium installs and updates the app straight from this page.
+
 Older versions are on the [Releases](../../releases) page.
 
 ### Set up on your system

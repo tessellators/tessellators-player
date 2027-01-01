@@ -466,7 +466,7 @@ h2.section .count { font-size: 12px; font-weight: 500; color: var(--text-3); }
 .lib-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .lib-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
 .lib-bar .tab { padding: 0 13px; }
-.lib-tools { flex: 1 1 460px; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lib-tools { flex: 1 1 600px; display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lib-tools .mini-search { flex: 1; min-width: 120px; max-width: 300px; }
 .ep-tools { margin-bottom: 12px; }
 .segmented { display: inline-flex; gap: 2px; padding: 3px; height: 40px; background: var(--glass-2); border: 1px solid var(--line); border-radius: var(--r-md); }
