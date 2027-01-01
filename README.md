@@ -38,7 +38,7 @@ Player does less, on purpose. It is the app you leave open while you work: a cal
 
 ### How it differs from the official Music Assistant apps
 
-The Music Assistant project offers a [desktop companion app](https://music-assistant.io/companion-app/) (currently in early alpha) that wraps the full Music Assistant web interface and can also play audio on the computer itself. It is the right choice when you want everything Music Assistant can do in one window.
+The Music Assistant project offers a [desktop companion app](https://music-assistant.io/companion-app/) (currently in alpha) that wraps the full Music Assistant web interface and can also play audio on the computer itself. It is the right choice when you want everything Music Assistant can do in one window.
 
 Player is a focused alternative for everyday listening:
 
@@ -47,13 +47,14 @@ Player is a focused alternative for everyday listening:
 | Interface | The complete Music Assistant web interface | Its own compact interface for listening only |
 | Server setup and settings | Yes | No; manage your server in Music Assistant |
 | Plays audio on the computer itself | Yes (Sendspin) | Not yet; it controls your Music Assistant players |
-| Mini player that stays on top | No | Yes, with its own position and keep-on-top setting |
 | Podcast lists (Up Next, New, In progress, Starred, History) | Through the web interface | Dedicated podcast view |
 | Platforms | Windows, macOS, Linux | Windows, macOS, Android |
 
 The two work side by side against the same server, so you can use both.
 
-**Android Auto is intentionally not supported.** The Android app is a remote for your Music Assistant players. For Android Auto, use the [official Music Assistant mobile app](https://github.com/music-assistant/mobile-app).
+On Android, choose the [official Music Assistant mobile app](https://github.com/music-assistant/mobile-app) if the phone itself should play music, and Player if you want a light remote that matches the desktop app.
+
+**Android Auto is intentionally not supported.** The Android app is a remote for your Music Assistant players. The official mobile app supports Android Auto.
 
 ### Features
 
@@ -105,7 +106,7 @@ All screenshots are real, taken from the bundled demo server with invented names
 
 **Android**
 
-The Android app is a lean remote with the same design and most features, and adds system media controls: notification, lock screen, Quick Settings and the volume buttons control the selected player, also outside the app. For Android Auto or playing on the phone itself, use the official Music Assistant app.
+The Android app is a lean remote with the same design and most features, and adds system media controls: notification, lock screen, Quick Settings and the volume buttons control the selected player, also outside the app.
 
 <table><tr>
 <td><img src="docs/screenshots/android-now-playing.webp" alt="Android: now playing" width="220"><br><sub>Now playing</sub></td>
